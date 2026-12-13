@@ -5,6 +5,8 @@
 package sqlcgen
 
 import (
+	"net/netip"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -34,6 +36,38 @@ type IdempotencyKey struct {
 	ExpiresAt    pgtype.Timestamptz `json:"expires_at"`
 }
 
+type Identity struct {
+	ID           string             `json:"id"`
+	UserID       string             `json:"user_id"`
+	Provider     string             `json:"provider"`
+	Subject      string             `json:"subject"`
+	PhoneE164    pgtype.Text        `json:"phone_e164"`
+	Email        pgtype.Text        `json:"email"`
+	LastSignInAt pgtype.Timestamptz `json:"last_sign_in_at"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+}
+
+type IdentityTombstone struct {
+	ID             pgtype.UUID        `json:"id"`
+	IdentityHmac   []byte             `json:"identity_hmac"`
+	PhoneHmac      []byte             `json:"phone_hmac"`
+	ActiveStrikes  int16              `json:"active_strikes"`
+	WasUnderReview bool               `json:"was_under_review"`
+	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
+}
+
+type OidcState struct {
+	StateHash    []byte             `json:"state_hash"`
+	Provider     string             `json:"provider"`
+	Nonce        string             `json:"nonce"`
+	CodeVerifier string             `json:"code_verifier"`
+	ReturnTo     string             `json:"return_to"`
+	LinkUserID   pgtype.Text        `json:"link_user_id"`
+	ExpiresAt    pgtype.Timestamptz `json:"expires_at"`
+	UsedAt       pgtype.Timestamptz `json:"used_at"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+}
+
 type OutboxEvent struct {
 	ID               string             `json:"id"`
 	AggregateType    string             `json:"aggregate_type"`
@@ -55,4 +89,48 @@ type PlatformSetting struct {
 	UpdatedByUserID pgtype.Text        `json:"updated_by_user_id"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+}
+
+type Session struct {
+	ID                pgtype.UUID        `json:"id"`
+	UserID            string             `json:"user_id"`
+	RefreshTokenHash  []byte             `json:"refresh_token_hash"`
+	PreviousTokenHash []byte             `json:"previous_token_hash"`
+	DeviceLabel       string             `json:"device_label"`
+	IpPrefix          netip.Prefix       `json:"ip_prefix"`
+	MfaVerifiedAt     pgtype.Timestamptz `json:"mfa_verified_at"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	LastUsedAt        pgtype.Timestamptz `json:"last_used_at"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
+}
+
+type TotpRecoveryCode struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    string             `json:"user_id"`
+	CodeHash  []byte             `json:"code_hash"`
+	Salt      []byte             `json:"salt"`
+	UsedAt    pgtype.Timestamptz `json:"used_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type User struct {
+	ID                  string             `json:"id"`
+	DisplayName         string             `json:"display_name"`
+	PhoneE164           pgtype.Text        `json:"phone_e164"`
+	PhoneVerified       bool               `json:"phone_verified"`
+	Email               pgtype.Text        `json:"email"`
+	EmailVerified       bool               `json:"email_verified"`
+	PlatformRole        string             `json:"platform_role"`
+	AccountStatus       string             `json:"account_status"`
+	TotpSecretEnc       []byte             `json:"totp_secret_enc"`
+	TotpEnrolledAt      pgtype.Timestamptz `json:"totp_enrolled_at"`
+	TotpLastUsedStep    pgtype.Int8        `json:"totp_last_used_step"`
+	MarketingOptIn      bool               `json:"marketing_opt_in"`
+	MarketingOptInAt    pgtype.Timestamptz `json:"marketing_opt_in_at"`
+	LastActiveAt        pgtype.Timestamptz `json:"last_active_at"`
+	DeletionRequestedAt pgtype.Timestamptz `json:"deletion_requested_at"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt           pgtype.Timestamptz `json:"deleted_at"`
 }

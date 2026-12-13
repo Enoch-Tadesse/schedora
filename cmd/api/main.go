@@ -16,10 +16,14 @@ import (
 
 	deliveryhttp "github.com/schedora/schedora/internal/delivery/http"
 	"github.com/schedora/schedora/internal/platform"
+	"github.com/schedora/schedora/internal/platform/auth"
 	"github.com/schedora/schedora/internal/platform/clock"
+	"github.com/schedora/schedora/internal/platform/cursor"
 	"github.com/schedora/schedora/internal/platform/metrics"
+	"github.com/schedora/schedora/internal/platform/oidc"
 	"github.com/schedora/schedora/internal/platform/ratelimit"
 	"github.com/schedora/schedora/internal/repository"
+	"github.com/schedora/schedora/internal/usecase"
 )
 
 func main() {
@@ -53,6 +57,28 @@ func run() error {
 	db := repository.NewDB(pool, clk, m)
 	settings := repository.NewSettingsReader(db)
 
+	jwtMgr, err := auth.NewJWTManager(cfg.JWTSigningKey, cfg.JWTPreviousPublicKey)
+	if err != nil {
+		return err
+	}
+	cursorSigner, err := cursor.NewSigner(cfg.CursorKey, clk)
+	if err != nil {
+		return err
+	}
+	oidcClient := oidc.NewClient(cfg.Telegram, cfg.Google)
+	authSvc := usecase.NewAuthService(usecase.AuthDeps{
+		DB:               db,
+		Clock:            clk,
+		Logger:           logger,
+		OIDC:             oidcClient,
+		JWT:              jwtMgr,
+		Cursors:          cursorSigner,
+		Outbox:           repository.NewOutboxWriter(clk),
+		TOTPEncKey:       cfg.TOTPEncryptionKey,
+		TombstoneHMACKey: cfg.TombstoneHMACKey,
+		APIBaseURL:       cfg.APIBaseURL,
+	})
+
 	// Short timeouts and a single dial attempt keep a Redis outage from adding
 	// latency: the rate limiter falls back per OD-05 instead.
 	rdb := redis.NewClient(&redis.Options{
@@ -64,9 +90,12 @@ func run() error {
 	limiter := ratelimit.New(rdb, clk, logger, m, "rl:")
 
 	server := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
-		Logger:   logger,
-		Postgres: deliveryhttp.PingFunc(pool.Ping),
-		Redis:    deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
+		Logger:       logger,
+		Postgres:     deliveryhttp.PingFunc(pool.Ping),
+		Redis:        deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
+		Auth:         authSvc,
+		CookieSecure: cfg.CookieSecure,
+		WebBaseURL:   cfg.WebBaseURL,
 	})
 	router := deliveryhttp.NewRouter(server, deliveryhttp.RouterOptions{
 		Logger:      logger,
@@ -77,7 +106,10 @@ func run() error {
 			return s.MinSupportedAppVersion, err
 		},
 		Limiter:     limiter,
-		RouteLimits: deliveryhttp.RouteLimits{},
+		RouteLimits: deliveryhttp.AuthRateLimits(),
+		JWT:         jwtMgr,
+		Clock:       clk,
+		TouchActive: authSvc.TouchLastActive,
 		Swagger:     true,
 	})
 

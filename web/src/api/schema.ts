@@ -38,6 +38,245 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/{idp}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Start OIDC sign-in with Telegram or Google */
+        get: operations["startAuth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/{idp}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Complete OIDC sign-in or identity linking */
+        get: operations["authCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate refresh token and issue new access cookie */
+        post: operations["refreshAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke current session and clear session cookies */
+        post: operations["logoutAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/totp/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate or fetch pending TOTP enrollment secret */
+        post: operations["enrollTOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/totp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify a 6-digit TOTP code */
+        post: operations["verifyTOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/totp/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pass MFA check using a single-use recovery code */
+        post: operations["recoverTOTP"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/totp/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replace unused TOTP recovery codes */
+        post: operations["regenerateRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get current user profile and linked identities */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update current user display name, phone, or marketing consent */
+        patch: operations["patchMe"];
+        trace?: never;
+    };
+    "/v1/me/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List provider memberships of the signed-in user */
+        get: operations["listMyMemberships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List active and recent sessions of the signed-in user */
+        get: operations["listMySessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke one session of the signed-in user */
+        delete: operations["revokeMySession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/identities/{idp}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Start OIDC flow to link a second identity to the signed-in account */
+        get: operations["linkIdentity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/identities/{identity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a linked identity if another remains */
+        delete: operations["unlinkIdentity"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -48,6 +287,11 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
+        };
+        EmptySuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: Record<string, never>;
         };
         /**
          * @description Error codes from TSP section 4.14.
@@ -107,6 +351,133 @@ export interface components {
             success: true;
             data: components["schemas"]["ReadyData"];
         };
+        RefreshData: {
+            /** Format: date-time */
+            expires_at: string;
+        };
+        RefreshSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["RefreshData"];
+        };
+        TOTPEnrollData: {
+            otpauth_uri: string;
+            secret_base32: string;
+        };
+        TOTPEnrollSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["TOTPEnrollData"];
+        };
+        TOTPVerifyRequest: {
+            code: string;
+        };
+        TOTPVerifyData: {
+            /** Format: date-time */
+            mfa_verified_at: string;
+            recovery_codes?: string[];
+        };
+        TOTPVerifySuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["TOTPVerifyData"];
+        };
+        TOTPRecoverRequest: {
+            recovery_code: string;
+        };
+        TOTPRecoverData: {
+            /** Format: date-time */
+            mfa_verified_at: string;
+            remaining_codes: number;
+        };
+        TOTPRecoverSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["TOTPRecoverData"];
+        };
+        RecoveryCodesData: {
+            recovery_codes: string[];
+        };
+        RecoveryCodesSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["RecoveryCodesData"];
+        };
+        LinkedIdentity: {
+            id: string;
+            /** @enum {string} */
+            idp: "telegram" | "google";
+            /** Format: date-time */
+            linked_at: string;
+        };
+        User: {
+            id: string;
+            display_name: string;
+            phone_e164: string | null;
+            phone_verified: boolean;
+            email: string | null;
+            email_verified: boolean;
+            /** @enum {string} */
+            platform_role: "customer" | "admin";
+            /** @enum {string} */
+            account_status: "active" | "under_review" | "anonymized";
+            totp_enrolled: boolean;
+            marketing_opt_in: boolean;
+            identities: components["schemas"]["LinkedIdentity"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        UserSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["User"];
+        };
+        UpdateMeRequest: {
+            display_name?: string;
+            phone_e164?: string | null;
+            marketing_opt_in?: boolean;
+        };
+        MembershipProvider: {
+            id: string;
+            slug: string;
+            name: string;
+            status: string;
+        };
+        Membership: {
+            id: string;
+            provider: components["schemas"]["MembershipProvider"];
+            /** @enum {string} */
+            role: "owner" | "receptionist" | "staff";
+            staff_id: string | null;
+        };
+        MembershipsData: {
+            items: components["schemas"]["Membership"][];
+        };
+        MembershipsSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["MembershipsData"];
+        };
+        Session: {
+            /** Format: uuid */
+            id: string;
+            device_label: string;
+            ip_prefix: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string;
+            current: boolean;
+        };
+        SessionsPageData: {
+            items: components["schemas"]["Session"][];
+            next_cursor: string | null;
+        };
+        SessionsPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["SessionsPageData"];
+        };
     };
     responses: {
         /** @description Body, query or path failed validation */
@@ -118,8 +489,35 @@ export interface components {
                 "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
+        /** @description Authentication or MFA verification required */
+        Unauthenticated: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
         /** @description Resource does not exist or is hidden from the caller */
         NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Request conflicts with current resource state */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Business rule validation failed */
+        Unprocessable: {
             headers: {
                 [name: string]: unknown;
             };
@@ -159,6 +557,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description External identity provider. */
+        Idp: "telegram" | "google";
         /** @description Generated once per user action and reused on retries (TSP 5.6). */
         IdempotencyKey: string;
         /** @description Client request ID; generated when missing or invalid. */
@@ -227,6 +627,400 @@ export interface operations {
                 };
             };
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    startAuth: {
+        parameters: {
+            query?: {
+                /** @description App path to return to after sign-in. */
+                return_to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description External identity provider. */
+                idp: components["parameters"]["Idp"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to identity provider authorization URL */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    authCallback: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+            };
+            header?: never;
+            path: {
+                /** @description External identity provider. */
+                idp: components["parameters"]["Idp"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to return_to with session cookies set */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    refreshAuth: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session refreshed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefreshSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    logoutAuth: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    enrollTOTP: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description TOTP secret and otpauth URI */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TOTPEnrollSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    verifyTOTP: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TOTPVerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description TOTP verified */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TOTPVerifySuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    recoverTOTP: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TOTPRecoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Recovery code accepted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TOTPRecoverSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    regenerateRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New recovery codes generated */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodesSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    patchMe: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listMyMemberships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Membership list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipsSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listMySessions: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated sessions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionsPageSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    revokeMySession: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    linkIdentity: {
+        parameters: {
+            query?: {
+                return_to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description External identity provider. */
+                idp: components["parameters"]["Idp"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to identity provider authorization URL */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    unlinkIdentity: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                identity_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Identity removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
         };
     };
 }

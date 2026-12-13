@@ -10,7 +10,10 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/schedora/schedora/internal/domain/errs"
+	"github.com/schedora/schedora/internal/platform/auth"
+	"github.com/schedora/schedora/internal/platform/clock"
 	"github.com/schedora/schedora/internal/platform/metrics"
+	"github.com/schedora/schedora/internal/usecase"
 )
 
 // Pinger checks one dependency for /readyz.
@@ -26,16 +29,22 @@ func (f PingFunc) Ping(ctx context.Context) error { return f(ctx) }
 
 // Server implements the generated OpenAPI ServerInterface.
 type Server struct {
-	logger   *slog.Logger
-	postgres Pinger
-	redis    Pinger
+	logger       *slog.Logger
+	postgres     Pinger
+	redis        Pinger
+	auth         *usecase.AuthService
+	cookieSecure bool
+	webBaseURL   string
 }
 
 // ServerDeps are the dependencies of the API handlers.
 type ServerDeps struct {
-	Logger   *slog.Logger
-	Postgres Pinger
-	Redis    Pinger
+	Logger       *slog.Logger
+	Postgres     Pinger
+	Redis        Pinger
+	Auth         *usecase.AuthService
+	CookieSecure bool
+	WebBaseURL   string
 }
 
 // NewServer constructs an HTTP Server.
@@ -44,7 +53,14 @@ func NewServer(d ServerDeps) *Server {
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
 	}
-	return &Server{logger: logger, postgres: d.Postgres, redis: d.Redis}
+	return &Server{
+		logger:       logger,
+		postgres:     d.Postgres,
+		redis:        d.Redis,
+		auth:         d.Auth,
+		cookieSecure: d.CookieSecure,
+		webBaseURL:   d.WebBaseURL,
+	}
 }
 
 // GetHealthz handles GET /healthz: the process is up.
@@ -81,6 +97,9 @@ type RouterOptions struct {
 	CSRFExempt  CSRFExemptFunc
 	Limiter     Limiter
 	RouteLimits RouteLimits
+	JWT         *auth.JWTManager
+	Clock       clock.Clock
+	TouchActive func(ctx context.Context, userID string)
 	// Swagger serves /swagger/* when true.
 	Swagger bool
 	// Extra registers additional routes on the API router (tests only).
@@ -115,6 +134,9 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 	})
 
 	var routeMW []MiddlewareFunc
+	if o.JWT != nil {
+		routeMW = append(routeMW, MiddlewareFunc(OptionalAuthenticate(o.JWT, o.Clock, o.TouchActive)))
+	}
 	if o.Limiter != nil && len(o.RouteLimits) > 0 {
 		routeMW = append(routeMW, MiddlewareFunc(RateLimit(o.Limiter, o.RouteLimits, logger)))
 	}

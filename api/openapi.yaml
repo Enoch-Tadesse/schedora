@@ -44,8 +44,343 @@ paths:
                 $ref: "#/components/schemas/ReadySuccessEnvelope"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /v1/auth/{idp}/start:
+    get:
+      operationId: startAuth
+      summary: Start OIDC sign-in with Telegram or Google
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/Idp"
+        - name: return_to
+          in: query
+          required: false
+          description: App path to return to after sign-in.
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to identity provider authorization URL
+          headers:
+            Location:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/auth/{idp}/callback:
+    get:
+      operationId: authCallback
+      summary: Complete OIDC sign-in or identity linking
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/Idp"
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to return_to with session cookies set
+          headers:
+            Location:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/auth/refresh:
+    post:
+      operationId: refreshAuth
+      summary: Rotate refresh token and issue new access cookie
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      responses:
+        "200":
+          description: Session refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/auth/logout:
+    post:
+      operationId: logoutAuth
+      summary: Revoke current session and clear session cookies
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/auth/totp/enroll:
+    post:
+      operationId: enrollTOTP
+      summary: Generate or fetch pending TOTP enrollment secret
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      responses:
+        "200":
+          description: TOTP secret and otpauth URI
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TOTPEnrollSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/auth/totp/verify:
+    post:
+      operationId: verifyTOTP
+      summary: Verify a 6-digit TOTP code
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TOTPVerifyRequest"
+      responses:
+        "200":
+          description: TOTP verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TOTPVerifySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/auth/totp/recover:
+    post:
+      operationId: recoverTOTP
+      summary: Pass MFA check using a single-use recovery code
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TOTPRecoverRequest"
+      responses:
+        "200":
+          description: Recovery code accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TOTPRecoverSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/auth/totp/recovery-codes:
+    post:
+      operationId: regenerateRecoveryCodes
+      summary: Replace unused TOTP recovery codes
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      responses:
+        "201":
+          description: New recovery codes generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Get current user profile and linked identities
+      tags: [account]
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+    patch:
+      operationId: patchMe
+      summary: Update current user display name, phone, or marketing consent
+      tags: [account]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me/memberships:
+    get:
+      operationId: listMyMemberships
+      summary: List provider memberships of the signed-in user
+      tags: [account]
+      responses:
+        "200":
+          description: Membership list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipsSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me/sessions:
+    get:
+      operationId: listMySessions
+      summary: List active and recent sessions of the signed-in user
+      tags: [account]
+      parameters:
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Paginated sessions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me/sessions/{session_id}:
+    delete:
+      operationId: revokeMySession
+      summary: Revoke one session of the signed-in user
+      tags: [account]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Session revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/me/identities/{idp}/link:
+    get:
+      operationId: linkIdentity
+      summary: Start OIDC flow to link a second identity to the signed-in account
+      tags: [account]
+      parameters:
+        - $ref: "#/components/parameters/Idp"
+        - name: return_to
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Redirect to identity provider authorization URL
+          headers:
+            Location:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/me/identities/{identity_id}:
+    delete:
+      operationId: unlinkIdentity
+      summary: Remove a linked identity if another remains
+      tags: [account]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+        - name: identity_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Identity removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 components:
   parameters:
+    Idp:
+      name: idp
+      in: path
+      required: true
+      description: External identity provider.
+      schema:
+        type: string
+        enum:
+          - telegram
+          - google
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -121,8 +456,26 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+    Unauthenticated:
+      description: Authentication or MFA verification required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
     NotFound:
       description: Resource does not exist or is hidden from the caller
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Conflict:
+      description: Request conflicts with current resource state
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unprocessable:
+      description: Business rule validation failed
       content:
         application/json:
           schema:
@@ -166,6 +519,19 @@ components:
         data:
           type: object
           additionalProperties: true
+    EmptySuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          type: object
+          additionalProperties: false
     ErrorCode:
       type: string
       description: Error codes from TSP section 4.14.
@@ -362,3 +728,335 @@ components:
             - true
         data:
           $ref: "#/components/schemas/ReadyData"
+    RefreshData:
+      type: object
+      required:
+        - expires_at
+      properties:
+        expires_at:
+          type: string
+          format: date-time
+    RefreshSuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/RefreshData"
+    TOTPEnrollData:
+      type: object
+      required:
+        - otpauth_uri
+        - secret_base32
+      properties:
+        otpauth_uri:
+          type: string
+        secret_base32:
+          type: string
+    TOTPEnrollSuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/TOTPEnrollData"
+    TOTPVerifyRequest:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          minLength: 6
+          maxLength: 6
+    TOTPVerifyData:
+      type: object
+      required:
+        - mfa_verified_at
+      properties:
+        mfa_verified_at:
+          type: string
+          format: date-time
+        recovery_codes:
+          type: array
+          items:
+            type: string
+    TOTPVerifySuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/TOTPVerifyData"
+    TOTPRecoverRequest:
+      type: object
+      required:
+        - recovery_code
+      properties:
+        recovery_code:
+          type: string
+          minLength: 1
+          maxLength: 32
+    TOTPRecoverData:
+      type: object
+      required:
+        - mfa_verified_at
+        - remaining_codes
+      properties:
+        mfa_verified_at:
+          type: string
+          format: date-time
+        remaining_codes:
+          type: integer
+    TOTPRecoverSuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/TOTPRecoverData"
+    RecoveryCodesData:
+      type: object
+      required:
+        - recovery_codes
+      properties:
+        recovery_codes:
+          type: array
+          items:
+            type: string
+    RecoveryCodesSuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/RecoveryCodesData"
+    LinkedIdentity:
+      type: object
+      required:
+        - id
+        - idp
+        - linked_at
+      properties:
+        id:
+          type: string
+        idp:
+          type: string
+          enum:
+            - telegram
+            - google
+        linked_at:
+          type: string
+          format: date-time
+    User:
+      type: object
+      required:
+        - id
+        - display_name
+        - phone_e164
+        - phone_verified
+        - email
+        - email_verified
+        - platform_role
+        - account_status
+        - totp_enrolled
+        - marketing_opt_in
+        - identities
+        - created_at
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        phone_e164:
+          type:
+            - string
+            - "null"
+        phone_verified:
+          type: boolean
+        email:
+          type:
+            - string
+            - "null"
+        email_verified:
+          type: boolean
+        platform_role:
+          type: string
+          enum:
+            - customer
+            - admin
+        account_status:
+          type: string
+          enum:
+            - active
+            - under_review
+            - anonymized
+        totp_enrolled:
+          type: boolean
+        marketing_opt_in:
+          type: boolean
+        identities:
+          type: array
+          items:
+            $ref: "#/components/schemas/LinkedIdentity"
+        created_at:
+          type: string
+          format: date-time
+    UserSuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/User"
+    UpdateMeRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+        phone_e164:
+          type:
+            - string
+            - "null"
+        marketing_opt_in:
+          type: boolean
+    MembershipProvider:
+      type: object
+      required:
+        - id
+        - slug
+        - name
+        - status
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+    Membership:
+      type: object
+      required:
+        - id
+        - provider
+        - role
+        - staff_id
+      properties:
+        id:
+          type: string
+        provider:
+          $ref: "#/components/schemas/MembershipProvider"
+        role:
+          type: string
+          enum:
+            - owner
+            - receptionist
+            - staff
+        staff_id:
+          type:
+            - string
+            - "null"
+    MembershipsData:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+    MembershipsSuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/MembershipsData"
+    Session:
+      type: object
+      required:
+        - id
+        - device_label
+        - ip_prefix
+        - created_at
+        - last_used_at
+        - current
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_label:
+          type: string
+        ip_prefix:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+    SessionsPageData:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Session"
+        next_cursor:
+          type:
+            - string
+            - "null"
+    SessionsPageSuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/SessionsPageData"

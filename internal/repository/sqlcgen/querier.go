@@ -15,18 +15,47 @@ type Querier interface {
 	// no row; the statement waits until a concurrent first use commits or rolls back.
 	ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyKeyParams) (pgtype.UUID, error)
 	ClaimOutboxEvents(ctx context.Context, arg ClaimOutboxEventsParams) ([]ClaimOutboxEventsRow, error)
+	ConsumeOIDCState(ctx context.Context, arg ConsumeOIDCStateParams) (ConsumeOIDCStateRow, error)
+	CountIdentitiesByUser(ctx context.Context, userID string) (int32, error)
+	CountUnusedRecoveryCodes(ctx context.Context, userID string) (int32, error)
+	CreateIdentity(ctx context.Context, arg CreateIdentityParams) error
+	CreateSession(ctx context.Context, arg CreateSessionParams) error
+	CreateUser(ctx context.Context, arg CreateUserParams) error
 	DeleteExpiredIdempotencyKeys(ctx context.Context, now pgtype.Timestamptz) (int64, error)
+	DeleteIdentityByID(ctx context.Context, arg DeleteIdentityByIDParams) (string, error)
+	DeleteUnusedRecoveryCodes(ctx context.Context, userID string) error
 	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) (GetIdempotencyKeyRow, error)
+	GetSessionByID(ctx context.Context, id pgtype.UUID) (Session, error)
+	GetUserByID(ctx context.Context, id string) (User, error)
+	HasPriorSession(ctx context.Context, userID string) (bool, error)
+	HasRecentDeviceSession(ctx context.Context, arg HasRecentDeviceSessionParams) (bool, error)
 	InsertAuditEntry(ctx context.Context, arg InsertAuditEntryParams) error
+	InsertOIDCState(ctx context.Context, arg InsertOIDCStateParams) error
 	InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) error
+	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
+	ListIdentitiesByUser(ctx context.Context, userID string) ([]Identity, error)
 	ListPlatformSettings(ctx context.Context) ([]ListPlatformSettingsRow, error)
+	ListSessionsAfter(ctx context.Context, arg ListSessionsAfterParams) ([]ListSessionsAfterRow, error)
+	ListSessionsFirst(ctx context.Context, arg ListSessionsFirstParams) ([]ListSessionsFirstRow, error)
+	ListUnusedRecoveryCodes(ctx context.Context, userID string) ([]ListUnusedRecoveryCodesRow, error)
 	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
 	MarkOutboxProcessed(ctx context.Context, arg MarkOutboxProcessedParams) error
 	MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams) error
+	MarkRecoveryCodeUsed(ctx context.Context, arg MarkRecoveryCodeUsedParams) (pgtype.UUID, error)
 	OutboxLagSeconds(ctx context.Context, now pgtype.Timestamptz) (float64, error)
+	RevokeSessionByID(ctx context.Context, arg RevokeSessionByIDParams) (pgtype.UUID, error)
+	RotateSessionToken(ctx context.Context, arg RotateSessionTokenParams) (RotateSessionTokenRow, error)
+	SetSessionMFAVerified(ctx context.Context, arg SetSessionMFAVerifiedParams) error
+	SetUserTOTPSecret(ctx context.Context, arg SetUserTOTPSecretParams) error
 	// Returns the body as stored (jsonb normalizes it), so the first response and
 	// every replay are byte-identical.
 	StoreIdempotencyResponse(ctx context.Context, arg StoreIdempotencyResponseParams) ([]byte, error)
+	TouchIdentitySignIn(ctx context.Context, arg TouchIdentitySignInParams) error
+	TouchUserLastActive(ctx context.Context, arg TouchUserLastActiveParams) error
+	UpdateUserLinkedGoogle(ctx context.Context, arg UpdateUserLinkedGoogleParams) error
+	UpdateUserLinkedTelegram(ctx context.Context, arg UpdateUserLinkedTelegramParams) error
+	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
+	VerifyAndEnrollUserTOTP(ctx context.Context, arg VerifyAndEnrollUserTOTPParams) (pgtype.Timestamptz, error)
 }
 
 var _ Querier = (*Queries)(nil)

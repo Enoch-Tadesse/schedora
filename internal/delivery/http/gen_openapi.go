@@ -4,12 +4,30 @@
 package http
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/oapi-codegen/runtime"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
+
+// Defines values for EmptySuccessEnvelopeSuccess.
+const (
+	EmptySuccessEnvelopeSuccessTrue EmptySuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the EmptySuccessEnvelopeSuccess enum.
+func (e EmptySuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case EmptySuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for ErrorCode.
 const (
@@ -278,6 +296,60 @@ func (e HealthSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for LinkedIdentityIdp.
+const (
+	LinkedIdentityIdpGoogle   LinkedIdentityIdp = "google"
+	LinkedIdentityIdpTelegram LinkedIdentityIdp = "telegram"
+)
+
+// Valid indicates whether the value is a known member of the LinkedIdentityIdp enum.
+func (e LinkedIdentityIdp) Valid() bool {
+	switch e {
+	case LinkedIdentityIdpGoogle:
+		return true
+	case LinkedIdentityIdpTelegram:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembershipRole.
+const (
+	Owner        MembershipRole = "owner"
+	Receptionist MembershipRole = "receptionist"
+	Staff        MembershipRole = "staff"
+)
+
+// Valid indicates whether the value is a known member of the MembershipRole enum.
+func (e MembershipRole) Valid() bool {
+	switch e {
+	case Owner:
+		return true
+	case Receptionist:
+		return true
+	case Staff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembershipsSuccessEnvelopeSuccess.
+const (
+	MembershipsSuccessEnvelopeSuccessTrue MembershipsSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the MembershipsSuccessEnvelopeSuccess enum.
+func (e MembershipsSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case MembershipsSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReadyDataChecksPostgres.
 const (
 	ReadyDataChecksPostgresOk ReadyDataChecksPostgres = "ok"
@@ -338,6 +410,51 @@ func (e ReadySuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for RecoveryCodesSuccessEnvelopeSuccess.
+const (
+	RecoveryCodesSuccessEnvelopeSuccessTrue RecoveryCodesSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the RecoveryCodesSuccessEnvelopeSuccess enum.
+func (e RecoveryCodesSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case RecoveryCodesSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefreshSuccessEnvelopeSuccess.
+const (
+	RefreshSuccessEnvelopeSuccessTrue RefreshSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the RefreshSuccessEnvelopeSuccess enum.
+func (e RefreshSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case RefreshSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SessionsPageSuccessEnvelopeSuccess.
+const (
+	SessionsPageSuccessEnvelopeSuccessTrue SessionsPageSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the SessionsPageSuccessEnvelopeSuccess enum.
+func (e SessionsPageSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case SessionsPageSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SuccessEnvelopeSuccess.
 const (
 	SuccessEnvelopeSuccessTrue SuccessEnvelopeSuccess = true
@@ -353,20 +470,335 @@ func (e SuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
-// Defines values for SchedoraClient.
+// Defines values for TOTPEnrollSuccessEnvelopeSuccess.
 const (
-	Web SchedoraClient = "web"
+	TOTPEnrollSuccessEnvelopeSuccessTrue TOTPEnrollSuccessEnvelopeSuccess = true
 )
 
-// Valid indicates whether the value is a known member of the SchedoraClient enum.
-func (e SchedoraClient) Valid() bool {
+// Valid indicates whether the value is a known member of the TOTPEnrollSuccessEnvelopeSuccess enum.
+func (e TOTPEnrollSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
-	case Web:
+	case TOTPEnrollSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
 	}
 }
+
+// Defines values for TOTPRecoverSuccessEnvelopeSuccess.
+const (
+	TOTPRecoverSuccessEnvelopeSuccessTrue TOTPRecoverSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the TOTPRecoverSuccessEnvelopeSuccess enum.
+func (e TOTPRecoverSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case TOTPRecoverSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TOTPVerifySuccessEnvelopeSuccess.
+const (
+	TOTPVerifySuccessEnvelopeSuccessTrue TOTPVerifySuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the TOTPVerifySuccessEnvelopeSuccess enum.
+func (e TOTPVerifySuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case TOTPVerifySuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserAccountStatus.
+const (
+	Active      UserAccountStatus = "active"
+	Anonymized  UserAccountStatus = "anonymized"
+	UnderReview UserAccountStatus = "under_review"
+)
+
+// Valid indicates whether the value is a known member of the UserAccountStatus enum.
+func (e UserAccountStatus) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	case Anonymized:
+		return true
+	case UnderReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserPlatformRole.
+const (
+	Admin    UserPlatformRole = "admin"
+	Customer UserPlatformRole = "customer"
+)
+
+// Valid indicates whether the value is a known member of the UserPlatformRole enum.
+func (e UserPlatformRole) Valid() bool {
+	switch e {
+	case Admin:
+		return true
+	case Customer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserSuccessEnvelopeSuccess.
+const (
+	UserSuccessEnvelopeSuccessTrue UserSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the UserSuccessEnvelopeSuccess enum.
+func (e UserSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case UserSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Idp.
+const (
+	IdpGoogle   Idp = "google"
+	IdpTelegram Idp = "telegram"
+)
+
+// Valid indicates whether the value is a known member of the Idp enum.
+func (e Idp) Valid() bool {
+	switch e {
+	case IdpGoogle:
+		return true
+	case IdpTelegram:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SchedoraClient.
+const (
+	SchedoraClientWeb SchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SchedoraClient enum.
+func (e SchedoraClient) Valid() bool {
+	switch e {
+	case SchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogoutAuthParamsXSchedoraClient.
+const (
+	LogoutAuthParamsXSchedoraClientWeb LogoutAuthParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the LogoutAuthParamsXSchedoraClient enum.
+func (e LogoutAuthParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case LogoutAuthParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RefreshAuthParamsXSchedoraClient.
+const (
+	RefreshAuthParamsXSchedoraClientWeb RefreshAuthParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RefreshAuthParamsXSchedoraClient enum.
+func (e RefreshAuthParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case RefreshAuthParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EnrollTOTPParamsXSchedoraClient.
+const (
+	EnrollTOTPParamsXSchedoraClientWeb EnrollTOTPParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the EnrollTOTPParamsXSchedoraClient enum.
+func (e EnrollTOTPParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case EnrollTOTPParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RecoverTOTPParamsXSchedoraClient.
+const (
+	RecoverTOTPParamsXSchedoraClientWeb RecoverTOTPParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RecoverTOTPParamsXSchedoraClient enum.
+func (e RecoverTOTPParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case RecoverTOTPParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RegenerateRecoveryCodesParamsXSchedoraClient.
+const (
+	RegenerateRecoveryCodesParamsXSchedoraClientWeb RegenerateRecoveryCodesParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RegenerateRecoveryCodesParamsXSchedoraClient enum.
+func (e RegenerateRecoveryCodesParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case RegenerateRecoveryCodesParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VerifyTOTPParamsXSchedoraClient.
+const (
+	VerifyTOTPParamsXSchedoraClientWeb VerifyTOTPParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the VerifyTOTPParamsXSchedoraClient enum.
+func (e VerifyTOTPParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case VerifyTOTPParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuthCallbackParamsIdp.
+const (
+	AuthCallbackParamsIdpGoogle   AuthCallbackParamsIdp = "google"
+	AuthCallbackParamsIdpTelegram AuthCallbackParamsIdp = "telegram"
+)
+
+// Valid indicates whether the value is a known member of the AuthCallbackParamsIdp enum.
+func (e AuthCallbackParamsIdp) Valid() bool {
+	switch e {
+	case AuthCallbackParamsIdpGoogle:
+		return true
+	case AuthCallbackParamsIdpTelegram:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StartAuthParamsIdp.
+const (
+	StartAuthParamsIdpGoogle   StartAuthParamsIdp = "google"
+	StartAuthParamsIdpTelegram StartAuthParamsIdp = "telegram"
+)
+
+// Valid indicates whether the value is a known member of the StartAuthParamsIdp enum.
+func (e StartAuthParamsIdp) Valid() bool {
+	switch e {
+	case StartAuthParamsIdpGoogle:
+		return true
+	case StartAuthParamsIdpTelegram:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PatchMeParamsXSchedoraClient.
+const (
+	PatchMeParamsXSchedoraClientWeb PatchMeParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PatchMeParamsXSchedoraClient enum.
+func (e PatchMeParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case PatchMeParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnlinkIdentityParamsXSchedoraClient.
+const (
+	UnlinkIdentityParamsXSchedoraClientWeb UnlinkIdentityParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UnlinkIdentityParamsXSchedoraClient enum.
+func (e UnlinkIdentityParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case UnlinkIdentityParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LinkIdentityParamsIdp.
+const (
+	LinkIdentityParamsIdpGoogle   LinkIdentityParamsIdp = "google"
+	LinkIdentityParamsIdpTelegram LinkIdentityParamsIdp = "telegram"
+)
+
+// Valid indicates whether the value is a known member of the LinkIdentityParamsIdp enum.
+func (e LinkIdentityParamsIdp) Valid() bool {
+	switch e {
+	case LinkIdentityParamsIdpGoogle:
+		return true
+	case LinkIdentityParamsIdpTelegram:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RevokeMySessionParamsXSchedoraClient.
+const (
+	RevokeMySessionParamsXSchedoraClientWeb RevokeMySessionParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RevokeMySessionParamsXSchedoraClient enum.
+func (e RevokeMySessionParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case RevokeMySessionParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// EmptySuccessEnvelope defines model for EmptySuccessEnvelope.
+type EmptySuccessEnvelope struct {
+	Data    map[string]any              `json:"data"`
+	Success EmptySuccessEnvelopeSuccess `json:"success"`
+}
+
+// EmptySuccessEnvelopeSuccess defines model for EmptySuccessEnvelope.Success.
+type EmptySuccessEnvelopeSuccess bool
 
 // ErrorCode Error codes from TSP section 4.14.
 type ErrorCode string
@@ -404,6 +836,49 @@ type HealthSuccessEnvelope struct {
 
 // HealthSuccessEnvelopeSuccess defines model for HealthSuccessEnvelope.Success.
 type HealthSuccessEnvelopeSuccess bool
+
+// LinkedIdentity defines model for LinkedIdentity.
+type LinkedIdentity struct {
+	Id       string            `json:"id"`
+	Idp      LinkedIdentityIdp `json:"idp"`
+	LinkedAt time.Time         `json:"linked_at"`
+}
+
+// LinkedIdentityIdp defines model for LinkedIdentity.Idp.
+type LinkedIdentityIdp string
+
+// Membership defines model for Membership.
+type Membership struct {
+	Id       string             `json:"id"`
+	Provider MembershipProvider `json:"provider"`
+	Role     MembershipRole     `json:"role"`
+	StaffId  *string            `json:"staff_id"`
+}
+
+// MembershipRole defines model for Membership.Role.
+type MembershipRole string
+
+// MembershipProvider defines model for MembershipProvider.
+type MembershipProvider struct {
+	Id     string `json:"id"`
+	Name   string `json:"name"`
+	Slug   string `json:"slug"`
+	Status string `json:"status"`
+}
+
+// MembershipsData defines model for MembershipsData.
+type MembershipsData struct {
+	Items []Membership `json:"items"`
+}
+
+// MembershipsSuccessEnvelope defines model for MembershipsSuccessEnvelope.
+type MembershipsSuccessEnvelope struct {
+	Data    MembershipsData                   `json:"data"`
+	Success MembershipsSuccessEnvelopeSuccess `json:"success"`
+}
+
+// MembershipsSuccessEnvelopeSuccess defines model for MembershipsSuccessEnvelope.Success.
+type MembershipsSuccessEnvelopeSuccess bool
 
 // Money defines model for Money.
 type Money struct {
@@ -444,6 +919,59 @@ type ReadySuccessEnvelope struct {
 // ReadySuccessEnvelopeSuccess defines model for ReadySuccessEnvelope.Success.
 type ReadySuccessEnvelopeSuccess bool
 
+// RecoveryCodesData defines model for RecoveryCodesData.
+type RecoveryCodesData struct {
+	RecoveryCodes []string `json:"recovery_codes"`
+}
+
+// RecoveryCodesSuccessEnvelope defines model for RecoveryCodesSuccessEnvelope.
+type RecoveryCodesSuccessEnvelope struct {
+	Data    RecoveryCodesData                   `json:"data"`
+	Success RecoveryCodesSuccessEnvelopeSuccess `json:"success"`
+}
+
+// RecoveryCodesSuccessEnvelopeSuccess defines model for RecoveryCodesSuccessEnvelope.Success.
+type RecoveryCodesSuccessEnvelopeSuccess bool
+
+// RefreshData defines model for RefreshData.
+type RefreshData struct {
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// RefreshSuccessEnvelope defines model for RefreshSuccessEnvelope.
+type RefreshSuccessEnvelope struct {
+	Data    RefreshData                   `json:"data"`
+	Success RefreshSuccessEnvelopeSuccess `json:"success"`
+}
+
+// RefreshSuccessEnvelopeSuccess defines model for RefreshSuccessEnvelope.Success.
+type RefreshSuccessEnvelopeSuccess bool
+
+// Session defines model for Session.
+type Session struct {
+	CreatedAt   time.Time          `json:"created_at"`
+	Current     bool               `json:"current"`
+	DeviceLabel string             `json:"device_label"`
+	Id          openapi_types.UUID `json:"id"`
+	IpPrefix    string             `json:"ip_prefix"`
+	LastUsedAt  time.Time          `json:"last_used_at"`
+}
+
+// SessionsPageData defines model for SessionsPageData.
+type SessionsPageData struct {
+	Items      []Session `json:"items"`
+	NextCursor *string   `json:"next_cursor"`
+}
+
+// SessionsPageSuccessEnvelope defines model for SessionsPageSuccessEnvelope.
+type SessionsPageSuccessEnvelope struct {
+	Data    SessionsPageData                   `json:"data"`
+	Success SessionsPageSuccessEnvelopeSuccess `json:"success"`
+}
+
+// SessionsPageSuccessEnvelopeSuccess defines model for SessionsPageSuccessEnvelope.Success.
+type SessionsPageSuccessEnvelopeSuccess bool
+
 // SuccessEnvelope defines model for SuccessEnvelope.
 type SuccessEnvelope struct {
 	Data    map[string]any         `json:"data"`
@@ -453,11 +981,104 @@ type SuccessEnvelope struct {
 // SuccessEnvelopeSuccess defines model for SuccessEnvelope.Success.
 type SuccessEnvelopeSuccess bool
 
+// TOTPEnrollData defines model for TOTPEnrollData.
+type TOTPEnrollData struct {
+	OtpauthUri   string `json:"otpauth_uri"`
+	SecretBase32 string `json:"secret_base32"`
+}
+
+// TOTPEnrollSuccessEnvelope defines model for TOTPEnrollSuccessEnvelope.
+type TOTPEnrollSuccessEnvelope struct {
+	Data    TOTPEnrollData                   `json:"data"`
+	Success TOTPEnrollSuccessEnvelopeSuccess `json:"success"`
+}
+
+// TOTPEnrollSuccessEnvelopeSuccess defines model for TOTPEnrollSuccessEnvelope.Success.
+type TOTPEnrollSuccessEnvelopeSuccess bool
+
+// TOTPRecoverData defines model for TOTPRecoverData.
+type TOTPRecoverData struct {
+	MfaVerifiedAt  time.Time `json:"mfa_verified_at"`
+	RemainingCodes int       `json:"remaining_codes"`
+}
+
+// TOTPRecoverRequest defines model for TOTPRecoverRequest.
+type TOTPRecoverRequest struct {
+	RecoveryCode string `json:"recovery_code"`
+}
+
+// TOTPRecoverSuccessEnvelope defines model for TOTPRecoverSuccessEnvelope.
+type TOTPRecoverSuccessEnvelope struct {
+	Data    TOTPRecoverData                   `json:"data"`
+	Success TOTPRecoverSuccessEnvelopeSuccess `json:"success"`
+}
+
+// TOTPRecoverSuccessEnvelopeSuccess defines model for TOTPRecoverSuccessEnvelope.Success.
+type TOTPRecoverSuccessEnvelopeSuccess bool
+
+// TOTPVerifyData defines model for TOTPVerifyData.
+type TOTPVerifyData struct {
+	MfaVerifiedAt time.Time `json:"mfa_verified_at"`
+	RecoveryCodes *[]string `json:"recovery_codes,omitempty"`
+}
+
+// TOTPVerifyRequest defines model for TOTPVerifyRequest.
+type TOTPVerifyRequest struct {
+	Code string `json:"code"`
+}
+
+// TOTPVerifySuccessEnvelope defines model for TOTPVerifySuccessEnvelope.
+type TOTPVerifySuccessEnvelope struct {
+	Data    TOTPVerifyData                   `json:"data"`
+	Success TOTPVerifySuccessEnvelopeSuccess `json:"success"`
+}
+
+// TOTPVerifySuccessEnvelopeSuccess defines model for TOTPVerifySuccessEnvelope.Success.
+type TOTPVerifySuccessEnvelopeSuccess bool
+
 // TimeRange Half-open range [start, end) in UTC.
 type TimeRange struct {
 	End   time.Time `json:"end"`
 	Start time.Time `json:"start"`
 }
+
+// UpdateMeRequest defines model for UpdateMeRequest.
+type UpdateMeRequest struct {
+	DisplayName    *string `json:"display_name,omitempty"`
+	MarketingOptIn *bool   `json:"marketing_opt_in,omitempty"`
+	PhoneE164      *string `json:"phone_e164"`
+}
+
+// User defines model for User.
+type User struct {
+	AccountStatus  UserAccountStatus `json:"account_status"`
+	CreatedAt      time.Time         `json:"created_at"`
+	DisplayName    string            `json:"display_name"`
+	Email          *string           `json:"email"`
+	EmailVerified  bool              `json:"email_verified"`
+	Id             string            `json:"id"`
+	Identities     []LinkedIdentity  `json:"identities"`
+	MarketingOptIn bool              `json:"marketing_opt_in"`
+	PhoneE164      *string           `json:"phone_e164"`
+	PhoneVerified  bool              `json:"phone_verified"`
+	PlatformRole   UserPlatformRole  `json:"platform_role"`
+	TotpEnrolled   bool              `json:"totp_enrolled"`
+}
+
+// UserAccountStatus defines model for User.AccountStatus.
+type UserAccountStatus string
+
+// UserPlatformRole defines model for User.PlatformRole.
+type UserPlatformRole string
+
+// UserSuccessEnvelope defines model for UserSuccessEnvelope.
+type UserSuccessEnvelope struct {
+	Data    User                       `json:"data"`
+	Success UserSuccessEnvelopeSuccess `json:"success"`
+}
+
+// UserSuccessEnvelopeSuccess defines model for UserSuccessEnvelope.Success.
+type UserSuccessEnvelopeSuccess bool
 
 // AppVersion Example: 1.0.0
 type AppVersion = string
@@ -468,6 +1089,9 @@ type Cursor = string
 // IdempotencyKey defines model for IdempotencyKey.
 type IdempotencyKey = string
 
+// Idp defines model for Idp.
+type Idp string
+
 // Limit defines model for Limit.
 type Limit = int
 
@@ -476,6 +1100,9 @@ type RequestID = string
 
 // SchedoraClient defines model for SchedoraClient.
 type SchedoraClient string
+
+// Conflict defines model for Conflict.
+type Conflict = ErrorEnvelope
 
 // InternalError defines model for InternalError.
 type InternalError = ErrorEnvelope
@@ -489,8 +1116,138 @@ type RateLimited = ErrorEnvelope
 // ServiceUnavailable defines model for ServiceUnavailable.
 type ServiceUnavailable = ErrorEnvelope
 
+// Unauthenticated defines model for Unauthenticated.
+type Unauthenticated = ErrorEnvelope
+
+// Unprocessable defines model for Unprocessable.
+type Unprocessable = ErrorEnvelope
+
 // ValidationFailed defines model for ValidationFailed.
 type ValidationFailed = ErrorEnvelope
+
+// LogoutAuthParams defines parameters for LogoutAuth.
+type LogoutAuthParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient LogoutAuthParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// LogoutAuthParamsXSchedoraClient defines parameters for LogoutAuth.
+type LogoutAuthParamsXSchedoraClient string
+
+// RefreshAuthParams defines parameters for RefreshAuth.
+type RefreshAuthParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient RefreshAuthParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// RefreshAuthParamsXSchedoraClient defines parameters for RefreshAuth.
+type RefreshAuthParamsXSchedoraClient string
+
+// EnrollTOTPParams defines parameters for EnrollTOTP.
+type EnrollTOTPParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient EnrollTOTPParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// EnrollTOTPParamsXSchedoraClient defines parameters for EnrollTOTP.
+type EnrollTOTPParamsXSchedoraClient string
+
+// RecoverTOTPParams defines parameters for RecoverTOTP.
+type RecoverTOTPParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient RecoverTOTPParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// RecoverTOTPParamsXSchedoraClient defines parameters for RecoverTOTP.
+type RecoverTOTPParamsXSchedoraClient string
+
+// RegenerateRecoveryCodesParams defines parameters for RegenerateRecoveryCodes.
+type RegenerateRecoveryCodesParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient RegenerateRecoveryCodesParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// RegenerateRecoveryCodesParamsXSchedoraClient defines parameters for RegenerateRecoveryCodes.
+type RegenerateRecoveryCodesParamsXSchedoraClient string
+
+// VerifyTOTPParams defines parameters for VerifyTOTP.
+type VerifyTOTPParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient VerifyTOTPParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// VerifyTOTPParamsXSchedoraClient defines parameters for VerifyTOTP.
+type VerifyTOTPParamsXSchedoraClient string
+
+// AuthCallbackParams defines parameters for AuthCallback.
+type AuthCallbackParams struct {
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	State *string `form:"state,omitempty" json:"state,omitempty"`
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
+
+// AuthCallbackParamsIdp defines parameters for AuthCallback.
+type AuthCallbackParamsIdp string
+
+// StartAuthParams defines parameters for StartAuth.
+type StartAuthParams struct {
+	// ReturnTo App path to return to after sign-in.
+	ReturnTo *string `form:"return_to,omitempty" json:"return_to,omitempty"`
+}
+
+// StartAuthParamsIdp defines parameters for StartAuth.
+type StartAuthParamsIdp string
+
+// PatchMeParams defines parameters for PatchMe.
+type PatchMeParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient PatchMeParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// PatchMeParamsXSchedoraClient defines parameters for PatchMe.
+type PatchMeParamsXSchedoraClient string
+
+// UnlinkIdentityParams defines parameters for UnlinkIdentity.
+type UnlinkIdentityParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient UnlinkIdentityParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// UnlinkIdentityParamsXSchedoraClient defines parameters for UnlinkIdentity.
+type UnlinkIdentityParamsXSchedoraClient string
+
+// LinkIdentityParams defines parameters for LinkIdentity.
+type LinkIdentityParams struct {
+	ReturnTo *string `form:"return_to,omitempty" json:"return_to,omitempty"`
+}
+
+// LinkIdentityParamsIdp defines parameters for LinkIdentity.
+type LinkIdentityParamsIdp string
+
+// ListMySessionsParams defines parameters for ListMySessions.
+type ListMySessionsParams struct {
+	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// RevokeMySessionParams defines parameters for RevokeMySession.
+type RevokeMySessionParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient RevokeMySessionParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// RevokeMySessionParamsXSchedoraClient defines parameters for RevokeMySession.
+type RevokeMySessionParamsXSchedoraClient string
+
+// RecoverTOTPJSONRequestBody defines body for RecoverTOTP for application/json ContentType.
+type RecoverTOTPJSONRequestBody = TOTPRecoverRequest
+
+// VerifyTOTPJSONRequestBody defines body for VerifyTOTP for application/json ContentType.
+type VerifyTOTPJSONRequestBody = TOTPVerifyRequest
+
+// PatchMeJSONRequestBody defines body for PatchMe for application/json ContentType.
+type PatchMeJSONRequestBody = UpdateMeRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -500,6 +1257,51 @@ type ServerInterface interface {
 	// GetReadyz Readiness check for PostgreSQL and Redis
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
+	// LogoutAuth Revoke current session and clear session cookies
+	// (POST /v1/auth/logout)
+	LogoutAuth(w http.ResponseWriter, r *http.Request, params LogoutAuthParams)
+	// RefreshAuth Rotate refresh token and issue new access cookie
+	// (POST /v1/auth/refresh)
+	RefreshAuth(w http.ResponseWriter, r *http.Request, params RefreshAuthParams)
+	// EnrollTOTP Generate or fetch pending TOTP enrollment secret
+	// (POST /v1/auth/totp/enroll)
+	EnrollTOTP(w http.ResponseWriter, r *http.Request, params EnrollTOTPParams)
+	// RecoverTOTP Pass MFA check using a single-use recovery code
+	// (POST /v1/auth/totp/recover)
+	RecoverTOTP(w http.ResponseWriter, r *http.Request, params RecoverTOTPParams)
+	// RegenerateRecoveryCodes Replace unused TOTP recovery codes
+	// (POST /v1/auth/totp/recovery-codes)
+	RegenerateRecoveryCodes(w http.ResponseWriter, r *http.Request, params RegenerateRecoveryCodesParams)
+	// VerifyTOTP Verify a 6-digit TOTP code
+	// (POST /v1/auth/totp/verify)
+	VerifyTOTP(w http.ResponseWriter, r *http.Request, params VerifyTOTPParams)
+	// AuthCallback Complete OIDC sign-in or identity linking
+	// (GET /v1/auth/{idp}/callback)
+	AuthCallback(w http.ResponseWriter, r *http.Request, idp AuthCallbackParamsIdp, params AuthCallbackParams)
+	// StartAuth Start OIDC sign-in with Telegram or Google
+	// (GET /v1/auth/{idp}/start)
+	StartAuth(w http.ResponseWriter, r *http.Request, idp StartAuthParamsIdp, params StartAuthParams)
+	// GetMe Get current user profile and linked identities
+	// (GET /v1/me)
+	GetMe(w http.ResponseWriter, r *http.Request)
+	// PatchMe Update current user display name, phone, or marketing consent
+	// (PATCH /v1/me)
+	PatchMe(w http.ResponseWriter, r *http.Request, params PatchMeParams)
+	// UnlinkIdentity Remove a linked identity if another remains
+	// (DELETE /v1/me/identities/{identity_id})
+	UnlinkIdentity(w http.ResponseWriter, r *http.Request, identityId string, params UnlinkIdentityParams)
+	// LinkIdentity Start OIDC flow to link a second identity to the signed-in account
+	// (GET /v1/me/identities/{idp}/link)
+	LinkIdentity(w http.ResponseWriter, r *http.Request, idp LinkIdentityParamsIdp, params LinkIdentityParams)
+	// ListMyMemberships List provider memberships of the signed-in user
+	// (GET /v1/me/memberships)
+	ListMyMemberships(w http.ResponseWriter, r *http.Request)
+	// ListMySessions List active and recent sessions of the signed-in user
+	// (GET /v1/me/sessions)
+	ListMySessions(w http.ResponseWriter, r *http.Request, params ListMySessionsParams)
+	// RevokeMySession Revoke one session of the signed-in user
+	// (DELETE /v1/me/sessions/{session_id})
+	RevokeMySession(w http.ResponseWriter, r *http.Request, sessionId openapi_types.UUID, params RevokeMySessionParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -514,6 +1316,96 @@ func (_ Unimplemented) GetHealthz(w http.ResponseWriter, r *http.Request) {
 // GetReadyz Readiness check for PostgreSQL and Redis
 // (GET /readyz)
 func (_ Unimplemented) GetReadyz(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// LogoutAuth Revoke current session and clear session cookies
+// (POST /v1/auth/logout)
+func (_ Unimplemented) LogoutAuth(w http.ResponseWriter, r *http.Request, params LogoutAuthParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RefreshAuth Rotate refresh token and issue new access cookie
+// (POST /v1/auth/refresh)
+func (_ Unimplemented) RefreshAuth(w http.ResponseWriter, r *http.Request, params RefreshAuthParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EnrollTOTP Generate or fetch pending TOTP enrollment secret
+// (POST /v1/auth/totp/enroll)
+func (_ Unimplemented) EnrollTOTP(w http.ResponseWriter, r *http.Request, params EnrollTOTPParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RecoverTOTP Pass MFA check using a single-use recovery code
+// (POST /v1/auth/totp/recover)
+func (_ Unimplemented) RecoverTOTP(w http.ResponseWriter, r *http.Request, params RecoverTOTPParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RegenerateRecoveryCodes Replace unused TOTP recovery codes
+// (POST /v1/auth/totp/recovery-codes)
+func (_ Unimplemented) RegenerateRecoveryCodes(w http.ResponseWriter, r *http.Request, params RegenerateRecoveryCodesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// VerifyTOTP Verify a 6-digit TOTP code
+// (POST /v1/auth/totp/verify)
+func (_ Unimplemented) VerifyTOTP(w http.ResponseWriter, r *http.Request, params VerifyTOTPParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AuthCallback Complete OIDC sign-in or identity linking
+// (GET /v1/auth/{idp}/callback)
+func (_ Unimplemented) AuthCallback(w http.ResponseWriter, r *http.Request, idp AuthCallbackParamsIdp, params AuthCallbackParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartAuth Start OIDC sign-in with Telegram or Google
+// (GET /v1/auth/{idp}/start)
+func (_ Unimplemented) StartAuth(w http.ResponseWriter, r *http.Request, idp StartAuthParamsIdp, params StartAuthParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMe Get current user profile and linked identities
+// (GET /v1/me)
+func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PatchMe Update current user display name, phone, or marketing consent
+// (PATCH /v1/me)
+func (_ Unimplemented) PatchMe(w http.ResponseWriter, r *http.Request, params PatchMeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UnlinkIdentity Remove a linked identity if another remains
+// (DELETE /v1/me/identities/{identity_id})
+func (_ Unimplemented) UnlinkIdentity(w http.ResponseWriter, r *http.Request, identityId string, params UnlinkIdentityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// LinkIdentity Start OIDC flow to link a second identity to the signed-in account
+// (GET /v1/me/identities/{idp}/link)
+func (_ Unimplemented) LinkIdentity(w http.ResponseWriter, r *http.Request, idp LinkIdentityParamsIdp, params LinkIdentityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMyMemberships List provider memberships of the signed-in user
+// (GET /v1/me/memberships)
+func (_ Unimplemented) ListMyMemberships(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMySessions List active and recent sessions of the signed-in user
+// (GET /v1/me/sessions)
+func (_ Unimplemented) ListMySessions(w http.ResponseWriter, r *http.Request, params ListMySessionsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevokeMySession Revoke one session of the signed-in user
+// (DELETE /v1/me/sessions/{session_id})
+func (_ Unimplemented) RevokeMySession(w http.ResponseWriter, r *http.Request, sessionId openapi_types.UUID, params RevokeMySessionParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -545,6 +1437,655 @@ func (siw *ServerInterfaceWrapper) GetReadyz(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReadyz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LogoutAuth operation middleware
+func (siw *ServerInterfaceWrapper) LogoutAuth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LogoutAuthParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient LogoutAuthParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LogoutAuth(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefreshAuth operation middleware
+func (siw *ServerInterfaceWrapper) RefreshAuth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RefreshAuthParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient RefreshAuthParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefreshAuth(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EnrollTOTP operation middleware
+func (siw *ServerInterfaceWrapper) EnrollTOTP(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params EnrollTOTPParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient EnrollTOTPParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EnrollTOTP(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecoverTOTP operation middleware
+func (siw *ServerInterfaceWrapper) RecoverTOTP(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RecoverTOTPParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient RecoverTOTPParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecoverTOTP(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RegenerateRecoveryCodes operation middleware
+func (siw *ServerInterfaceWrapper) RegenerateRecoveryCodes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RegenerateRecoveryCodesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient RegenerateRecoveryCodesParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RegenerateRecoveryCodes(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerifyTOTP operation middleware
+func (siw *ServerInterfaceWrapper) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params VerifyTOTPParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient VerifyTOTPParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerifyTOTP(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AuthCallback operation middleware
+func (siw *ServerInterfaceWrapper) AuthCallback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "idp" -------------
+	var idp AuthCallbackParamsIdp
+
+	err = runtime.BindStyledParameterWithOptions("simple", "idp", chi.URLParam(r, "idp"), &idp, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "idp", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AuthCallbackParams
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AuthCallback(w, r, idp, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartAuth operation middleware
+func (siw *ServerInterfaceWrapper) StartAuth(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "idp" -------------
+	var idp StartAuthParamsIdp
+
+	err = runtime.BindStyledParameterWithOptions("simple", "idp", chi.URLParam(r, "idp"), &idp, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "idp", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params StartAuthParams
+
+	// ------------- Optional query parameter "return_to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "return_to", r.URL.Query(), &params.ReturnTo, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "return_to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "return_to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartAuth(w, r, idp, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMe operation middleware
+func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMe(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PatchMe operation middleware
+func (siw *ServerInterfaceWrapper) PatchMe(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PatchMeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient PatchMeParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PatchMe(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlinkIdentity operation middleware
+func (siw *ServerInterfaceWrapper) UnlinkIdentity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "identity_id" -------------
+	var identityId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "identity_id", chi.URLParam(r, "identity_id"), &identityId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "identity_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UnlinkIdentityParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient UnlinkIdentityParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlinkIdentity(w, r, identityId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// LinkIdentity operation middleware
+func (siw *ServerInterfaceWrapper) LinkIdentity(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "idp" -------------
+	var idp LinkIdentityParamsIdp
+
+	err = runtime.BindStyledParameterWithOptions("simple", "idp", chi.URLParam(r, "idp"), &idp, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "idp", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params LinkIdentityParams
+
+	// ------------- Optional query parameter "return_to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "return_to", r.URL.Query(), &params.ReturnTo, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "return_to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "return_to", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LinkIdentity(w, r, idp, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMyMemberships operation middleware
+func (siw *ServerInterfaceWrapper) ListMyMemberships(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMyMemberships(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMySessions operation middleware
+func (siw *ServerInterfaceWrapper) ListMySessions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMySessionsParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMySessions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeMySession operation middleware
+func (siw *ServerInterfaceWrapper) RevokeMySession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "session_id" -------------
+	var sessionId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "session_id", chi.URLParam(r, "session_id"), &sessionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "session_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RevokeMySessionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient RevokeMySessionParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeMySession(w, r, sessionId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -673,6 +2214,51 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/readyz", wrapper.GetReadyz)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/auth/{idp}/start", wrapper.StartAuth)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/auth/{idp}/callback", wrapper.AuthCallback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/refresh", wrapper.RefreshAuth)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/logout", wrapper.LogoutAuth)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/totp/enroll", wrapper.EnrollTOTP)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/totp/verify", wrapper.VerifyTOTP)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/totp/recover", wrapper.RecoverTOTP)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/totp/recovery-codes", wrapper.RegenerateRecoveryCodes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me", wrapper.GetMe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/me", wrapper.PatchMe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/memberships", wrapper.ListMyMemberships)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/sessions", wrapper.ListMySessions)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/me/sessions/{session_id}", wrapper.RevokeMySession)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/identities/{idp}/link", wrapper.LinkIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/me/identities/{identity_id}", wrapper.UnlinkIdentity)
 	})
 
 	return r
