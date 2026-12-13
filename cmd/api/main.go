@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
@@ -15,8 +16,12 @@ import (
 )
 
 func main() {
-	cfg := platform.LoadConfig()
-	logger := platform.NewLogger(cfg.LogLevel)
+	cfg, err := platform.LoadConfig()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	logger := platform.NewLogger(cfg.LogLevel, os.Stdout)
 
 	srv := &http.Server{
 		Addr:              cfg.APIAddr,

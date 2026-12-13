@@ -2,41 +2,232 @@
 package platform
 
 import (
+	"crypto/ed25519"
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"fmt"
 	"log/slog"
 	"os"
+	"strconv"
+	"strings"
+)
+
+// Environments.
+const (
+	EnvDevelopment = "development"
+	EnvTest        = "test"
+	EnvStaging     = "staging"
+	EnvProduction  = "production"
 )
 
 // Config holds process configuration loaded from environment variables.
 type Config struct {
-	AppEnv        string
-	APIAddr       string
-	LogLevel      slog.Level
-	DatabaseURL   string
-	RedisAddr     string
-	MinIOEndpoint string
-	FakeOIDCURL   string
-	FakePushURL   string
+	AppEnv            string
+	APIAddr           string
+	APIMetricsAddr    string
+	WorkerMetricsAddr string
+	LogLevel          slog.Level
+
+	DatabaseURL    string
+	DBAppRole      string // role the API switches to with SET ROLE; empty keeps the login role
+	DBWorkerRole   string // role the worker switches to with SET ROLE
+	RedisAddr      string
+	RedisPassword  string
+	CORSOrigins    []string
+	CookieSecure   bool
+	CursorKey      []byte
+	JWTSigningKey  ed25519.PrivateKey
+	VAPIDPublicKey string
+	VAPIDPrivate   string
+	VAPIDSubject   string
+
+	Storage  StorageConfig
+	Google   OIDCClient
+	Telegram OIDCClient
+
+	// Warnings lists development fallbacks applied while loading.
+	Warnings []string
 }
 
-// LoadConfig reads configuration from environment variables with local defaults.
-func LoadConfig() Config {
-	return Config{
-		AppEnv:        getEnvOrDefault("APP_ENV", "development"),
-		APIAddr:       getEnvOrDefault("API_ADDR", ":8080"),
-		LogLevel:      parseLogLevel(getEnvOrDefault("LOG_LEVEL", "info")),
-		DatabaseURL:   os.Getenv("DATABASE_URL"),
-		RedisAddr:     getEnvOrDefault("REDIS_ADDR", "localhost:6379"),
-		MinIOEndpoint: getEnvOrDefault("MINIO_ENDPOINT", "localhost:9000"),
-		FakeOIDCURL:   getEnvOrDefault("FAKEOIDC_URL", "http://localhost:8090"),
-		FakePushURL:   getEnvOrDefault("FAKEPUSH_URL", "http://localhost:8091"),
+// StorageConfig configures the S3-compatible object store.
+type StorageConfig struct {
+	Endpoint  string // internal URL, e.g. http://localhost:9000
+	PublicURL string // URL browsers use for pre-signed links; defaults to Endpoint
+	Region    string
+	Bucket    string
+	AccessKey string
+	SecretKey string
+}
+
+// OIDCClient configures one OpenID Connect sign-in provider.
+type OIDCClient struct {
+	IssuerURL    string
+	ClientID     string
+	ClientSecret string
+}
+
+// MissingConfigError lists every required variable that is not set.
+type MissingConfigError struct {
+	Vars []string
+}
+
+func (e *MissingConfigError) Error() string {
+	return "missing required configuration: " + strings.Join(e.Vars, ", ")
+}
+
+type loader struct {
+	env      string
+	missing  []string
+	invalid  []string
+	warnings []string
+}
+
+// LoadConfig reads configuration from environment variables. Outside
+// development and test it fails on any missing required value; in development
+// and test, secrets that are not set are generated for the process lifetime
+// and listed in Config.Warnings.
+func LoadConfig() (Config, error) {
+	l := &loader{env: getEnvOrDefault("APP_ENV", EnvDevelopment)}
+	local := l.env == EnvDevelopment || l.env == EnvTest
+
+	cfg := Config{
+		AppEnv:            l.env,
+		APIAddr:           getEnvOrDefault("API_ADDR", ":8080"),
+		APIMetricsAddr:    getEnvOrDefault("API_METRICS_ADDR", "127.0.0.1:9100"),
+		WorkerMetricsAddr: getEnvOrDefault("WORKER_METRICS_ADDR", "127.0.0.1:9101"),
+		LogLevel:          parseLogLevel(getEnvOrDefault("LOG_LEVEL", "info")),
+		DatabaseURL:       l.required("DATABASE_URL"),
+		DBAppRole:         getEnvOrDefault("DB_APP_ROLE", "schedora_app"),
+		DBWorkerRole:      getEnvOrDefault("DB_WORKER_ROLE", "schedora_worker"),
+		RedisAddr:         l.required("REDIS_ADDR"),
+		RedisPassword:     os.Getenv("REDIS_PASSWORD"),
+		CORSOrigins:       splitList(l.withLocalDefault("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")),
+		CookieSecure:      l.boolean("COOKIE_SECURE", !local),
+		VAPIDSubject:      l.withLocalDefault("VAPID_SUBJECT", "mailto:dev@localhost"),
+		Storage: StorageConfig{
+			Endpoint:  l.required("S3_ENDPOINT"),
+			PublicURL: os.Getenv("S3_PUBLIC_URL"),
+			Region:    getEnvOrDefault("S3_REGION", "us-east-1"),
+			Bucket:    getEnvOrDefault("S3_BUCKET", "schedora"),
+			AccessKey: l.required("S3_ACCESS_KEY"),
+			SecretKey: l.required("S3_SECRET_KEY"),
+		},
+		Google: OIDCClient{
+			IssuerURL:    l.withLocalDefault("GOOGLE_OIDC_ISSUER", "http://localhost:8090"),
+			ClientID:     l.withLocalDefault("GOOGLE_OIDC_CLIENT_ID", "schedora-dev-google"),
+			ClientSecret: l.withLocalDefault("GOOGLE_OIDC_CLIENT_SECRET", "dev-secret"),
+		},
+		Telegram: OIDCClient{
+			IssuerURL:    l.withLocalDefault("TELEGRAM_OIDC_ISSUER", "http://localhost:8090"),
+			ClientID:     l.withLocalDefault("TELEGRAM_OIDC_CLIENT_ID", "schedora-dev-telegram"),
+			ClientSecret: l.withLocalDefault("TELEGRAM_OIDC_CLIENT_SECRET", "dev-secret"),
+		},
 	}
+	if cfg.Storage.PublicURL == "" {
+		cfg.Storage.PublicURL = cfg.Storage.Endpoint
+	}
+
+	cfg.CursorKey = l.key("CURSOR_SIGNING_KEY", 32)
+	if seed := l.key("JWT_SIGNING_KEY", ed25519.SeedSize); len(seed) >= ed25519.SeedSize {
+		cfg.JWTSigningKey = ed25519.NewKeyFromSeed(seed[:ed25519.SeedSize])
+	}
+	cfg.VAPIDPublicKey = l.withLocalDefault("VAPID_PUBLIC_KEY", "")
+	cfg.VAPIDPrivate = l.withLocalDefault("VAPID_PRIVATE_KEY", "")
+	cfg.Warnings = l.warnings
+
+	if len(l.invalid) > 0 {
+		return cfg, fmt.Errorf("invalid configuration: %s", strings.Join(l.invalid, "; "))
+	}
+	if len(l.missing) > 0 {
+		return cfg, &MissingConfigError{Vars: l.missing}
+	}
+	return cfg, nil
 }
 
-// NewLogger constructs a structured JSON logger writing to stdout.
-func NewLogger(level slog.Level) *slog.Logger {
-	return slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: level,
-	}))
+func (l *loader) local() bool { return l.env == EnvDevelopment || l.env == EnvTest }
+
+func (l *loader) required(key string) string {
+	v := os.Getenv(key)
+	if v == "" {
+		l.missing = append(l.missing, key)
+	}
+	return v
+}
+
+// withLocalDefault is required outside development and test.
+func (l *loader) withLocalDefault(key, devDefault string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	if l.local() {
+		return devDefault
+	}
+	l.missing = append(l.missing, key)
+	return ""
+}
+
+func (l *loader) boolean(key string, def bool) bool {
+	raw := os.Getenv(key)
+	if raw == "" {
+		return def
+	}
+	b, err := strconv.ParseBool(raw)
+	if err != nil {
+		l.invalid = append(l.invalid, key+" must be true or false")
+		return def
+	}
+	return b
+}
+
+// key reads a base64 (standard or URL) secret of at least minLen bytes. In
+// development and test a missing key is generated for this process only.
+func (l *loader) key(name string, minLen int) []byte {
+	raw := os.Getenv(name)
+	if raw == "" {
+		if !l.local() {
+			l.missing = append(l.missing, name)
+			return nil
+		}
+		b := make([]byte, minLen)
+		if _, err := rand.Read(b); err != nil {
+			l.invalid = append(l.invalid, name+": generate: "+err.Error())
+			return nil
+		}
+		l.warnings = append(l.warnings, name+" not set; using a random key for this process")
+		return b
+	}
+	b, err := decodeBase64(raw)
+	if err != nil {
+		l.invalid = append(l.invalid, name+" must be base64")
+		return nil
+	}
+	if len(b) < minLen {
+		l.invalid = append(l.invalid, fmt.Sprintf("%s must decode to at least %d bytes", name, minLen))
+		return nil
+	}
+	return b
+}
+
+func decodeBase64(s string) ([]byte, error) {
+	for _, enc := range []*base64.Encoding{
+		base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding,
+	} {
+		if b, err := enc.DecodeString(s); err == nil {
+			return b, nil
+		}
+	}
+	return nil, errors.New("not base64")
+}
+
+func splitList(raw string) []string {
+	var out []string
+	for _, p := range strings.Split(raw, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func getEnvOrDefault(key, fallback string) string {

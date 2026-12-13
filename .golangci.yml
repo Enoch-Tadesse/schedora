@@ -19,6 +19,7 @@ linters:
           list-mode: strict
           allow:
             - $gostd
+            - "github.com/schedora/schedora/internal/domain"
           deny:
             - pkg: "github.com/schedora/schedora/internal/repository"
               desc: "internal/domain must only use the Go standard library"

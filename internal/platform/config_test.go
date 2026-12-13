@@ -1,0 +1,76 @@
+package platform_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"github.com/schedora/schedora/internal/platform"
+)
+
+var baseEnv = map[string]string{
+	"DATABASE_URL":  "postgres://localhost/x",
+	"REDIS_ADDR":    "localhost:6379",
+	"S3_ENDPOINT":   "http://localhost:9000",
+	"S3_ACCESS_KEY": "a",
+	"S3_SECRET_KEY": "b",
+}
+
+func setEnv(t *testing.T, env map[string]string) {
+	t.Helper()
+	for _, k := range []string{
+		"APP_ENV", "DATABASE_URL", "REDIS_ADDR", "S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY",
+		"CURSOR_SIGNING_KEY", "JWT_SIGNING_KEY", "CORS_ORIGINS", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY",
+		"VAPID_SUBJECT", "GOOGLE_OIDC_ISSUER", "GOOGLE_OIDC_CLIENT_ID", "GOOGLE_OIDC_CLIENT_SECRET",
+		"TELEGRAM_OIDC_ISSUER", "TELEGRAM_OIDC_CLIENT_ID", "TELEGRAM_OIDC_CLIENT_SECRET", "COOKIE_SECURE",
+	} {
+		t.Setenv(k, "")
+	}
+	for k, v := range env {
+		t.Setenv(k, v)
+	}
+}
+
+func TestLoadConfig_DevelopmentGeneratesMissingSecrets(t *testing.T) {
+	setEnv(t, baseEnv)
+	cfg, err := platform.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.CursorKey) < 32 || cfg.JWTSigningKey == nil {
+		t.Fatal("expected generated cursor and JWT keys")
+	}
+	if len(cfg.Warnings) != 2 {
+		t.Fatalf("warnings = %v, want 2", cfg.Warnings)
+	}
+	if cfg.CookieSecure {
+		t.Error("cookies should not require HTTPS in development")
+	}
+}
+
+func TestLoadConfig_ProductionFailsFastListingEveryMissingValue(t *testing.T) {
+	env := map[string]string{"APP_ENV": "production"}
+	setEnv(t, env)
+	_, err := platform.LoadConfig()
+	var missing *platform.MissingConfigError
+	if !errors.As(err, &missing) {
+		t.Fatalf("err = %v, want MissingConfigError", err)
+	}
+	for _, want := range []string{"DATABASE_URL", "REDIS_ADDR", "S3_SECRET_KEY", "CURSOR_SIGNING_KEY",
+		"JWT_SIGNING_KEY", "VAPID_PRIVATE_KEY", "GOOGLE_OIDC_CLIENT_ID", "CORS_ORIGINS"} {
+		if !slices.Contains(missing.Vars, want) {
+			t.Errorf("missing list %v does not include %s", missing.Vars, want)
+		}
+	}
+}
+
+func TestLoadConfig_RejectsShortOrMalformedKeys(t *testing.T) {
+	env := map[string]string{"CURSOR_SIGNING_KEY": "c2hvcnQ=", "JWT_SIGNING_KEY": "%%%"}
+	for k, v := range baseEnv {
+		env[k] = v
+	}
+	setEnv(t, env)
+	if _, err := platform.LoadConfig(); err == nil {
+		t.Fatal("expected invalid configuration error")
+	}
+}
