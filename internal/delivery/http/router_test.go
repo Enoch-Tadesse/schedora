@@ -1,12 +1,15 @@
 package http_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -95,17 +98,16 @@ func TestSwagger_ServesUIAndContract(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `id="swagger-ui"`) {
 		t.Fatalf("index: %d %s", rec.Code, rec.Body.String())
 	}
-	rec = serve(router, httptest.NewRequest(http.MethodGet, "/swagger/openapi.json", nil))
-	if rec.Code != 200 {
-		t.Fatalf("openapi.json: %d", rec.Code)
+	rec = serve(router, httptest.NewRequest(http.MethodGet, "/swagger/openapi.yaml", nil))
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "application/yaml" {
+		t.Fatalf("openapi.yaml: %d %s", rec.Code, rec.Header().Get("Content-Type"))
 	}
-	var doc struct {
-		OpenAPI string                    `json:"openapi"`
-		Paths   map[string]map[string]any `json:"paths"`
+	source, err := os.ReadFile(filepath.Join("..", "..", "..", "api", "openapi.yaml"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	body, _ := io.ReadAll(rec.Body)
-	if err := json.Unmarshal(body, &doc); err != nil || doc.OpenAPI != "3.1.0" || doc.Paths["/readyz"] == nil {
-		t.Fatalf("openapi.json: %v %+v", err, doc)
+	if body, _ := io.ReadAll(rec.Body); !bytes.Equal(body, source) {
+		t.Fatal("served contract differs from api/openapi.yaml")
 	}
 	rec = serve(router, httptest.NewRequest(http.MethodGet, "/swagger", nil))
 	if rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "/swagger/index.html" {

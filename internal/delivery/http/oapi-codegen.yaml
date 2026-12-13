@@ -3,6 +3,6 @@ output: gen_openapi.go
 generate:
   chi-server: true
   models: true
-  embedded-spec: true
+  embedded-spec: false
 output-options:
   skip-prune: true
