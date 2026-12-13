@@ -11,6 +11,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	oidcserver "github.com/schedora/schedora/internal/testutil/fakeoidc/server"
 )
 
 const defaultHealthURL = "http://127.0.0.1:8090/healthz"
@@ -27,19 +29,22 @@ func main() {
 	if addr == "" {
 		addr = ":8090"
 	}
+	issuer := os.Getenv("FAKEOIDC_ISSUER")
+	if issuer == "" {
+		issuer = "http://localhost:8090"
+	}
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	})
+	prov, err := oidcserver.New(oidcserver.Config{Issuer: issuer})
+	if err != nil {
+		logger.Error("fakeoidc init failed", "error", err)
+		os.Exit(1)
+	}
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           mux,
+		Handler:           prov.Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -47,7 +52,7 @@ func main() {
 	defer stop()
 
 	go func() {
-		logger.Info("fakeoidc started", "addr", addr)
+		logger.Info("fakeoidc started", "addr", addr, "issuer", issuer)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("fakeoidc server failed", "error", err)
 			os.Exit(1)

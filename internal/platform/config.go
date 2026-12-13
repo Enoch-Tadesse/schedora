@@ -29,25 +29,38 @@ type Config struct {
 	WorkerMetricsAddr string
 	LogLevel          slog.Level
 
-	DatabaseURL    string
-	DBAppRole      string // role the API switches to with SET ROLE; empty keeps the login role
-	DBWorkerRole   string // role the worker switches to with SET ROLE
-	RedisAddr      string
-	RedisPassword  string
-	CORSOrigins    []string
-	CookieSecure   bool
-	CursorKey      []byte
-	JWTSigningKey  ed25519.PrivateKey
-	VAPIDPublicKey string
-	VAPIDPrivate   string
-	VAPIDSubject   string
+	DatabaseURL          string
+	DBAppRole            string // role the API switches to with SET ROLE; empty keeps the login role
+	DBWorkerRole         string // role the worker switches to with SET ROLE
+	RedisAddr            string
+	RedisPassword        string
+	CORSOrigins          []string
+	CookieSecure         bool
+	CursorKey            []byte
+	JWTSigningKey        ed25519.PrivateKey
+	JWTPreviousPublicKey ed25519.PublicKey
+	TOTPEncryptionKey    []byte
+	TombstoneHMACKey     []byte
+	APIBaseURL           string
+	WebBaseURL           string
+	VAPIDPublicKey       string
+	VAPIDPrivate         string
+	VAPIDSubject         string
 
+	Features FeatureFlags
 	Storage  StorageConfig
 	Google   OIDCClient
 	Telegram OIDCClient
 
 	// Warnings lists development fallbacks applied while loading.
 	Warnings []string
+}
+
+// FeatureFlags holds runtime toggles controlled by configuration.
+type FeatureFlags struct {
+	// VerifiedPhoneRequirement controls whether providers may enable
+	// require_verified_phone (TSP decision 30 / OD-02, default off).
+	VerifiedPhoneRequirement bool
 }
 
 // StorageConfig configures the S3-compatible object store.
@@ -104,7 +117,12 @@ func LoadConfig() (Config, error) {
 		RedisPassword:     os.Getenv("REDIS_PASSWORD"),
 		CORSOrigins:       splitList(l.withLocalDefault("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")),
 		CookieSecure:      l.boolean("COOKIE_SECURE", !local),
+		APIBaseURL:        strings.TrimRight(l.withLocalDefault("API_BASE_URL", "http://localhost:8080"), "/"),
+		WebBaseURL:        strings.TrimRight(l.withLocalDefault("WEB_BASE_URL", "http://localhost:5173"), "/"),
 		VAPIDSubject:      l.withLocalDefault("VAPID_SUBJECT", "mailto:dev@localhost"),
+		Features: FeatureFlags{
+			VerifiedPhoneRequirement: l.boolean("FEATURE_VERIFIED_PHONE_REQUIREMENT", false),
+		},
 		Storage: StorageConfig{
 			Endpoint:  l.required("S3_ENDPOINT"),
 			PublicURL: os.Getenv("S3_PUBLIC_URL"),
@@ -132,6 +150,18 @@ func LoadConfig() (Config, error) {
 	if seed := l.key("JWT_SIGNING_KEY", ed25519.SeedSize); len(seed) >= ed25519.SeedSize {
 		cfg.JWTSigningKey = ed25519.NewKeyFromSeed(seed[:ed25519.SeedSize])
 	}
+	if prev := os.Getenv("JWT_PREVIOUS_PUBLIC_KEY"); prev != "" {
+		b, err := decodeBase64(prev)
+		if err != nil {
+			l.invalid = append(l.invalid, "JWT_PREVIOUS_PUBLIC_KEY must be base64")
+		} else if len(b) != ed25519.PublicKeySize {
+			l.invalid = append(l.invalid, fmt.Sprintf("JWT_PREVIOUS_PUBLIC_KEY must decode to %d bytes", ed25519.PublicKeySize))
+		} else {
+			cfg.JWTPreviousPublicKey = ed25519.PublicKey(b)
+		}
+	}
+	cfg.TOTPEncryptionKey = l.key("TOTP_ENCRYPTION_KEY", 32)
+	cfg.TombstoneHMACKey = l.key("TOMBSTONE_HMAC_KEY", 32)
 	cfg.VAPIDPublicKey = l.withLocalDefault("VAPID_PUBLIC_KEY", "")
 	cfg.VAPIDPrivate = l.withLocalDefault("VAPID_PRIVATE_KEY", "")
 	cfg.Warnings = l.warnings

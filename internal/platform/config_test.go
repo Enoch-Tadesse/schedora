@@ -20,7 +20,10 @@ func setEnv(t *testing.T, env map[string]string) {
 	t.Helper()
 	for _, k := range []string{
 		"APP_ENV", "DATABASE_URL", "REDIS_ADDR", "S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY",
-		"CURSOR_SIGNING_KEY", "JWT_SIGNING_KEY", "CORS_ORIGINS", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY",
+		"CURSOR_SIGNING_KEY", "JWT_SIGNING_KEY", "JWT_PREVIOUS_PUBLIC_KEY",
+		"TOTP_ENCRYPTION_KEY", "TOMBSTONE_HMAC_KEY",
+		"API_BASE_URL", "WEB_BASE_URL", "FEATURE_VERIFIED_PHONE_REQUIREMENT",
+		"CORS_ORIGINS", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY",
 		"VAPID_SUBJECT", "GOOGLE_OIDC_ISSUER", "GOOGLE_OIDC_CLIENT_ID", "GOOGLE_OIDC_CLIENT_SECRET",
 		"TELEGRAM_OIDC_ISSUER", "TELEGRAM_OIDC_CLIENT_ID", "TELEGRAM_OIDC_CLIENT_SECRET", "COOKIE_SECURE",
 	} {
@@ -37,11 +40,14 @@ func TestLoadConfig_DevelopmentGeneratesMissingSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(cfg.CursorKey) < 32 || cfg.JWTSigningKey == nil {
-		t.Fatal("expected generated cursor and JWT keys")
+	if len(cfg.CursorKey) < 32 || cfg.JWTSigningKey == nil || len(cfg.TOTPEncryptionKey) < 32 || len(cfg.TombstoneHMACKey) < 32 {
+		t.Fatal("expected generated cursor, JWT, TOTP and tombstone keys")
 	}
-	if len(cfg.Warnings) != 2 {
-		t.Fatalf("warnings = %v, want 2", cfg.Warnings)
+	if len(cfg.Warnings) != 4 {
+		t.Fatalf("warnings = %v, want 4", cfg.Warnings)
+	}
+	if cfg.Features.VerifiedPhoneRequirement {
+		t.Error("verified_phone_requirement should default to false (OD-02)")
 	}
 	if cfg.CookieSecure {
 		t.Error("cookies should not require HTTPS in development")
