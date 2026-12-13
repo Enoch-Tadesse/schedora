@@ -275,7 +275,7 @@ func TestAccessLog_MasksPhonesAndDropsTokens(t *testing.T) {
 		})
 	})
 	const (
-		token = "dGhpcy1pcy1hLTMyLWJ5dGUtcmFuZG9tLXRva2VuLXZhbHVl"
+		token = "dGhpcy1pcy1hLTMyLWJ5dGUtcmFuZG9tLXRva2VuLXZhbHVl" //gitleaks:allow (synthetic)
 		phone = "+251911234567"
 	)
 	req := httptest.NewRequest(http.MethodGet, "/v1/manage/"+token+"/lookup/"+phone+"?phone="+phone+"&key="+token, nil)

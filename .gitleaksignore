@@ -1,0 +1,2 @@
+# Synthetic token in the S01-AC9 log redaction test, not a real secret.
+47bb03c899bc9cbecbe560654fc2fc6944cf9f03:internal/delivery/http/middleware_test.go:generic-api-key:278
