@@ -2,35 +2,139 @@
 package http
 
 import (
-	"encoding/json"
+	"context"
+	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/schedora/schedora/internal/domain/errs"
+	"github.com/schedora/schedora/internal/platform/metrics"
 )
 
+// Pinger checks one dependency for /readyz.
+type Pinger interface {
+	Ping(ctx context.Context) error
+}
+
+// PingFunc adapts a function to Pinger.
+type PingFunc func(ctx context.Context) error
+
+// Ping calls f.
+func (f PingFunc) Ping(ctx context.Context) error { return f(ctx) }
+
 // Server implements the generated OpenAPI ServerInterface.
-type Server struct{}
+type Server struct {
+	logger   *slog.Logger
+	postgres Pinger
+	redis    Pinger
+}
+
+// ServerDeps are the dependencies of the API handlers.
+type ServerDeps struct {
+	Logger   *slog.Logger
+	Postgres Pinger
+	Redis    Pinger
+}
 
 // NewServer constructs an HTTP Server.
-func NewServer() *Server {
-	return &Server{}
+func NewServer(d ServerDeps) *Server {
+	logger := d.Logger
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
+	return &Server{logger: logger, postgres: d.Postgres, redis: d.Redis}
 }
 
-// GetHealthz handles GET /healthz and returns the standard success envelope.
-func (s *Server) GetHealthz(w http.ResponseWriter, _ *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(HealthSuccessEnvelope{
-		Success: HealthSuccessEnvelopeSuccessTrue,
-		Data: HealthData{
-			Status: Ok,
+// GetHealthz handles GET /healthz: the process is up.
+func (s *Server) GetHealthz(w http.ResponseWriter, r *http.Request) {
+	WriteSuccess(w, r, s.logger, http.StatusOK, HealthData{Status: HealthDataStatusOk})
+}
+
+// GetReadyz handles GET /readyz: PostgreSQL and Redis answer within 2 seconds.
+func (s *Server) GetReadyz(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	for name, p := range map[string]Pinger{"postgres": s.postgres, "redis": s.redis} {
+		if p == nil {
+			continue
+		}
+		if err := p.Ping(ctx); err != nil {
+			s.logger.WarnContext(r.Context(), "readiness check failed", "dependency", name, "error", err)
+			WriteError(w, r, s.logger, errs.New(errs.ServiceUnavailable).Wrap(err))
+			return
+		}
+	}
+	data := ReadyData{Status: ReadyDataStatusOk}
+	data.Checks.Postgres = ReadyDataChecksPostgresOk
+	data.Checks.Redis = ReadyDataChecksRedisOk
+	WriteSuccess(w, r, s.logger, http.StatusOK, data)
+}
+
+// RouterOptions configure the middleware stack.
+type RouterOptions struct {
+	Logger      *slog.Logger
+	Metrics     *metrics.App
+	CORSOrigins []string
+	MinVersion  MinVersionFunc
+	CSRFExempt  CSRFExemptFunc
+	Limiter     Limiter
+	RouteLimits RouteLimits
+	// Swagger serves /swagger/* when true.
+	Swagger bool
+	// Extra registers additional routes on the API router (tests only).
+	Extra func(r chi.Router)
+}
+
+// NewRouter builds the API router: the middleware stack, the generated
+// OpenAPI routes and, optionally, Swagger UI.
+func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
+	logger := o.Logger
+	if logger == nil {
+		logger = slog.New(slog.DiscardHandler)
+	}
+	r := chi.NewRouter()
+	r.Use(
+		WithRequestID,
+		AccessLog(logger, o.Metrics),
+		Recover(logger),
+		CORS(o.CORSOrigins),
+		BodyLimit(MaxBodyBytes, logger),
+		Compress,
+	)
+	if o.MinVersion != nil {
+		r.Use(ClientVersion(o.MinVersion, logger))
+	}
+	r.Use(CSRF(o.CSRFExempt, logger))
+	r.NotFound(func(w http.ResponseWriter, req *http.Request) {
+		WriteError(w, req, logger, errs.New(errs.NotFound))
+	})
+	r.MethodNotAllowed(func(w http.ResponseWriter, req *http.Request) {
+		WriteError(w, req, logger, errs.New(errs.NotFound))
+	})
+
+	var routeMW []MiddlewareFunc
+	if o.Limiter != nil && len(o.RouteLimits) > 0 {
+		routeMW = append(routeMW, MiddlewareFunc(RateLimit(o.Limiter, o.RouteLimits, logger)))
+	}
+	HandlerWithOptions(server, ChiServerOptions{
+		BaseRouter:  r,
+		Middlewares: routeMW,
+		ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, err error) {
+			WriteError(w, req, logger, errs.New(errs.ValidationFailed).Wrap(err))
 		},
 	})
-}
-
-// NewRouter creates a chi router wired to the OpenAPI handlers.
-func NewRouter(server ServerInterface) chi.Router {
-	r := chi.NewRouter()
-	HandlerFromMux(server, r)
+	if o.Swagger {
+		mountSwagger(r, logger)
+	}
+	if o.Extra != nil {
+		r.Group(func(g chi.Router) {
+			for _, mw := range routeMW {
+				g.Use(mw)
+			}
+			o.Extra(g)
+		})
+	}
 	return r
 }

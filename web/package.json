@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "preview": "vite preview",
-    "gen:api": "openapi-typescript ../api/openapi.yaml -o src/api/schema.ts"
+    "gen:api": "openapi-typescript ../api/openapi.yaml -o src/api/schema.ts",
+    "gen:swagger": "node scripts/copy-swagger-ui.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.74.4",
@@ -34,9 +35,13 @@
     "globals": "^16.0.0",
     "jsdom": "^26.1.0",
     "openapi-typescript": "^7.6.1",
+    "swagger-ui-dist": "^5.36.0",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.31.1",
     "vite": "^6.3.5",
     "vitest": "^4.1.12"
+  },
+  "scarfSettings": {
+    "enabled": false
   }
 }

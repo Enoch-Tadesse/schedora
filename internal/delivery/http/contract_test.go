@@ -38,7 +38,7 @@ func TestOpenAPIContract_RoutesMatchSpec(t *testing.T) {
 		}
 	}
 
-	router := deliveryhttp.NewRouter(deliveryhttp.NewServer())
+	router := deliveryhttp.NewRouter(deliveryhttp.NewServer(deliveryhttp.ServerDeps{}), deliveryhttp.RouterOptions{})
 	routerRoutes := make(map[string]struct{})
 	err = chi.Walk(router, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		key := fmt.Sprintf("%s %s", strings.ToUpper(method), route)

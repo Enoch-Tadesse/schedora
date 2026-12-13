@@ -20,3 +20,6 @@ tests/e2e/playwright-report/
 # OS and editor artifacts
 .DS_Store
 docs/
+
+# Swagger UI assets copied by npm --prefix web run gen:swagger
+internal/delivery/http/swaggerui/vendor/

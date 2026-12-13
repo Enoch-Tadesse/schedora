@@ -1,0 +1,82 @@
+package http
+
+import (
+	"context"
+	"log/slog"
+	"math"
+	"net"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/schedora/schedora/internal/domain/errs"
+	"github.com/schedora/schedora/internal/platform/ratelimit"
+)
+
+// Limiter is implemented by *ratelimit.Limiter.
+type Limiter interface {
+	Allow(ctx context.Context, limit ratelimit.Limit, subject string) (ratelimit.Decision, error)
+}
+
+// SubjectFunc picks what a limit counts per: IP, account, session or provider.
+type SubjectFunc func(r *http.Request) string
+
+// RouteLimit attaches a limit to one route ("METHOD /pattern").
+type RouteLimit struct {
+	Limit   ratelimit.Limit
+	Subject SubjectFunc
+}
+
+// RouteLimits maps "METHOD /route/pattern" to its limit, configured per route.
+type RouteLimits map[string]RouteLimit
+
+// ClientIP counts per remote address. Behind Caddy, RemoteAddr is the proxy;
+// a trusted-proxy header is wired when the deployment is decided (S22).
+func ClientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+// RateLimit enforces the limit configured for the matched route. It must run
+// after routing (as a route middleware) so the chi route pattern is known.
+// Allowed responses carry X-RateLimit-Limit and X-RateLimit-Remaining; a 429
+// also carries Retry-After in whole seconds.
+func RateLimit(limiter Limiter, limits RouteLimits, logger *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			rl, ok := limits[r.Method+" "+chi.RouteContext(r.Context()).RoutePattern()]
+			if !ok {
+				next.ServeHTTP(w, r)
+				return
+			}
+			subject := ClientIP(r)
+			if rl.Subject != nil {
+				subject = rl.Subject(r)
+			}
+			d, err := limiter.Allow(r.Context(), rl.Limit, subject)
+			if err != nil {
+				WriteError(w, r, logger, errs.New(errs.ServiceUnavailable).Wrap(err))
+				return
+			}
+			if d.Enforced {
+				w.Header().Set("X-RateLimit-Limit", strconv.Itoa(d.Limit))
+				w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(max(d.Remaining, 0)))
+			}
+			if !d.Allowed {
+				w.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds(d.RetryAfter)))
+				WriteError(w, r, logger, errs.New(errs.RateLimited))
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func retryAfterSeconds(d time.Duration) int {
+	return max(1, int(math.Ceil(d.Seconds())))
+}

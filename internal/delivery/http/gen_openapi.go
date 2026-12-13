@@ -12,10 +12,233 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/go-chi/chi/v5"
 )
+
+// Defines values for ErrorCode.
+const (
+	ACCOUNTUNDERREVIEW         ErrorCode = "ACCOUNT_UNDER_REVIEW"
+	ACTIONLINKEXPIRED          ErrorCode = "ACTION_LINK_EXPIRED"
+	ALREADYGUARDIAN            ErrorCode = "ALREADY_GUARDIAN"
+	ALREADYMEMBER              ErrorCode = "ALREADY_MEMBER"
+	AMOUNTEXCEEDSDUE           ErrorCode = "AMOUNT_EXCEEDS_DUE"
+	APPEALEXISTS               ErrorCode = "APPEAL_EXISTS"
+	APPEALWINDOWCLOSED         ErrorCode = "APPEAL_WINDOW_CLOSED"
+	APPLICATIONPENDING         ErrorCode = "APPLICATION_PENDING"
+	ATTENDEEOVERLAP            ErrorCode = "ATTENDEE_OVERLAP"
+	BEYONDMAXADVANCE           ErrorCode = "BEYOND_MAX_ADVANCE"
+	BOOKINGCAPREACHED          ErrorCode = "BOOKING_CAP_REACHED"
+	BOOKINGCHANGED             ErrorCode = "BOOKING_CHANGED"
+	CLAIMPENDING               ErrorCode = "CLAIM_PENDING"
+	CLIENTVERSIONUNSUPPORTED   ErrorCode = "CLIENT_VERSION_UNSUPPORTED"
+	CONSEQUENCENOTACKNOWLEDGED ErrorCode = "CONSEQUENCE_NOT_ACKNOWLEDGED"
+	CSRFCHECKFAILED            ErrorCode = "CSRF_CHECK_FAILED"
+	DEPOSITREQUIRED            ErrorCode = "DEPOSIT_REQUIRED"
+	DISPUTEEXISTS              ErrorCode = "DISPUTE_EXISTS"
+	DISPUTEWINDOWCLOSED        ErrorCode = "DISPUTE_WINDOW_CLOSED"
+	FLAGEXISTS                 ErrorCode = "FLAG_EXISTS"
+	FUTUREBOOKINGSEXIST        ErrorCode = "FUTURE_BOOKINGS_EXIST"
+	IDEMPOTENCYKEYREQUIRED     ErrorCode = "IDEMPOTENCY_KEY_REQUIRED"
+	IDEMPOTENCYKEYREUSED       ErrorCode = "IDEMPOTENCY_KEY_REUSED"
+	IDENTITYALREADYLINKED      ErrorCode = "IDENTITY_ALREADY_LINKED"
+	IDENTITYINUSE              ErrorCode = "IDENTITY_IN_USE"
+	INCIDENTTOOLONG            ErrorCode = "INCIDENT_TOO_LONG"
+	INTERNALERROR              ErrorCode = "INTERNAL_ERROR"
+	INVALIDTRANSITION          ErrorCode = "INVALID_TRANSITION"
+	LASTIDENTITY               ErrorCode = "LAST_IDENTITY"
+	LASTOWNER                  ErrorCode = "LAST_OWNER"
+	MANAGELINKEXPIRED          ErrorCode = "MANAGE_LINK_EXPIRED"
+	MFAREQUIRED                ErrorCode = "MFA_REQUIRED"
+	NOTFOUND                   ErrorCode = "NOT_FOUND"
+	NOTICETOOSHORT             ErrorCode = "NOTICE_TOO_SHORT"
+	OAUTHSTATEINVALID          ErrorCode = "OAUTH_STATE_INVALID"
+	OPENCASESEXIST             ErrorCode = "OPEN_CASES_EXIST"
+	OUTSIDEWORKINGHOURS        ErrorCode = "OUTSIDE_WORKING_HOURS"
+	PAYLOADTOOLARGE            ErrorCode = "PAYLOAD_TOO_LARGE"
+	PENDINGLIMITREACHED        ErrorCode = "PENDING_LIMIT_REACHED"
+	POLICYCHANGED              ErrorCode = "POLICY_CHANGED"
+	PRICECHANGED               ErrorCode = "PRICE_CHANGED"
+	PROVIDERNOTBOOKABLE        ErrorCode = "PROVIDER_NOT_BOOKABLE"
+	RATELIMITED                ErrorCode = "RATE_LIMITED"
+	REFERENCEALREADYCONFIRMED  ErrorCode = "REFERENCE_ALREADY_CONFIRMED"
+	REPLYEXISTS                ErrorCode = "REPLY_EXISTS"
+	REPORTEXISTS               ErrorCode = "REPORT_EXISTS"
+	REPORTOPEN                 ErrorCode = "REPORT_OPEN"
+	REPORTWINDOWCLOSED         ErrorCode = "REPORT_WINDOW_CLOSED"
+	RESCHEDULECUTOFFPASSED     ErrorCode = "RESCHEDULE_CUTOFF_PASSED"
+	RESCHEDULELIMITREACHED     ErrorCode = "RESCHEDULE_LIMIT_REACHED"
+	REVIEWEXISTS               ErrorCode = "REVIEW_EXISTS"
+	REVIEWLOCKED               ErrorCode = "REVIEW_LOCKED"
+	REVIEWNOTALLOWED           ErrorCode = "REVIEW_NOT_ALLOWED"
+	REVIEWWINDOWCLOSED         ErrorCode = "REVIEW_WINDOW_CLOSED"
+	SCHEDULEPREVIEWSTALE       ErrorCode = "SCHEDULE_PREVIEW_STALE"
+	SERVICENOTBOOKABLE         ErrorCode = "SERVICE_NOT_BOOKABLE"
+	SERVICEUNAVAILABLE         ErrorCode = "SERVICE_UNAVAILABLE"
+	SESSIONREVOKED             ErrorCode = "SESSION_REVOKED"
+	SETUPINCOMPLETE            ErrorCode = "SETUP_INCOMPLETE"
+	SLOTUNAVAILABLE            ErrorCode = "SLOT_UNAVAILABLE"
+	SLUGTAKEN                  ErrorCode = "SLUG_TAKEN"
+	STAFFNOTELIGIBLE           ErrorCode = "STAFF_NOT_ELIGIBLE"
+	TOTPALREADYENROLLED        ErrorCode = "TOTP_ALREADY_ENROLLED"
+	TOTPINVALID                ErrorCode = "TOTP_INVALID"
+	UNAUTHENTICATED            ErrorCode = "UNAUTHENTICATED"
+	UNRESOLVEDBOOKINGS         ErrorCode = "UNRESOLVED_BOOKINGS"
+	UNSUPPORTEDMEDIATYPE       ErrorCode = "UNSUPPORTED_MEDIA_TYPE"
+	VALIDATIONFAILED           ErrorCode = "VALIDATION_FAILED"
+	VERIFIEDPHONEREQUIRED      ErrorCode = "VERIFIED_PHONE_REQUIRED"
+	WINDOWCLOSED               ErrorCode = "WINDOW_CLOSED"
+)
+
+// Valid indicates whether the value is a known member of the ErrorCode enum.
+func (e ErrorCode) Valid() bool {
+	switch e {
+	case ACCOUNTUNDERREVIEW:
+		return true
+	case ACTIONLINKEXPIRED:
+		return true
+	case ALREADYGUARDIAN:
+		return true
+	case ALREADYMEMBER:
+		return true
+	case AMOUNTEXCEEDSDUE:
+		return true
+	case APPEALEXISTS:
+		return true
+	case APPEALWINDOWCLOSED:
+		return true
+	case APPLICATIONPENDING:
+		return true
+	case ATTENDEEOVERLAP:
+		return true
+	case BEYONDMAXADVANCE:
+		return true
+	case BOOKINGCAPREACHED:
+		return true
+	case BOOKINGCHANGED:
+		return true
+	case CLAIMPENDING:
+		return true
+	case CLIENTVERSIONUNSUPPORTED:
+		return true
+	case CONSEQUENCENOTACKNOWLEDGED:
+		return true
+	case CSRFCHECKFAILED:
+		return true
+	case DEPOSITREQUIRED:
+		return true
+	case DISPUTEEXISTS:
+		return true
+	case DISPUTEWINDOWCLOSED:
+		return true
+	case FLAGEXISTS:
+		return true
+	case FUTUREBOOKINGSEXIST:
+		return true
+	case IDEMPOTENCYKEYREQUIRED:
+		return true
+	case IDEMPOTENCYKEYREUSED:
+		return true
+	case IDENTITYALREADYLINKED:
+		return true
+	case IDENTITYINUSE:
+		return true
+	case INCIDENTTOOLONG:
+		return true
+	case INTERNALERROR:
+		return true
+	case INVALIDTRANSITION:
+		return true
+	case LASTIDENTITY:
+		return true
+	case LASTOWNER:
+		return true
+	case MANAGELINKEXPIRED:
+		return true
+	case MFAREQUIRED:
+		return true
+	case NOTFOUND:
+		return true
+	case NOTICETOOSHORT:
+		return true
+	case OAUTHSTATEINVALID:
+		return true
+	case OPENCASESEXIST:
+		return true
+	case OUTSIDEWORKINGHOURS:
+		return true
+	case PAYLOADTOOLARGE:
+		return true
+	case PENDINGLIMITREACHED:
+		return true
+	case POLICYCHANGED:
+		return true
+	case PRICECHANGED:
+		return true
+	case PROVIDERNOTBOOKABLE:
+		return true
+	case RATELIMITED:
+		return true
+	case REFERENCEALREADYCONFIRMED:
+		return true
+	case REPLYEXISTS:
+		return true
+	case REPORTEXISTS:
+		return true
+	case REPORTOPEN:
+		return true
+	case REPORTWINDOWCLOSED:
+		return true
+	case RESCHEDULECUTOFFPASSED:
+		return true
+	case RESCHEDULELIMITREACHED:
+		return true
+	case REVIEWEXISTS:
+		return true
+	case REVIEWLOCKED:
+		return true
+	case REVIEWNOTALLOWED:
+		return true
+	case REVIEWWINDOWCLOSED:
+		return true
+	case SCHEDULEPREVIEWSTALE:
+		return true
+	case SERVICENOTBOOKABLE:
+		return true
+	case SERVICEUNAVAILABLE:
+		return true
+	case SESSIONREVOKED:
+		return true
+	case SETUPINCOMPLETE:
+		return true
+	case SLOTUNAVAILABLE:
+		return true
+	case SLUGTAKEN:
+		return true
+	case STAFFNOTELIGIBLE:
+		return true
+	case TOTPALREADYENROLLED:
+		return true
+	case TOTPINVALID:
+		return true
+	case UNAUTHENTICATED:
+		return true
+	case UNRESOLVEDBOOKINGS:
+		return true
+	case UNSUPPORTEDMEDIATYPE:
+		return true
+	case VALIDATIONFAILED:
+		return true
+	case VERIFIEDPHONEREQUIRED:
+		return true
+	case WINDOWCLOSED:
+		return true
+	default:
+		return false
+	}
+}
 
 // Defines values for ErrorEnvelopeSuccess.
 const (
@@ -34,13 +257,13 @@ func (e ErrorEnvelopeSuccess) Valid() bool {
 
 // Defines values for HealthDataStatus.
 const (
-	Ok HealthDataStatus = "ok"
+	HealthDataStatusOk HealthDataStatus = "ok"
 )
 
 // Valid indicates whether the value is a known member of the HealthDataStatus enum.
 func (e HealthDataStatus) Valid() bool {
 	switch e {
-	case Ok:
+	case HealthDataStatusOk:
 		return true
 	default:
 		return false
@@ -62,6 +285,66 @@ func (e HealthSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for ReadyDataChecksPostgres.
+const (
+	ReadyDataChecksPostgresOk ReadyDataChecksPostgres = "ok"
+)
+
+// Valid indicates whether the value is a known member of the ReadyDataChecksPostgres enum.
+func (e ReadyDataChecksPostgres) Valid() bool {
+	switch e {
+	case ReadyDataChecksPostgresOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadyDataChecksRedis.
+const (
+	ReadyDataChecksRedisOk ReadyDataChecksRedis = "ok"
+)
+
+// Valid indicates whether the value is a known member of the ReadyDataChecksRedis enum.
+func (e ReadyDataChecksRedis) Valid() bool {
+	switch e {
+	case ReadyDataChecksRedisOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadyDataStatus.
+const (
+	ReadyDataStatusOk ReadyDataStatus = "ok"
+)
+
+// Valid indicates whether the value is a known member of the ReadyDataStatus enum.
+func (e ReadyDataStatus) Valid() bool {
+	switch e {
+	case ReadyDataStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadySuccessEnvelopeSuccess.
+const (
+	ReadySuccessEnvelopeSuccessTrue ReadySuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ReadySuccessEnvelopeSuccess enum.
+func (e ReadySuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ReadySuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SuccessEnvelopeSuccess.
 const (
 	SuccessEnvelopeSuccessTrue SuccessEnvelopeSuccess = true
@@ -77,9 +360,28 @@ func (e SuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for SchedoraClient.
+const (
+	Web SchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SchedoraClient enum.
+func (e SchedoraClient) Valid() bool {
+	switch e {
+	case Web:
+		return true
+	default:
+		return false
+	}
+}
+
+// ErrorCode Error codes from TSP section 4.14.
+type ErrorCode string
+
 // ErrorDetail defines model for ErrorDetail.
 type ErrorDetail struct {
-	Code    string          `json:"code"`
+	// Code Error codes from TSP section 4.14.
+	Code    ErrorCode       `json:"code"`
 	Details *map[string]any `json:"details,omitempty"`
 	Message string          `json:"message"`
 }
@@ -110,6 +412,45 @@ type HealthSuccessEnvelope struct {
 // HealthSuccessEnvelopeSuccess defines model for HealthSuccessEnvelope.Success.
 type HealthSuccessEnvelopeSuccess bool
 
+// Money defines model for Money.
+type Money struct {
+	AmountMinor int64  `json:"amount_minor"`
+	Currency    string `json:"currency"`
+}
+
+// Page Keyset page; next_cursor is null on the last page.
+type Page struct {
+	Items      []any   `json:"items"`
+	NextCursor *string `json:"next_cursor"`
+}
+
+// ReadyData defines model for ReadyData.
+type ReadyData struct {
+	Checks struct {
+		Postgres ReadyDataChecksPostgres `json:"postgres"`
+		Redis    ReadyDataChecksRedis    `json:"redis"`
+	} `json:"checks"`
+	Status ReadyDataStatus `json:"status"`
+}
+
+// ReadyDataChecksPostgres defines model for ReadyData.Checks.Postgres.
+type ReadyDataChecksPostgres string
+
+// ReadyDataChecksRedis defines model for ReadyData.Checks.Redis.
+type ReadyDataChecksRedis string
+
+// ReadyDataStatus defines model for ReadyData.Status.
+type ReadyDataStatus string
+
+// ReadySuccessEnvelope defines model for ReadySuccessEnvelope.
+type ReadySuccessEnvelope struct {
+	Data    ReadyData                   `json:"data"`
+	Success ReadySuccessEnvelopeSuccess `json:"success"`
+}
+
+// ReadySuccessEnvelopeSuccess defines model for ReadySuccessEnvelope.Success.
+type ReadySuccessEnvelopeSuccess bool
+
 // SuccessEnvelope defines model for SuccessEnvelope.
 type SuccessEnvelope struct {
 	Data    map[string]any         `json:"data"`
@@ -119,11 +460,53 @@ type SuccessEnvelope struct {
 // SuccessEnvelopeSuccess defines model for SuccessEnvelope.Success.
 type SuccessEnvelopeSuccess bool
 
+// TimeRange Half-open range [start, end) in UTC.
+type TimeRange struct {
+	End   time.Time `json:"end"`
+	Start time.Time `json:"start"`
+}
+
+// AppVersion Example: 1.0.0
+type AppVersion = string
+
+// Cursor defines model for Cursor.
+type Cursor = string
+
+// IdempotencyKey defines model for IdempotencyKey.
+type IdempotencyKey = string
+
+// Limit defines model for Limit.
+type Limit = int
+
+// RequestID defines model for RequestID.
+type RequestID = string
+
+// SchedoraClient defines model for SchedoraClient.
+type SchedoraClient string
+
+// InternalError defines model for InternalError.
+type InternalError = ErrorEnvelope
+
+// NotFound defines model for NotFound.
+type NotFound = ErrorEnvelope
+
+// RateLimited defines model for RateLimited.
+type RateLimited = ErrorEnvelope
+
+// ServiceUnavailable defines model for ServiceUnavailable.
+type ServiceUnavailable = ErrorEnvelope
+
+// ValidationFailed defines model for ValidationFailed.
+type ValidationFailed = ErrorEnvelope
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetHealthz Liveness check
 	// (GET /healthz)
 	GetHealthz(w http.ResponseWriter, r *http.Request)
+	// GetReadyz Readiness check for PostgreSQL and Redis
+	// (GET /readyz)
+	GetReadyz(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -132,6 +515,12 @@ type Unimplemented struct{}
 // GetHealthz Liveness check
 // (GET /healthz)
 func (_ Unimplemented) GetHealthz(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetReadyz Readiness check for PostgreSQL and Redis
+// (GET /readyz)
+func (_ Unimplemented) GetReadyz(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -149,6 +538,20 @@ func (siw *ServerInterfaceWrapper) GetHealthz(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealthz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReadyz operation middleware
+func (siw *ServerInterfaceWrapper) GetReadyz(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReadyz(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -275,6 +678,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/healthz", wrapper.GetHealthz)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/readyz", wrapper.GetReadyz)
+	})
 
 	return r
 }
@@ -284,15 +690,46 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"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",
+	"PwMA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

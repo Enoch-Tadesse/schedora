@@ -5,48 +5,112 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/redis/go-redis/v9"
+
 	deliveryhttp "github.com/schedora/schedora/internal/delivery/http"
 	"github.com/schedora/schedora/internal/platform"
+	"github.com/schedora/schedora/internal/platform/clock"
+	"github.com/schedora/schedora/internal/platform/metrics"
+	"github.com/schedora/schedora/internal/platform/ratelimit"
+	"github.com/schedora/schedora/internal/repository"
 )
 
 func main() {
-	cfg, err := platform.LoadConfig()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "api:", err)
 		os.Exit(1)
 	}
-	logger := platform.NewLogger(cfg.LogLevel, os.Stdout)
+}
 
-	srv := &http.Server{
-		Addr:              cfg.APIAddr,
-		Handler:           deliveryhttp.NewRouter(deliveryhttp.NewServer()),
-		ReadHeaderTimeout: 5 * time.Second,
+func run() error {
+	cfg, err := platform.LoadConfig()
+	if err != nil {
+		return err
+	}
+	logger := platform.NewLogger(cfg.LogLevel, os.Stdout)
+	for _, w := range cfg.Warnings {
+		logger.Warn("configuration fallback", "detail", w)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	go func() {
-		logger.Info("api started", "addr", cfg.APIAddr, "env", cfg.AppEnv)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("api server failed", "error", err)
-			os.Exit(1)
-		}
-	}()
+	m := metrics.NewApp()
+	clk := clock.System{}
 
-	<-ctx.Done()
-
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		logger.Error("api shutdown failed", "error", err)
-		os.Exit(1)
+	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole)
+	if err != nil {
+		return err
 	}
+	defer pool.Close()
+	db := repository.NewDB(pool, clk, m)
+	settings := repository.NewSettingsReader(db)
+
+	// Short timeouts and a single dial attempt keep a Redis outage from adding
+	// latency: the rate limiter falls back per OD-05 instead.
+	rdb := redis.NewClient(&redis.Options{
+		Addr: cfg.RedisAddr, Password: cfg.RedisPassword,
+		DialTimeout: 500 * time.Millisecond, DialerRetries: 1,
+		ReadTimeout: 500 * time.Millisecond, WriteTimeout: 500 * time.Millisecond,
+	})
+	defer func() { _ = rdb.Close() }()
+	limiter := ratelimit.New(rdb, clk, logger, m, "rl:")
+
+	server := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
+		Logger:   logger,
+		Postgres: deliveryhttp.PingFunc(pool.Ping),
+		Redis:    deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
+	})
+	router := deliveryhttp.NewRouter(server, deliveryhttp.RouterOptions{
+		Logger:      logger,
+		Metrics:     m,
+		CORSOrigins: cfg.CORSOrigins,
+		MinVersion: func(ctx context.Context) (string, error) {
+			s, err := settings.Get(ctx)
+			return s.MinSupportedAppVersion, err
+		},
+		Limiter:     limiter,
+		RouteLimits: deliveryhttp.RouteLimits{},
+		Swagger:     true,
+	})
+
+	apiSrv := &http.Server{Addr: cfg.APIAddr, Handler: router, ReadHeaderTimeout: 5 * time.Second}
+	metricsSrv := &http.Server{Addr: cfg.APIMetricsAddr, Handler: metricsMux(m), ReadHeaderTimeout: 5 * time.Second}
+
+	errCh := make(chan error, 2)
+	go serve(apiSrv, "api", logger, errCh)
+	go serve(metricsSrv, "metrics", logger, errCh)
+	logger.Info("api started", "addr", cfg.APIAddr, "metrics_addr", cfg.APIMetricsAddr, "env", cfg.AppEnv)
+
+	select {
+	case <-ctx.Done():
+	case err := <-errCh:
+		return err
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err = errors.Join(apiSrv.Shutdown(shutdownCtx), metricsSrv.Shutdown(shutdownCtx))
 	logger.Info("api stopped")
+	return err
+}
+
+func metricsMux(m *metrics.App) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", m.Registry.Handler())
+	return mux
+}
+
+func serve(srv *http.Server, name string, logger *slog.Logger, errCh chan<- error) {
+	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logger.Error("server failed", "server", name, "error", err)
+		errCh <- fmt.Errorf("%s server: %w", name, err)
+	}
 }

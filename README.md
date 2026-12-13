@@ -41,6 +41,7 @@ Schedora is a mobile-first booking marketplace PWA for Ethiopia. Customers disco
 
    ```bash
    npm --prefix web ci
+   npm --prefix web run gen:swagger   # copies Swagger UI assets the API embeds
    sqlc generate
    go generate ./internal/delivery/...
    npm --prefix web run gen:api
@@ -73,6 +74,22 @@ Schedora is a mobile-first booking marketplace PWA for Ethiopia. Customers disco
    go run ./cmd/worker
    npm --prefix web run dev
    ```
+
+   The API listens on `:8080` (`/healthz`, `/readyz`, Swagger UI at
+   `/swagger/index.html`); Prometheus metrics are on internal ports
+   `127.0.0.1:9100` (API) and `127.0.0.1:9101` (worker). Startup fails fast on
+   missing configuration outside development; in development, missing signing
+   keys are generated per process and logged as warnings.
+
+## Database roles
+
+Migration `0002` creates `schedora_app` (API, subject to RLS),
+`schedora_worker` (`BYPASSRLS`, background jobs) and `schedora_migrator`.
+The API and worker switch to their role with `SET ROLE` on every connection
+(`DB_APP_ROLE`, `DB_WORKER_ROLE`), so grants and RLS apply even when
+`DATABASE_URL` logs in as a superuser locally. Every new table needs explicit
+grants in its migration: `SELECT app_grant_read_write('table')`, or
+`SELECT app_grant_append_only('table')` for append-only tables.
 
 ## Repository layout
 

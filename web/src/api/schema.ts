@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/readyz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readiness check for PostgreSQL and Redis */
+        get: operations["getReadyz"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -32,8 +49,13 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /**
+         * @description Error codes from TSP section 4.14.
+         * @enum {string}
+         */
+        ErrorCode: "VALIDATION_FAILED" | "IDEMPOTENCY_KEY_REQUIRED" | "CSRF_CHECK_FAILED" | "OAUTH_STATE_INVALID" | "UNAUTHENTICATED" | "SESSION_REVOKED" | "MFA_REQUIRED" | "NOT_FOUND" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "IDEMPOTENCY_KEY_REUSED" | "CLIENT_VERSION_UNSUPPORTED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE" | "SLOT_UNAVAILABLE" | "ATTENDEE_OVERLAP" | "BOOKING_CHANGED" | "INVALID_TRANSITION" | "POLICY_CHANGED" | "PRICE_CHANGED" | "PROVIDER_NOT_BOOKABLE" | "REFERENCE_ALREADY_CONFIRMED" | "REPORT_OPEN" | "REPORT_EXISTS" | "DISPUTE_EXISTS" | "CLAIM_PENDING" | "REVIEW_EXISTS" | "REPLY_EXISTS" | "FLAG_EXISTS" | "APPEAL_EXISTS" | "FUTURE_BOOKINGS_EXIST" | "OPEN_CASES_EXIST" | "SETUP_INCOMPLETE" | "SCHEDULE_PREVIEW_STALE" | "SLUG_TAKEN" | "APPLICATION_PENDING" | "IDENTITY_IN_USE" | "IDENTITY_ALREADY_LINKED" | "LAST_IDENTITY" | "ALREADY_GUARDIAN" | "ALREADY_MEMBER" | "LAST_OWNER" | "TOTP_ALREADY_ENROLLED" | "MANAGE_LINK_EXPIRED" | "ACTION_LINK_EXPIRED" | "OUTSIDE_WORKING_HOURS" | "NOTICE_TOO_SHORT" | "BEYOND_MAX_ADVANCE" | "SERVICE_NOT_BOOKABLE" | "STAFF_NOT_ELIGIBLE" | "PENDING_LIMIT_REACHED" | "BOOKING_CAP_REACHED" | "DEPOSIT_REQUIRED" | "VERIFIED_PHONE_REQUIRED" | "ACCOUNT_UNDER_REVIEW" | "RESCHEDULE_LIMIT_REACHED" | "RESCHEDULE_CUTOFF_PASSED" | "CONSEQUENCE_NOT_ACKNOWLEDGED" | "WINDOW_CLOSED" | "DISPUTE_WINDOW_CLOSED" | "REPORT_WINDOW_CLOSED" | "REVIEW_NOT_ALLOWED" | "REVIEW_WINDOW_CLOSED" | "REVIEW_LOCKED" | "APPEAL_WINDOW_CLOSED" | "AMOUNT_EXCEEDS_DUE" | "UNRESOLVED_BOOKINGS" | "INCIDENT_TOO_LONG" | "TOTP_INVALID";
         ErrorDetail: {
-            code: string;
+            code: components["schemas"]["ErrorCode"];
             message: string;
             details?: {
                 [key: string]: unknown;
@@ -44,6 +66,23 @@ export interface components {
             success: false;
             error: components["schemas"]["ErrorDetail"];
         };
+        /** @description Keyset page; next_cursor is null on the last page. */
+        Page: {
+            items: unknown[];
+            next_cursor: string | null;
+        };
+        Money: {
+            /** Format: int64 */
+            amount_minor: number;
+            currency: string;
+        };
+        /** @description Half-open range [start, end) in UTC. */
+        TimeRange: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+        };
         HealthData: {
             /** @enum {string} */
             status: "ok";
@@ -53,11 +92,96 @@ export interface components {
             success: true;
             data: components["schemas"]["HealthData"];
         };
+        ReadyData: {
+            /** @enum {string} */
+            status: "ok";
+            checks: {
+                /** @enum {string} */
+                postgres: "ok";
+                /** @enum {string} */
+                redis: "ok";
+            };
+        };
+        ReadySuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ReadyData"];
+        };
     };
-    responses: never;
-    parameters: never;
+    responses: {
+        /** @description Body, query or path failed validation */
+        ValidationFailed: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Resource does not exist or is hidden from the caller */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Rate limit exceeded */
+        RateLimited: {
+            headers: {
+                "X-RateLimit-Limit": components["headers"]["X-RateLimit-Limit"];
+                "X-RateLimit-Remaining": components["headers"]["X-RateLimit-Remaining"];
+                "Retry-After": components["headers"]["Retry-After"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Unexpected failure */
+        InternalError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description Dependency down or maintenance */
+        ServiceUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+    };
+    parameters: {
+        /** @description Generated once per user action and reused on retries (TSP 5.6). */
+        IdempotencyKey: string;
+        /** @description Client request ID; generated when missing or invalid. */
+        RequestID: string;
+        /** @description Client semantic version; below min_supported_app_version returns 426. */
+        AppVersion: string;
+        /** @description Required on every state-changing request (CSRF check). */
+        SchedoraClient: "web";
+        /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+        Cursor: string;
+        Limit: number;
+    };
     requestBodies: never;
-    headers: never;
+    headers: {
+        /** @description Request ID echoed or generated by the server. */
+        "X-Request-ID": string;
+        /** @description Requests allowed in the window. */
+        "X-RateLimit-Limit": number;
+        /** @description Requests left in the window. */
+        "X-RateLimit-Remaining": number;
+        /** @description Seconds to wait before retrying. */
+        "Retry-After": number;
+    };
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -74,12 +198,35 @@ export interface operations {
             /** @description Service is alive */
             200: {
                 headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["HealthSuccessEnvelope"];
                 };
             };
+        };
+    };
+    getReadyz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dependencies are reachable */
+            200: {
+                headers: {
+                    "X-Request-ID": components["headers"]["X-Request-ID"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadySuccessEnvelope"];
+                };
+            };
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
 }
