@@ -3,3 +3,56 @@
 //   sqlc v1.31.1
 
 package sqlcgen
+
+import (
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type AuditLog struct {
+	ID          string             `json:"id"`
+	ActorUserID pgtype.Text        `json:"actor_user_id"`
+	ActorRole   string             `json:"actor_role"`
+	ProviderID  pgtype.Text        `json:"provider_id"`
+	Action      string             `json:"action"`
+	TargetType  string             `json:"target_type"`
+	TargetID    string             `json:"target_id"`
+	Before      []byte             `json:"before"`
+	After       []byte             `json:"after"`
+	RequestID   pgtype.Text        `json:"request_id"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type IdempotencyKey struct {
+	ID           pgtype.UUID        `json:"id"`
+	ActorID      string             `json:"actor_id"`
+	Operation    string             `json:"operation"`
+	Key          string             `json:"key"`
+	PayloadHash  []byte             `json:"payload_hash"`
+	StatusCode   pgtype.Int2        `json:"status_code"`
+	ResponseBody []byte             `json:"response_body"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	ExpiresAt    pgtype.Timestamptz `json:"expires_at"`
+}
+
+type OutboxEvent struct {
+	ID               string             `json:"id"`
+	AggregateType    string             `json:"aggregate_type"`
+	AggregateID      string             `json:"aggregate_id"`
+	AggregateVersion pgtype.Int4        `json:"aggregate_version"`
+	EventType        string             `json:"event_type"`
+	Payload          []byte             `json:"payload"`
+	Status           string             `json:"status"`
+	Attempts         int16              `json:"attempts"`
+	NextAttemptAt    pgtype.Timestamptz `json:"next_attempt_at"`
+	LastError        pgtype.Text        `json:"last_error"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	ProcessedAt      pgtype.Timestamptz `json:"processed_at"`
+}
+
+type PlatformSetting struct {
+	Key             string             `json:"key"`
+	Value           []byte             `json:"value"`
+	UpdatedByUserID pgtype.Text        `json:"updated_by_user_id"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+}

@@ -6,10 +6,27 @@ package sqlcgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
-	Ping(ctx context.Context) (int32, error)
+	// Inserts the key, or takes over an expired one. A live conflicting row returns
+	// no row; the statement waits until a concurrent first use commits or rolls back.
+	ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyKeyParams) (pgtype.UUID, error)
+	ClaimOutboxEvents(ctx context.Context, arg ClaimOutboxEventsParams) ([]ClaimOutboxEventsRow, error)
+	DeleteExpiredIdempotencyKeys(ctx context.Context, now pgtype.Timestamptz) (int64, error)
+	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) (GetIdempotencyKeyRow, error)
+	InsertAuditEntry(ctx context.Context, arg InsertAuditEntryParams) error
+	InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) error
+	ListPlatformSettings(ctx context.Context) ([]ListPlatformSettingsRow, error)
+	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
+	MarkOutboxProcessed(ctx context.Context, arg MarkOutboxProcessedParams) error
+	MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams) error
+	OutboxLagSeconds(ctx context.Context, now pgtype.Timestamptz) (float64, error)
+	// Returns the body as stored (jsonb normalizes it), so the first response and
+	// every replay are byte-identical.
+	StoreIdempotencyResponse(ctx context.Context, arg StoreIdempotencyResponseParams) ([]byte, error)
 }
 
 var _ Querier = (*Queries)(nil)
