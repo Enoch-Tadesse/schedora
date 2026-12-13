@@ -1,0 +1,279 @@
+import type { components } from "../api/schema";
+
+export type ErrorCode = components["schemas"]["ErrorCode"];
+export type ErrorEnvelope = components["schemas"]["ErrorEnvelope"];
+export type User = components["schemas"]["User"];
+export type Session = components["schemas"]["Session"];
+export type SessionsPageData = components["schemas"]["SessionsPageData"];
+export type Membership = components["schemas"]["Membership"];
+export type TOTPEnrollData = components["schemas"]["TOTPEnrollData"];
+export type TOTPVerifyData = components["schemas"]["TOTPVerifyData"];
+export type TOTPRecoverData = components["schemas"]["TOTPRecoverData"];
+export type RecoveryCodesData = components["schemas"]["RecoveryCodesData"];
+export type RefreshData = components["schemas"]["RefreshData"];
+export type UpdateMeRequest = components["schemas"]["UpdateMeRequest"];
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: ErrorCode;
+  readonly details?: Record<string, unknown>;
+  readonly retryAfterSeconds?: number;
+
+  constructor(
+    status: number,
+    code: ErrorCode,
+    message: string,
+    details?: Record<string, unknown>,
+    retryAfterSeconds?: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export interface AuthHandlers {
+  onSessionRevoked: () => void;
+  onUnauthenticated: (returnTo: string) => void;
+  onMFARequired: (enrolled: boolean, returnTo: string) => void;
+}
+
+const defaultHandlers: AuthHandlers = {
+  onSessionRevoked: () => {
+    window.location.assign("/sign-in?notice=session_revoked");
+  },
+  onUnauthenticated: (returnTo: string) => {
+    window.location.assign(`/sign-in?return_to=${encodeURIComponent(returnTo)}`);
+  },
+  onMFARequired: (enrolled: boolean, returnTo: string) => {
+    const base = enrolled ? "/verify" : "/verify/setup";
+    window.location.assign(`${base}?return_to=${encodeURIComponent(returnTo)}`);
+  },
+};
+
+let authHandlers: AuthHandlers = defaultHandlers;
+
+export function registerAuthHandlers(handlers: AuthHandlers): () => void {
+  authHandlers = handlers;
+  return () => {
+    authHandlers = defaultHandlers;
+  };
+}
+
+let refreshPromise: Promise<RefreshResult> | null = null;
+
+type RefreshResult =
+  | { ok: true }
+  | { ok: false; sessionRevoked: boolean };
+
+function newRequestID(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `req-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function parseRetryAfter(res: Response): number | undefined {
+  const raw = res.headers.get("Retry-After");
+  if (!raw) {
+    return undefined;
+  }
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.ceil(n) : undefined;
+}
+
+async function parseError(res: Response): Promise<ApiError> {
+  const retryAfter = parseRetryAfter(res);
+  try {
+    const body = (await res.json()) as Partial<ErrorEnvelope>;
+    if (body && body.success === false && body.error) {
+      return new ApiError(
+        res.status,
+        body.error.code,
+        body.error.message,
+        body.error.details,
+        retryAfter,
+      );
+    }
+  } catch {
+    // Non-JSON error response falls through to generic error below.
+  }
+  const fallbackCode: ErrorCode =
+    res.status === 401
+      ? "UNAUTHENTICATED"
+      : res.status === 429
+        ? "RATE_LIMITED"
+        : res.status === 503
+          ? "SERVICE_UNAVAILABLE"
+          : "INTERNAL_ERROR";
+  return new ApiError(res.status, fallbackCode, res.statusText || "Request failed.", undefined, retryAfter);
+}
+
+async function runSingleFlightRefresh(): Promise<RefreshResult> {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const res = await fetch("/v1/auth/refresh", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "X-Schedora-Client": "web",
+            "X-App-Version": "1.0.0",
+            "X-Request-ID": newRequestID(),
+          },
+        });
+        if (res.ok) {
+          return { ok: true };
+        }
+        const err = await parseError(res);
+        return {
+          ok: false,
+          sessionRevoked: err.code === "SESSION_REVOKED",
+        };
+      } catch {
+        return { ok: false, sessionRevoked: false };
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+  }
+  return refreshPromise;
+}
+
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+  skipAuthRedirect?: boolean;
+  skipRefresh?: boolean;
+  skipMFARedirect?: boolean;
+  returnTo?: string;
+}
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method ?? "GET";
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "X-Schedora-Client": "web",
+    "X-App-Version": "1.0.0",
+    "X-Request-ID": newRequestID(),
+  };
+  let payload: string | undefined;
+  if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    payload = JSON.stringify(options.body);
+  }
+
+  const doFetch = () =>
+    fetch(path, {
+      method,
+      credentials: "include",
+      headers,
+      body: payload,
+    });
+
+  let res = await doFetch();
+
+  if (res.status === 401 && !options.skipRefresh && path !== "/v1/auth/refresh") {
+    const initialErr = await parseError(res);
+    if (initialErr.code === "SESSION_REVOKED") {
+      authHandlers.onSessionRevoked();
+      throw initialErr;
+    }
+    if (initialErr.code === "MFA_REQUIRED") {
+      if (!options.skipMFARedirect) {
+        const enrolled = Boolean(initialErr.details?.["enrolled"]);
+        authHandlers.onMFARequired(enrolled, options.returnTo ?? currentReturnTo());
+      }
+      throw initialErr;
+    }
+    if (initialErr.code === "UNAUTHENTICATED") {
+      const refreshed = await runSingleFlightRefresh();
+      if (refreshed.ok) {
+        res = await doFetch();
+      } else {
+        if (refreshed.sessionRevoked) {
+          authHandlers.onSessionRevoked();
+          throw new ApiError(401, "SESSION_REVOKED", "This session was signed out.");
+        }
+        if (!options.skipAuthRedirect) {
+          authHandlers.onUnauthenticated(options.returnTo ?? currentReturnTo());
+        }
+        throw initialErr;
+      }
+    } else {
+      throw initialErr;
+    }
+  }
+
+  if (!res.ok) {
+    const err = await parseError(res);
+    if (err.code === "SESSION_REVOKED") {
+      authHandlers.onSessionRevoked();
+    } else if (err.code === "MFA_REQUIRED" && !options.skipMFARedirect) {
+      const enrolled = Boolean(err.details?.["enrolled"]);
+      authHandlers.onMFARequired(enrolled, options.returnTo ?? currentReturnTo());
+    }
+    throw err;
+  }
+
+  const json = (await res.json()) as { success: true; data: T };
+  return json.data;
+}
+
+export function currentReturnTo(): string {
+  if (typeof window === "undefined") {
+    return "/";
+  }
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+export function sanitizeReturnTo(raw: string | null | undefined, fallback = "/"): string {
+  if (!raw) {
+    return fallback;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+export const authApi = {
+  getMe: () => apiRequest<User>("/v1/me", { skipAuthRedirect: true }),
+  updateMe: (body: UpdateMeRequest) => apiRequest<User>("/v1/me", { method: "PATCH", body }),
+  getMemberships: () => apiRequest<{ items: Membership[] }>("/v1/me/memberships", { skipAuthRedirect: true }),
+  listSessions: (cursor?: string | null) => {
+    const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+    return apiRequest<SessionsPageData>(`/v1/me/sessions${query}`);
+  },
+  revokeSession: (sessionId: string) =>
+    apiRequest<Record<string, never>>(`/v1/me/sessions/${encodeURIComponent(sessionId)}`, {
+      method: "DELETE",
+    }),
+  unlinkIdentity: (identityId: string) =>
+    apiRequest<Record<string, never>>(`/v1/me/identities/${encodeURIComponent(identityId)}`, {
+      method: "DELETE",
+    }),
+  logout: () =>
+    apiRequest<Record<string, never>>("/v1/auth/logout", {
+      method: "POST",
+      skipAuthRedirect: true,
+      skipRefresh: true,
+    }),
+  enrollTotp: () => apiRequest<TOTPEnrollData>("/v1/auth/totp/enroll", { method: "POST" }),
+  verifyTotp: (code: string) =>
+    apiRequest<TOTPVerifyData>("/v1/auth/totp/verify", {
+      method: "POST",
+      body: { code },
+    }),
+  recoverTotp: (recoveryCode: string) =>
+    apiRequest<TOTPRecoverData>("/v1/auth/totp/recover", {
+      method: "POST",
+      body: { recovery_code: recoveryCode },
+    }),
+  regenerateRecoveryCodes: () =>
+    apiRequest<RecoveryCodesData>("/v1/auth/totp/recovery-codes", { method: "POST" }),
+};
