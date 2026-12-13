@@ -1,0 +1,52 @@
+version: "2"
+
+linters:
+  enable:
+    - depguard
+    - errcheck
+    - errorlint
+    - gosec
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+  settings:
+    depguard:
+      rules:
+        domain:
+          files:
+            - "**/internal/domain/**"
+          list-mode: strict
+          allow:
+            - $gostd
+          deny:
+            - pkg: "github.com/schedora/schedora/internal/repository"
+              desc: "internal/domain must only use the Go standard library"
+            - pkg: "github.com/schedora/schedora/internal/platform"
+              desc: "internal/domain must only use the Go standard library"
+            - pkg: "github.com/schedora/schedora/internal/delivery"
+              desc: "internal/domain must only use the Go standard library"
+            - pkg: "github.com/jackc/pgx"
+              desc: "internal/domain must not import pgx"
+            - pkg: "github.com/redis/go-redis"
+              desc: "internal/domain must not import Redis"
+            - pkg: "github.com/go-chi/chi"
+              desc: "internal/domain must not import chi"
+        domain-no-http:
+          files:
+            - "**/internal/domain/**"
+          list-mode: lax
+          deny:
+            - pkg: "net/http"
+              desc: "internal/domain must not import net/http"
+  exclusions:
+    generated: lax
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

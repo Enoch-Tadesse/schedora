@@ -1,0 +1,9 @@
+.git/
+.github/
+docs/
+tests/
+web/
+*.out
+.env
+.env.*
+!.env.example

@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  backend:
+    name: Backend checks and tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: schedora
+          POSTGRES_PASSWORD: schedora
+          POSTGRES_DB: schedora
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U schedora -d schedora"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - name: Install Go tools
+        run: |
+          go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+          go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.9.0
+          go install github.com/pressly/goose/v3/cmd/goose@latest
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+
+      - name: Verify generated code is up to date
+        run: |
+          sqlc generate
+          go generate ./internal/delivery/...
+          git diff --exit-code
+
+      - name: Go vet
+        run: go vet ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.16.0
+
+      - name: govulncheck
+        run: govulncheck ./...
+
+      - name: Migration up-down-up check
+        env:
+          DATABASE_URL: postgres://schedora:schedora@localhost:5432/schedora?sslmode=disable
+        run: |
+          goose -dir migrations postgres "$DATABASE_URL" up
+          goose -dir migrations postgres "$DATABASE_URL" down
+          goose -dir migrations postgres "$DATABASE_URL" up
+
+      - name: OpenAPI contract test
+        run: go test -v ./internal/delivery/http -run TestOpenAPIContract
+
+      - name: Unit and integration tests
+        run: go test -race ./...
+
+  frontend:
+    name: Frontend checks and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm --prefix web ci
+
+      - name: Verify TypeScript API client is up to date
+        run: |
+          npm --prefix web run gen:api
+          git diff --exit-code web/src/api/
+
+      - name: Typecheck
+        run: npm --prefix web run typecheck
+
+      - name: Lint
+        run: npm --prefix web run lint
+
+      - name: Unit tests
+        run: npm --prefix web test
+
+      - name: Build
+        run: npm --prefix web run build
+
+      - name: npm audit
+        run: npm --prefix web audit --audit-level=high
+
+      - name: Playwright smoke tests
+        run: |
+          npx --prefix web playwright install --with-deps chromium
+          npm --prefix web run test:e2e

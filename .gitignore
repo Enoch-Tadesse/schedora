@@ -1,0 +1,22 @@
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Go build outputs and coverage
+*.out
+coverage.txt
+
+# Node and frontend build artifacts
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+test-results/
+playwright-report/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+
+# OS and editor artifacts
+.DS_Store
+docs/

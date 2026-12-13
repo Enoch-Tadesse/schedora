@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: Schedora API
+  version: 1.0.0
+  description: Mobile-first booking marketplace API for Ethiopia.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+  - url: https://api.schedora.et
+    description: Production
+paths:
+  /healthz:
+    get:
+      operationId: getHealthz
+      summary: Liveness check
+      responses:
+        "200":
+          description: Service is alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthSuccessEnvelope"
+components:
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          type: object
+          additionalProperties: true
+    ErrorDetail:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          pattern: "^[A-Z0-9_]+$"
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+    ErrorEnvelope:
+      type: object
+      required:
+        - success
+        - error
+      properties:
+        success:
+          type: boolean
+          enum:
+            - false
+        error:
+          $ref: "#/components/schemas/ErrorDetail"
+    HealthData:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+    HealthSuccessEnvelope:
+      type: object
+      required:
+        - success
+        - data
+      properties:
+        success:
+          type: boolean
+          enum:
+            - true
+        data:
+          $ref: "#/components/schemas/HealthData"

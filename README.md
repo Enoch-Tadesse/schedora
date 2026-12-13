@@ -1,0 +1,106 @@
+# Schedora
+
+Schedora is a mobile-first booking marketplace PWA for Ethiopia. Customers discover salons, barbers, clinics, and tutors and book time slots; providers manage staff calendars backed by PostgreSQL exclusion constraints so double-booking is impossible.
+
+## Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/) and Docker Compose v2
+- [Go](https://go.dev/dl/) 1.25 or later
+- [Node.js](https://nodejs.org/) 20+ and npm
+- Code generation and quality tools:
+  - `goose` (`go install github.com/pressly/goose/v3/cmd/goose@latest`)
+  - `sqlc` (`go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest`)
+  - `oapi-codegen` (`go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest`)
+  - `golangci-lint` v2 (`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest`)
+  - `govulncheck` (`go install golang.org/x/vuln/cmd/govulncheck@latest`)
+
+## Quick start
+
+1. Copy the example environment file:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Start the local infrastructure stack (PostgreSQL 17 + PostGIS, Redis 7, MinIO, fake OIDC, fake push):
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Load environment variables and run database migrations:
+
+   ```bash
+   set -a && source .env && set +a
+   goose -dir migrations postgres "$DATABASE_URL" up
+   goose -dir migrations postgres "$DATABASE_URL" down
+   goose -dir migrations postgres "$DATABASE_URL" up
+   ```
+
+4. Install frontend dependencies and generate code:
+
+   ```bash
+   npm --prefix web ci
+   sqlc generate
+   go generate ./internal/delivery/...
+   npm --prefix web run gen:api
+   ```
+
+5. Run backend checks and tests (Docker must be running for testcontainers integration tests):
+
+   ```bash
+   go vet ./...
+   golangci-lint run
+   govulncheck ./...
+   go test ./internal/domain/... ./internal/usecase/...
+   go test -race ./...
+   ```
+
+6. Run frontend checks and tests:
+
+   ```bash
+   npm --prefix web run typecheck
+   npm --prefix web run lint
+   npm --prefix web test
+   npm --prefix web run build
+   npm --prefix web run test:e2e
+   ```
+
+7. Run the local servers:
+
+   ```bash
+   go run ./cmd/api
+   go run ./cmd/worker
+   npm --prefix web run dev
+   ```
+
+## Repository layout
+
+| Directory | Purpose |
+|---|---|
+| `cmd/api/` | API binary entry point |
+| `cmd/worker/` | Worker binary: outbox dispatcher and scheduled jobs |
+| `internal/domain/` | Pure business rules: state machine, windows, availability, money, policies (standard library only) |
+| `internal/usecase/` | Application services, one file per use case |
+| `internal/repository/` | SQL access, transactions, locks, RLS settings, error mapping |
+| `internal/repository/queries/` | `sqlc` `.sql` query files |
+| `internal/delivery/http/` | HTTP handlers, middleware, response envelopes (implements generated OpenAPI interfaces) |
+| `internal/worker/` | Background job implementations |
+| `internal/platform/` | Config, logging, OIDC, push, storage, Redis clients |
+| `internal/testutil/` | `testcontainers` setup, fixtures, `fakeoidc` and `fakepush` services |
+| `migrations/` | `goose` SQL migrations (`NNNN_description.sql`) |
+| `api/` | OpenAPI 3.1 contract (`api/openapi.yaml`) for server types and the TypeScript client |
+| `web/` | React 19 + TypeScript PWA |
+| `web/src/api/` | Generated TypeScript API client (do not edit by hand) |
+| `web/src/features/` | Feature modules (search, booking, calendar, admin, etc.) |
+| `web/src/components/` | Shared UI components |
+| `web/src/styles/` | Design tokens and global stylesheets |
+| `web/src/sw/` | Workbox service worker |
+| `tests/load/` | k6 load test scripts |
+| `tests/e2e/` | Playwright end-to-end specs |
+| `docs/adr/` | Architecture decision records |
+| `docs/diagrams/` | Mermaid diagram sources |
+| `docs/prd/` | Product requirements (`schedora.md`) |
+| `docs/spec/` | Technical specification (`schedora-tech-spec.md`) |
+| `docs/ui/` | UI flow specification (`UI_FLOW_SPEC.md`) |
+| `docs/plan/` | Stage implementation plan (`IMPLEMENTATION_PLAN.md`) |

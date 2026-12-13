@@ -1,0 +1,84 @@
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-schedora}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-schedora}
+      POSTGRES_DB: ${POSTGRES_DB:-schedora}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./internal/testutil/postgres-init.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-schedora} -d ${POSTGRES_DB:-schedora}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-schedora}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-schedora123}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  fakeoidc:
+    build:
+      context: .
+      dockerfile: internal/testutil/fakeoidc/Dockerfile
+    restart: unless-stopped
+    environment:
+      FAKEOIDC_ADDR: ":8090"
+    ports:
+      - "${FAKEOIDC_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "/fakeoidc", "-healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  fakepush:
+    build:
+      context: .
+      dockerfile: internal/testutil/fakepush/Dockerfile
+    restart: unless-stopped
+    environment:
+      FAKEPUSH_ADDR: ":8091"
+    ports:
+      - "${FAKEPUSH_PORT:-8091}:8091"
+    healthcheck:
+      test: ["CMD", "/fakepush", "-healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
