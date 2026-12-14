@@ -23,35 +23,82 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) error
 	DeleteExpiredIdempotencyKeys(ctx context.Context, now pgtype.Timestamptz) (int64, error)
 	DeleteIdentityByID(ctx context.Context, arg DeleteIdentityByIDParams) (string, error)
+	DeleteStaffServicesForService(ctx context.Context, arg DeleteStaffServicesForServiceParams) error
 	DeleteUnusedRecoveryCodes(ctx context.Context, userID string) error
 	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) (GetIdempotencyKeyRow, error)
+	// The membership resolver (S04-T03): the caller's live row for one provider
+	// whose provider is not deleted.
+	GetLiveMembership(ctx context.Context, arg GetLiveMembershipParams) (GetLiveMembershipRow, error)
+	GetMemberForUpdate(ctx context.Context, arg GetMemberForUpdateParams) (GetMemberForUpdateRow, error)
+	GetMemberInviteForUpdate(ctx context.Context, id pgtype.UUID) (GetMemberInviteForUpdateRow, error)
+	GetMemberInviteView(ctx context.Context, id pgtype.UUID) (GetMemberInviteViewRow, error)
+	GetPolicyVersion(ctx context.Context, arg GetPolicyVersionParams) (PolicyVersion, error)
+	GetProvider(ctx context.Context, id string) (GetProviderRow, error)
+	GetServiceForUpdate(ctx context.Context, arg GetServiceForUpdateParams) (Service, error)
+	GetServiceOptionForUpdate(ctx context.Context, arg GetServiceOptionForUpdateParams) (GetServiceOptionForUpdateRow, error)
 	GetSessionByID(ctx context.Context, id pgtype.UUID) (Session, error)
+	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
 	HasPriorSession(ctx context.Context, userID string) (bool, error)
 	HasRecentDeviceSession(ctx context.Context, arg HasRecentDeviceSessionParams) (bool, error)
 	InsertAuditEntry(ctx context.Context, arg InsertAuditEntryParams) error
+	InsertMemberInvite(ctx context.Context, arg InsertMemberInviteParams) error
+	InsertMembership(ctx context.Context, arg InsertMembershipParams) error
 	InsertOIDCState(ctx context.Context, arg InsertOIDCStateParams) error
 	InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) error
+	InsertPolicyVersion(ctx context.Context, arg InsertPolicyVersionParams) error
+	InsertProvider(ctx context.Context, arg InsertProviderParams) error
 	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
+	InsertService(ctx context.Context, arg InsertServiceParams) error
+	InsertServiceOption(ctx context.Context, arg InsertServiceOptionParams) error
+	InsertStaff(ctx context.Context, arg InsertStaffParams) error
+	InsertStaffService(ctx context.Context, arg InsertStaffServiceParams) error
+	ListEligibleStaffForService(ctx context.Context, arg ListEligibleStaffForServiceParams) ([]string, error)
 	ListIdentitiesByUser(ctx context.Context, userID string) ([]Identity, error)
+	ListLiveStaffIDs(ctx context.Context, providerID string) ([]string, error)
+	ListMembers(ctx context.Context, providerID string) ([]ListMembersRow, error)
+	ListMyMemberships(ctx context.Context, userID string) ([]ListMyMembershipsRow, error)
 	ListPlatformSettings(ctx context.Context) ([]ListPlatformSettingsRow, error)
+	ListPolicyOverrides(ctx context.Context, providerID string) ([]ListPolicyOverridesRow, error)
+	ListPolicyVersionsAfter(ctx context.Context, arg ListPolicyVersionsAfterParams) ([]PolicyVersion, error)
+	ListPolicyVersionsFirst(ctx context.Context, arg ListPolicyVersionsFirstParams) ([]PolicyVersion, error)
+	ListServiceOptions(ctx context.Context, providerID string) ([]ListServiceOptionsRow, error)
+	ListServices(ctx context.Context, arg ListServicesParams) ([]Service, error)
 	ListSessionsAfter(ctx context.Context, arg ListSessionsAfterParams) ([]ListSessionsAfterRow, error)
 	ListSessionsFirst(ctx context.Context, arg ListSessionsFirstParams) ([]ListSessionsFirstRow, error)
+	ListStaff(ctx context.Context, providerID string) ([]ListStaffRow, error)
+	ListStaffServiceIDs(ctx context.Context, providerID string) ([]ListStaffServiceIDsRow, error)
 	ListUnusedRecoveryCodes(ctx context.Context, userID string) ([]ListUnusedRecoveryCodesRow, error)
+	// Locks the provider's live memberships of one role, so two concurrent
+	// removals cannot both pass the last-owner check.
+	LockLiveMembershipsByRole(ctx context.Context, arg LockLiveMembershipsByRoleParams) ([]string, error)
+	LockProvider(ctx context.Context, id string) (string, error)
+	// Staff rows are locked in ascending ID order (CLAUDE.md lock order).
+	LockStaffRows(ctx context.Context, arg LockStaffRowsParams) ([]string, error)
+	MarkMemberInviteAccepted(ctx context.Context, arg MarkMemberInviteAcceptedParams) error
 	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
 	MarkOutboxProcessed(ctx context.Context, arg MarkOutboxProcessedParams) error
 	MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams) error
 	MarkRecoveryCodeUsed(ctx context.Context, arg MarkRecoveryCodeUsedParams) (pgtype.UUID, error)
 	OutboxLagSeconds(ctx context.Context, now pgtype.Timestamptz) (float64, error)
+	RemoveMembership(ctx context.Context, arg RemoveMembershipParams) error
 	RevokeSessionByID(ctx context.Context, arg RevokeSessionByIDParams) (pgtype.UUID, error)
 	RotateSessionToken(ctx context.Context, arg RotateSessionTokenParams) (RotateSessionTokenRow, error)
+	SetProviderDefaultPolicy(ctx context.Context, arg SetProviderDefaultPolicyParams) error
+	SetProviderStatus(ctx context.Context, arg SetProviderStatusParams) error
 	SetSessionMFAVerified(ctx context.Context, arg SetSessionMFAVerifiedParams) error
 	SetUserTOTPSecret(ctx context.Context, arg SetUserTOTPSecretParams) error
+	SoftDeleteService(ctx context.Context, arg SoftDeleteServiceParams) (int64, error)
+	SoftDeleteServiceOption(ctx context.Context, arg SoftDeleteServiceOptionParams) (int64, error)
 	// Returns the body as stored (jsonb normalizes it), so the first response and
 	// every replay are byte-identical.
 	StoreIdempotencyResponse(ctx context.Context, arg StoreIdempotencyResponseParams) ([]byte, error)
 	TouchIdentitySignIn(ctx context.Context, arg TouchIdentitySignInParams) error
 	TouchUserLastActive(ctx context.Context, arg TouchUserLastActiveParams) error
+	UpdateProviderSettings(ctx context.Context, arg UpdateProviderSettingsParams) error
+	UpdateService(ctx context.Context, arg UpdateServiceParams) error
+	UpdateServiceOption(ctx context.Context, arg UpdateServiceOptionParams) error
+	UpdateStaffName(ctx context.Context, arg UpdateStaffNameParams) (int64, error)
 	UpdateUserLinkedGoogle(ctx context.Context, arg UpdateUserLinkedGoogleParams) error
 	UpdateUserLinkedTelegram(ctx context.Context, arg UpdateUserLinkedTelegramParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
