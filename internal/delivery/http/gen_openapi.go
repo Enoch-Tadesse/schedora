@@ -314,21 +314,123 @@ func (e LinkedIdentityIdp) Valid() bool {
 	}
 }
 
+// Defines values for MemberRole.
+const (
+	MemberRoleOwner        MemberRole = "owner"
+	MemberRoleReceptionist MemberRole = "receptionist"
+	MemberRoleStaff        MemberRole = "staff"
+)
+
+// Valid indicates whether the value is a known member of the MemberRole enum.
+func (e MemberRole) Valid() bool {
+	switch e {
+	case MemberRoleOwner:
+		return true
+	case MemberRoleReceptionist:
+		return true
+	case MemberRoleStaff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MemberInviteRole.
+const (
+	MemberInviteRoleOwner        MemberInviteRole = "owner"
+	MemberInviteRoleReceptionist MemberInviteRole = "receptionist"
+	MemberInviteRoleStaff        MemberInviteRole = "staff"
+)
+
+// Valid indicates whether the value is a known member of the MemberInviteRole enum.
+func (e MemberInviteRole) Valid() bool {
+	switch e {
+	case MemberInviteRoleOwner:
+		return true
+	case MemberInviteRoleReceptionist:
+		return true
+	case MemberInviteRoleStaff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MemberInviteCreatedSuccessEnvelopeSuccess.
+const (
+	MemberInviteCreatedSuccessEnvelopeSuccessTrue MemberInviteCreatedSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the MemberInviteCreatedSuccessEnvelopeSuccess enum.
+func (e MemberInviteCreatedSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case MemberInviteCreatedSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MemberInviteSuccessEnvelopeSuccess.
+const (
+	MemberInviteSuccessEnvelopeSuccessTrue MemberInviteSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the MemberInviteSuccessEnvelopeSuccess enum.
+func (e MemberInviteSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case MemberInviteSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembersSuccessEnvelopeSuccess.
+const (
+	MembersSuccessEnvelopeSuccessTrue MembersSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the MembersSuccessEnvelopeSuccess enum.
+func (e MembersSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case MembersSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MembershipRole.
 const (
-	Owner        MembershipRole = "owner"
-	Receptionist MembershipRole = "receptionist"
-	Staff        MembershipRole = "staff"
+	MembershipRoleOwner        MembershipRole = "owner"
+	MembershipRoleReceptionist MembershipRole = "receptionist"
+	MembershipRoleStaff        MembershipRole = "staff"
 )
 
 // Valid indicates whether the value is a known member of the MembershipRole enum.
 func (e MembershipRole) Valid() bool {
 	switch e {
-	case Owner:
+	case MembershipRoleOwner:
 		return true
-	case Receptionist:
+	case MembershipRoleReceptionist:
 		return true
-	case Staff:
+	case MembershipRoleStaff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MembershipSuccessEnvelopeSuccess.
+const (
+	MembershipSuccessEnvelopeSuccessTrue MembershipSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the MembershipSuccessEnvelopeSuccess enum.
+func (e MembershipSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case MembershipSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -344,6 +446,165 @@ const (
 func (e MembershipsSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case MembershipsSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PoliciesPageSuccessEnvelopeSuccess.
+const (
+	PoliciesPageSuccessEnvelopeSuccessTrue PoliciesPageSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the PoliciesPageSuccessEnvelopeSuccess enum.
+func (e PoliciesPageSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case PoliciesPageSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PolicySuccessEnvelopeSuccess.
+const (
+	PolicySuccessEnvelopeSuccessTrue PolicySuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the PolicySuccessEnvelopeSuccess enum.
+func (e PolicySuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case PolicySuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PolicyVersionDepositType.
+const (
+	PolicyVersionDepositTypeFixed   PolicyVersionDepositType = "fixed"
+	PolicyVersionDepositTypeNone    PolicyVersionDepositType = "none"
+	PolicyVersionDepositTypePercent PolicyVersionDepositType = "percent"
+)
+
+// Valid indicates whether the value is a known member of the PolicyVersionDepositType enum.
+func (e PolicyVersionDepositType) Valid() bool {
+	switch e {
+	case PolicyVersionDepositTypeFixed:
+		return true
+	case PolicyVersionDepositTypeNone:
+		return true
+	case PolicyVersionDepositTypePercent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PolicyVersionLateCancelConsequence.
+const (
+	PolicyVersionLateCancelConsequenceDepositForfeited PolicyVersionLateCancelConsequence = "deposit_forfeited"
+	PolicyVersionLateCancelConsequenceNone             PolicyVersionLateCancelConsequence = "none"
+	PolicyVersionLateCancelConsequenceStrike           PolicyVersionLateCancelConsequence = "strike"
+)
+
+// Valid indicates whether the value is a known member of the PolicyVersionLateCancelConsequence enum.
+func (e PolicyVersionLateCancelConsequence) Valid() bool {
+	switch e {
+	case PolicyVersionLateCancelConsequenceDepositForfeited:
+		return true
+	case PolicyVersionLateCancelConsequenceNone:
+		return true
+	case PolicyVersionLateCancelConsequenceStrike:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderBookingMode.
+const (
+	Approval ProviderBookingMode = "approval"
+	Instant  ProviderBookingMode = "instant"
+)
+
+// Valid indicates whether the value is a known member of the ProviderBookingMode enum.
+func (e ProviderBookingMode) Valid() bool {
+	switch e {
+	case Approval:
+		return true
+	case Instant:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderCategory.
+const (
+	Barber ProviderCategory = "barber"
+	Clinic ProviderCategory = "clinic"
+	Other  ProviderCategory = "other"
+	Salon  ProviderCategory = "salon"
+	Spa    ProviderCategory = "spa"
+	Tutor  ProviderCategory = "tutor"
+)
+
+// Valid indicates whether the value is a known member of the ProviderCategory enum.
+func (e ProviderCategory) Valid() bool {
+	switch e {
+	case Barber:
+		return true
+	case Clinic:
+		return true
+	case Other:
+		return true
+	case Salon:
+		return true
+	case Spa:
+		return true
+	case Tutor:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderStatus.
+const (
+	Applied   ProviderStatus = "applied"
+	Rejected  ProviderStatus = "rejected"
+	Suspended ProviderStatus = "suspended"
+	Verified  ProviderStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the ProviderStatus enum.
+func (e ProviderStatus) Valid() bool {
+	switch e {
+	case Applied:
+		return true
+	case Rejected:
+		return true
+	case Suspended:
+		return true
+	case Verified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderSuccessEnvelopeSuccess.
+const (
+	ProviderSuccessEnvelopeSuccessTrue ProviderSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ProviderSuccessEnvelopeSuccess enum.
+func (e ProviderSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ProviderSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -440,6 +701,75 @@ func (e RefreshSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for ServiceNotBookableReasons.
+const (
+	Deleted                  ServiceNotBookableReasons = "deleted"
+	NeedsPaymentInstructions ServiceNotBookableReasons = "needs_payment_instructions"
+	NoPolicy                 ServiceNotBookableReasons = "no_policy"
+	NoStaff                  ServiceNotBookableReasons = "no_staff"
+)
+
+// Valid indicates whether the value is a known member of the ServiceNotBookableReasons enum.
+func (e ServiceNotBookableReasons) Valid() bool {
+	switch e {
+	case Deleted:
+		return true
+	case NeedsPaymentInstructions:
+		return true
+	case NoPolicy:
+		return true
+	case NoStaff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServiceOptionSuccessEnvelopeSuccess.
+const (
+	ServiceOptionSuccessEnvelopeSuccessTrue ServiceOptionSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ServiceOptionSuccessEnvelopeSuccess enum.
+func (e ServiceOptionSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ServiceOptionSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServiceSuccessEnvelopeSuccess.
+const (
+	ServiceSuccessEnvelopeSuccessTrue ServiceSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ServiceSuccessEnvelopeSuccess enum.
+func (e ServiceSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ServiceSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ServicesSuccessEnvelopeSuccess.
+const (
+	ServicesSuccessEnvelopeSuccessTrue ServicesSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ServicesSuccessEnvelopeSuccess enum.
+func (e ServicesSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ServicesSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionsPageSuccessEnvelopeSuccess.
 const (
 	SessionsPageSuccessEnvelopeSuccessTrue SessionsPageSuccessEnvelopeSuccess = true
@@ -449,6 +779,36 @@ const (
 func (e SessionsPageSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case SessionsPageSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StaffListSuccessEnvelopeSuccess.
+const (
+	StaffListSuccessEnvelopeSuccessTrue StaffListSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the StaffListSuccessEnvelopeSuccess enum.
+func (e StaffListSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case StaffListSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StaffSuccessEnvelopeSuccess.
+const (
+	StaffSuccessEnvelopeSuccessTrue StaffSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the StaffSuccessEnvelopeSuccess enum.
+func (e StaffSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case StaffSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -791,6 +1151,294 @@ func (e RevokeMySessionParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for AcceptMemberInviteParamsXSchedoraClient.
+const (
+	AcceptMemberInviteParamsXSchedoraClientWeb AcceptMemberInviteParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the AcceptMemberInviteParamsXSchedoraClient enum.
+func (e AcceptMemberInviteParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case AcceptMemberInviteParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateProviderParamsXSchedoraClient.
+const (
+	CreateProviderParamsXSchedoraClientWeb CreateProviderParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateProviderParamsXSchedoraClient enum.
+func (e CreateProviderParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateProviderParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateProviderParamsXSchedoraClient.
+const (
+	UpdateProviderParamsXSchedoraClientWeb UpdateProviderParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateProviderParamsXSchedoraClient enum.
+func (e UpdateProviderParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case UpdateProviderParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetDefaultPolicyParamsXSchedoraClient.
+const (
+	SetDefaultPolicyParamsXSchedoraClientWeb SetDefaultPolicyParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SetDefaultPolicyParamsXSchedoraClient enum.
+func (e SetDefaultPolicyParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case SetDefaultPolicyParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateMemberInviteParamsXSchedoraClient.
+const (
+	CreateMemberInviteParamsXSchedoraClientWeb CreateMemberInviteParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateMemberInviteParamsXSchedoraClient enum.
+func (e CreateMemberInviteParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateMemberInviteParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveMemberParamsXSchedoraClient.
+const (
+	RemoveMemberParamsXSchedoraClientWeb RemoveMemberParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RemoveMemberParamsXSchedoraClient enum.
+func (e RemoveMemberParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case RemoveMemberParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreatePolicyParamsXSchedoraClient.
+const (
+	CreatePolicyParamsXSchedoraClientWeb CreatePolicyParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreatePolicyParamsXSchedoraClient enum.
+func (e CreatePolicyParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreatePolicyParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateServiceParamsXSchedoraClient.
+const (
+	CreateServiceParamsXSchedoraClientWeb CreateServiceParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateServiceParamsXSchedoraClient enum.
+func (e CreateServiceParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateServiceParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteServiceParamsXSchedoraClient.
+const (
+	DeleteServiceParamsXSchedoraClientWeb DeleteServiceParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteServiceParamsXSchedoraClient enum.
+func (e DeleteServiceParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case DeleteServiceParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateServiceParamsXSchedoraClient.
+const (
+	UpdateServiceParamsXSchedoraClientWeb UpdateServiceParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateServiceParamsXSchedoraClient enum.
+func (e UpdateServiceParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case UpdateServiceParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetServiceStaffParamsXSchedoraClient.
+const (
+	SetServiceStaffParamsXSchedoraClientWeb SetServiceStaffParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SetServiceStaffParamsXSchedoraClient enum.
+func (e SetServiceStaffParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case SetServiceStaffParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateServiceOptionParamsXSchedoraClient.
+const (
+	CreateServiceOptionParamsXSchedoraClientWeb CreateServiceOptionParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateServiceOptionParamsXSchedoraClient enum.
+func (e CreateServiceOptionParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateServiceOptionParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteServiceOptionParamsXSchedoraClient.
+const (
+	DeleteServiceOptionParamsXSchedoraClientWeb DeleteServiceOptionParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeleteServiceOptionParamsXSchedoraClient enum.
+func (e DeleteServiceOptionParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case DeleteServiceOptionParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateServiceOptionParamsXSchedoraClient.
+const (
+	UpdateServiceOptionParamsXSchedoraClientWeb UpdateServiceOptionParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateServiceOptionParamsXSchedoraClient enum.
+func (e UpdateServiceOptionParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case UpdateServiceOptionParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateStaffParamsXSchedoraClient.
+const (
+	CreateStaffParamsXSchedoraClientWeb CreateStaffParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateStaffParamsXSchedoraClient enum.
+func (e CreateStaffParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateStaffParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateStaffParamsXSchedoraClient.
+const (
+	UpdateStaffParamsXSchedoraClientWeb UpdateStaffParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UpdateStaffParamsXSchedoraClient enum.
+func (e UpdateStaffParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case UpdateStaffParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// CreateMemberInviteRequest defines model for CreateMemberInviteRequest.
+type CreateMemberInviteRequest struct {
+	Role    string  `json:"role"`
+	StaffId *string `json:"staff_id"`
+}
+
+// CreatePolicyRequest defines model for CreatePolicyRequest.
+type CreatePolicyRequest struct {
+	CancellationCutoffHours int    `json:"cancellation_cutoff_hours"`
+	DepositType             string `json:"deposit_type"`
+	DepositValue            int64  `json:"deposit_value"`
+	LateCancelConsequence   string `json:"late_cancel_consequence"`
+	RescheduleLimit         int    `json:"reschedule_limit"`
+}
+
+// CreateProviderRequest defines model for CreateProviderRequest.
+type CreateProviderRequest struct {
+	BusinessPhoneE164 string  `json:"business_phone_e164"`
+	Category          string  `json:"category"`
+	Landmark          string  `json:"landmark"`
+	Location          LatLng  `json:"location"`
+	Name              string  `json:"name"`
+	Region            string  `json:"region"`
+	Slug              string  `json:"slug"`
+	SubCity           string  `json:"sub_city"`
+	Woreda            *string `json:"woreda"`
+}
+
+// CreateServiceOptionRequest defines model for CreateServiceOptionRequest.
+type CreateServiceOptionRequest struct {
+	ExtraMinutes    int    `json:"extra_minutes"`
+	ExtraPriceMinor int64  `json:"extra_price_minor"`
+	Name            string `json:"name"`
+}
+
+// CreateServiceRequest defines model for CreateServiceRequest.
+type CreateServiceRequest struct {
+	ArrivalNotes        *string `json:"arrival_notes"`
+	BufferAfterMinutes  *int    `json:"buffer_after_minutes,omitempty"`
+	BufferBeforeMinutes *int    `json:"buffer_before_minutes,omitempty"`
+	Description         *string `json:"description"`
+	DurationMinutes     int     `json:"duration_minutes"`
+	Name                string  `json:"name"`
+	PolicyVersionId     *string `json:"policy_version_id"`
+	PriceMinor          int64   `json:"price_minor"`
+	Sensitive           *bool   `json:"sensitive,omitempty"`
+}
+
 // EmptySuccessEnvelope defines model for EmptySuccessEnvelope.
 type EmptySuccessEnvelope struct {
 	Data    map[string]any              `json:"data"`
@@ -837,6 +1485,12 @@ type HealthSuccessEnvelope struct {
 // HealthSuccessEnvelopeSuccess defines model for HealthSuccessEnvelope.Success.
 type HealthSuccessEnvelopeSuccess bool
 
+// LatLng defines model for LatLng.
+type LatLng struct {
+	Lat float64 `json:"lat"`
+	Lng float64 `json:"lng"`
+}
+
 // LinkedIdentity defines model for LinkedIdentity.
 type LinkedIdentity struct {
 	Id       string            `json:"id"`
@@ -846,6 +1500,73 @@ type LinkedIdentity struct {
 
 // LinkedIdentityIdp defines model for LinkedIdentity.Idp.
 type LinkedIdentityIdp string
+
+// Member defines model for Member.
+type Member struct {
+	CreatedAt    time.Time  `json:"created_at"`
+	MembershipId string     `json:"membership_id"`
+	Role         MemberRole `json:"role"`
+	StaffId      *string    `json:"staff_id"`
+	User         MemberUser `json:"user"`
+}
+
+// MemberRole defines model for Member.Role.
+type MemberRole string
+
+// MemberInvite defines model for MemberInvite.
+type MemberInvite struct {
+	ExpiresAt        time.Time        `json:"expires_at"`
+	ProviderName     string           `json:"provider_name"`
+	Role             MemberInviteRole `json:"role"`
+	StaffDisplayName *string          `json:"staff_display_name"`
+}
+
+// MemberInviteRole defines model for MemberInvite.Role.
+type MemberInviteRole string
+
+// MemberInviteCreated defines model for MemberInviteCreated.
+type MemberInviteCreated struct {
+	ExpiresAt time.Time `json:"expires_at"`
+	InviteUrl string    `json:"invite_url"`
+}
+
+// MemberInviteCreatedSuccessEnvelope defines model for MemberInviteCreatedSuccessEnvelope.
+type MemberInviteCreatedSuccessEnvelope struct {
+	Data    MemberInviteCreated                       `json:"data"`
+	Success MemberInviteCreatedSuccessEnvelopeSuccess `json:"success"`
+}
+
+// MemberInviteCreatedSuccessEnvelopeSuccess defines model for MemberInviteCreatedSuccessEnvelope.Success.
+type MemberInviteCreatedSuccessEnvelopeSuccess bool
+
+// MemberInviteSuccessEnvelope defines model for MemberInviteSuccessEnvelope.
+type MemberInviteSuccessEnvelope struct {
+	Data    MemberInvite                       `json:"data"`
+	Success MemberInviteSuccessEnvelopeSuccess `json:"success"`
+}
+
+// MemberInviteSuccessEnvelopeSuccess defines model for MemberInviteSuccessEnvelope.Success.
+type MemberInviteSuccessEnvelopeSuccess bool
+
+// MemberUser defines model for MemberUser.
+type MemberUser struct {
+	DisplayName string `json:"display_name"`
+	Id          string `json:"id"`
+}
+
+// MembersData defines model for MembersData.
+type MembersData struct {
+	Items []Member `json:"items"`
+}
+
+// MembersSuccessEnvelope defines model for MembersSuccessEnvelope.
+type MembersSuccessEnvelope struct {
+	Data    MembersData                   `json:"data"`
+	Success MembersSuccessEnvelopeSuccess `json:"success"`
+}
+
+// MembersSuccessEnvelopeSuccess defines model for MembersSuccessEnvelope.Success.
+type MembersSuccessEnvelopeSuccess bool
 
 // Membership defines model for Membership.
 type Membership struct {
@@ -865,6 +1586,15 @@ type MembershipProvider struct {
 	Slug   string `json:"slug"`
 	Status string `json:"status"`
 }
+
+// MembershipSuccessEnvelope defines model for MembershipSuccessEnvelope.
+type MembershipSuccessEnvelope struct {
+	Data    Membership                       `json:"data"`
+	Success MembershipSuccessEnvelopeSuccess `json:"success"`
+}
+
+// MembershipSuccessEnvelopeSuccess defines model for MembershipSuccessEnvelope.Success.
+type MembershipSuccessEnvelopeSuccess bool
 
 // MembershipsData defines model for MembershipsData.
 type MembershipsData struct {
@@ -891,6 +1621,108 @@ type Page struct {
 	Items      []any   `json:"items"`
 	NextCursor *string `json:"next_cursor"`
 }
+
+// PoliciesPageData defines model for PoliciesPageData.
+type PoliciesPageData struct {
+	Items      []PolicyVersion `json:"items"`
+	NextCursor *string         `json:"next_cursor"`
+}
+
+// PoliciesPageSuccessEnvelope defines model for PoliciesPageSuccessEnvelope.
+type PoliciesPageSuccessEnvelope struct {
+	Data    PoliciesPageData                   `json:"data"`
+	Success PoliciesPageSuccessEnvelopeSuccess `json:"success"`
+}
+
+// PoliciesPageSuccessEnvelopeSuccess defines model for PoliciesPageSuccessEnvelope.Success.
+type PoliciesPageSuccessEnvelopeSuccess bool
+
+// PolicySuccessEnvelope defines model for PolicySuccessEnvelope.
+type PolicySuccessEnvelope struct {
+	Data    PolicyVersion                `json:"data"`
+	Success PolicySuccessEnvelopeSuccess `json:"success"`
+}
+
+// PolicySuccessEnvelopeSuccess defines model for PolicySuccessEnvelope.Success.
+type PolicySuccessEnvelopeSuccess bool
+
+// PolicyVersion defines model for PolicyVersion.
+type PolicyVersion struct {
+	CancellationCutoffHours int                      `json:"cancellation_cutoff_hours"`
+	CreatedAt               time.Time                `json:"created_at"`
+	CreatedBy               string                   `json:"created_by"`
+	DepositType             PolicyVersionDepositType `json:"deposit_type"`
+
+	// DepositValue Minor units for fixed; basis points for percent.
+	DepositValue          int64                              `json:"deposit_value"`
+	Id                    string                             `json:"id"`
+	InUseAsDefault        bool                               `json:"in_use_as_default"`
+	LateCancelConsequence PolicyVersionLateCancelConsequence `json:"late_cancel_consequence"`
+	OverrideServiceIds    []string                           `json:"override_service_ids"`
+	RescheduleLimit       int                                `json:"reschedule_limit"`
+}
+
+// PolicyVersionDepositType defines model for PolicyVersion.DepositType.
+type PolicyVersionDepositType string
+
+// PolicyVersionLateCancelConsequence defines model for PolicyVersion.LateCancelConsequence.
+type PolicyVersionLateCancelConsequence string
+
+// Provider defines model for Provider.
+type Provider struct {
+	AcceptingBookings            bool                `json:"accepting_bookings"`
+	ApprovalCutoffMinutes        int                 `json:"approval_cutoff_minutes"`
+	BaselineNoShowRate           *float32            `json:"baseline_no_show_rate"`
+	BookingMode                  ProviderBookingMode `json:"booking_mode"`
+	BusinessPhoneE164            string              `json:"business_phone_e164"`
+	Category                     ProviderCategory    `json:"category"`
+	ClosedOnPublicHolidays       bool                `json:"closed_on_public_holidays"`
+	CreatedAt                    time.Time           `json:"created_at"`
+	DefaultPolicyVersionId       *string             `json:"default_policy_version_id"`
+	DepositWindowMinutes         int                 `json:"deposit_window_minutes"`
+	Description                  *string             `json:"description"`
+	GraceMinutes                 int                 `json:"grace_minutes"`
+	Id                           string              `json:"id"`
+	Landmark                     string              `json:"landmark"`
+	Location                     LatLng              `json:"location"`
+	MaxAdvanceDays               int                 `json:"max_advance_days"`
+	MaxFutureBookingsPerCustomer int                 `json:"max_future_bookings_per_customer"`
+	MinNoticeMinutes             int                 `json:"min_notice_minutes"`
+	Name                         string              `json:"name"`
+	PaymentInstructions          *string             `json:"payment_instructions"`
+	RatingAverage                *float32            `json:"rating_average"`
+	Region                       string              `json:"region"`
+	ReliabilityScore             float32             `json:"reliability_score"`
+	RequireVerifiedPhone         bool                `json:"require_verified_phone"`
+	ResponseWindowMinutes        int                 `json:"response_window_minutes"`
+	ScheduleVersion              int64               `json:"schedule_version"`
+	Slug                         string              `json:"slug"`
+	Status                       ProviderStatus      `json:"status"`
+	SubCity                      string              `json:"sub_city"`
+	SuspendedAt                  *time.Time          `json:"suspended_at"`
+	TimeZone                     string              `json:"time_zone"`
+	UpdatedAt                    time.Time           `json:"updated_at"`
+	VerifiedAt                   *time.Time          `json:"verified_at"`
+	Woreda                       *string             `json:"woreda"`
+}
+
+// ProviderBookingMode defines model for Provider.BookingMode.
+type ProviderBookingMode string
+
+// ProviderCategory defines model for Provider.Category.
+type ProviderCategory string
+
+// ProviderStatus defines model for Provider.Status.
+type ProviderStatus string
+
+// ProviderSuccessEnvelope defines model for ProviderSuccessEnvelope.
+type ProviderSuccessEnvelope struct {
+	Data    Provider                       `json:"data"`
+	Success ProviderSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ProviderSuccessEnvelopeSuccess defines model for ProviderSuccessEnvelope.Success.
+type ProviderSuccessEnvelopeSuccess bool
 
 // ReadyData defines model for ReadyData.
 type ReadyData struct {
@@ -947,6 +1779,68 @@ type RefreshSuccessEnvelope struct {
 // RefreshSuccessEnvelopeSuccess defines model for RefreshSuccessEnvelope.Success.
 type RefreshSuccessEnvelopeSuccess bool
 
+// Service defines model for Service.
+type Service struct {
+	ArrivalNotes        *string                     `json:"arrival_notes"`
+	Bookable            bool                        `json:"bookable"`
+	BufferAfterMinutes  int                         `json:"buffer_after_minutes"`
+	BufferBeforeMinutes int                         `json:"buffer_before_minutes"`
+	DeletedAt           *time.Time                  `json:"deleted_at"`
+	Description         *string                     `json:"description"`
+	DurationMinutes     int                         `json:"duration_minutes"`
+	EligibleStaffIds    []string                    `json:"eligible_staff_ids"`
+	Id                  string                      `json:"id"`
+	Name                string                      `json:"name"`
+	NotBookableReasons  []ServiceNotBookableReasons `json:"not_bookable_reasons"`
+	Options             []ServiceOption             `json:"options"`
+	PolicyVersionId     *string                     `json:"policy_version_id"`
+	Price               Money                       `json:"price"`
+	Sensitive           bool                        `json:"sensitive"`
+}
+
+// ServiceNotBookableReasons defines model for Service.NotBookableReasons.
+type ServiceNotBookableReasons string
+
+// ServiceOption defines model for ServiceOption.
+type ServiceOption struct {
+	ExtraMinutes int    `json:"extra_minutes"`
+	ExtraPrice   Money  `json:"extra_price"`
+	Id           string `json:"id"`
+	Name         string `json:"name"`
+}
+
+// ServiceOptionSuccessEnvelope defines model for ServiceOptionSuccessEnvelope.
+type ServiceOptionSuccessEnvelope struct {
+	Data    ServiceOption                       `json:"data"`
+	Success ServiceOptionSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ServiceOptionSuccessEnvelopeSuccess defines model for ServiceOptionSuccessEnvelope.Success.
+type ServiceOptionSuccessEnvelopeSuccess bool
+
+// ServiceSuccessEnvelope defines model for ServiceSuccessEnvelope.
+type ServiceSuccessEnvelope struct {
+	Data    Service                       `json:"data"`
+	Success ServiceSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ServiceSuccessEnvelopeSuccess defines model for ServiceSuccessEnvelope.Success.
+type ServiceSuccessEnvelopeSuccess bool
+
+// ServicesData defines model for ServicesData.
+type ServicesData struct {
+	Items []Service `json:"items"`
+}
+
+// ServicesSuccessEnvelope defines model for ServicesSuccessEnvelope.
+type ServicesSuccessEnvelope struct {
+	Data    ServicesData                   `json:"data"`
+	Success ServicesSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ServicesSuccessEnvelopeSuccess defines model for ServicesSuccessEnvelope.Success.
+type ServicesSuccessEnvelopeSuccess bool
+
 // Session defines model for Session.
 type Session struct {
 	CreatedAt   time.Time          `json:"created_at"`
@@ -971,6 +1865,53 @@ type SessionsPageSuccessEnvelope struct {
 
 // SessionsPageSuccessEnvelopeSuccess defines model for SessionsPageSuccessEnvelope.Success.
 type SessionsPageSuccessEnvelopeSuccess bool
+
+// SetDefaultPolicyRequest defines model for SetDefaultPolicyRequest.
+type SetDefaultPolicyRequest struct {
+	PolicyVersionId string `json:"policy_version_id"`
+}
+
+// SetServiceStaffRequest defines model for SetServiceStaffRequest.
+type SetServiceStaffRequest struct {
+	StaffIds []string `json:"staff_ids"`
+}
+
+// Staff defines model for Staff.
+type Staff struct {
+	DisplayName     string   `json:"display_name"`
+	Id              string   `json:"id"`
+	MembershipId    *string  `json:"membership_id"`
+	ScheduleVersion int64    `json:"schedule_version"`
+	ServiceIds      []string `json:"service_ids"`
+}
+
+// StaffListData defines model for StaffListData.
+type StaffListData struct {
+	Items []Staff `json:"items"`
+}
+
+// StaffListSuccessEnvelope defines model for StaffListSuccessEnvelope.
+type StaffListSuccessEnvelope struct {
+	Data    StaffListData                   `json:"data"`
+	Success StaffListSuccessEnvelopeSuccess `json:"success"`
+}
+
+// StaffListSuccessEnvelopeSuccess defines model for StaffListSuccessEnvelope.Success.
+type StaffListSuccessEnvelopeSuccess bool
+
+// StaffNameRequest defines model for StaffNameRequest.
+type StaffNameRequest struct {
+	DisplayName string `json:"display_name"`
+}
+
+// StaffSuccessEnvelope defines model for StaffSuccessEnvelope.
+type StaffSuccessEnvelope struct {
+	Data    Staff                       `json:"data"`
+	Success StaffSuccessEnvelopeSuccess `json:"success"`
+}
+
+// StaffSuccessEnvelopeSuccess defines model for StaffSuccessEnvelope.Success.
+type StaffSuccessEnvelopeSuccess bool
 
 // SuccessEnvelope defines model for SuccessEnvelope.
 type SuccessEnvelope struct {
@@ -1047,6 +1988,48 @@ type UpdateMeRequest struct {
 	DisplayName    *string `json:"display_name,omitempty"`
 	MarketingOptIn *bool   `json:"marketing_opt_in,omitempty"`
 	PhoneE164      *string `json:"phone_e164"`
+}
+
+// UpdateProviderRequest defines model for UpdateProviderRequest.
+type UpdateProviderRequest struct {
+	ApprovalCutoffMinutes        *int    `json:"approval_cutoff_minutes,omitempty"`
+	BookingMode                  *string `json:"booking_mode,omitempty"`
+	BusinessPhoneE164            *string `json:"business_phone_e164,omitempty"`
+	Category                     *string `json:"category,omitempty"`
+	DepositWindowMinutes         *int    `json:"deposit_window_minutes,omitempty"`
+	Description                  *string `json:"description"`
+	GraceMinutes                 *int    `json:"grace_minutes,omitempty"`
+	Landmark                     *string `json:"landmark,omitempty"`
+	Location                     *LatLng `json:"location,omitempty"`
+	MaxAdvanceDays               *int    `json:"max_advance_days,omitempty"`
+	MaxFutureBookingsPerCustomer *int    `json:"max_future_bookings_per_customer,omitempty"`
+	MinNoticeMinutes             *int    `json:"min_notice_minutes,omitempty"`
+	Name                         *string `json:"name,omitempty"`
+	PaymentInstructions          *string `json:"payment_instructions"`
+	RequireVerifiedPhone         *bool   `json:"require_verified_phone,omitempty"`
+	ResponseWindowMinutes        *int    `json:"response_window_minutes,omitempty"`
+	SubCity                      *string `json:"sub_city,omitempty"`
+	Woreda                       *string `json:"woreda"`
+}
+
+// UpdateServiceOptionRequest defines model for UpdateServiceOptionRequest.
+type UpdateServiceOptionRequest struct {
+	ExtraMinutes    *int    `json:"extra_minutes,omitempty"`
+	ExtraPriceMinor *int64  `json:"extra_price_minor,omitempty"`
+	Name            *string `json:"name,omitempty"`
+}
+
+// UpdateServiceRequest defines model for UpdateServiceRequest.
+type UpdateServiceRequest struct {
+	ArrivalNotes        *string `json:"arrival_notes"`
+	BufferAfterMinutes  *int    `json:"buffer_after_minutes,omitempty"`
+	BufferBeforeMinutes *int    `json:"buffer_before_minutes,omitempty"`
+	Description         *string `json:"description"`
+	DurationMinutes     *int    `json:"duration_minutes,omitempty"`
+	Name                *string `json:"name,omitempty"`
+	PolicyVersionId     *string `json:"policy_version_id"`
+	PriceMinor          *int64  `json:"price_minor,omitempty"`
+	Sensitive           *bool   `json:"sensitive,omitempty"`
 }
 
 // User defines model for User.
@@ -1240,6 +2223,162 @@ type RevokeMySessionParams struct {
 // RevokeMySessionParamsXSchedoraClient defines parameters for RevokeMySession.
 type RevokeMySessionParamsXSchedoraClient string
 
+// AcceptMemberInviteParams defines parameters for AcceptMemberInvite.
+type AcceptMemberInviteParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient AcceptMemberInviteParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// AcceptMemberInviteParamsXSchedoraClient defines parameters for AcceptMemberInvite.
+type AcceptMemberInviteParamsXSchedoraClient string
+
+// CreateProviderParams defines parameters for CreateProvider.
+type CreateProviderParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateProviderParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreateProviderParamsXSchedoraClient defines parameters for CreateProvider.
+type CreateProviderParamsXSchedoraClient string
+
+// UpdateProviderParams defines parameters for UpdateProvider.
+type UpdateProviderParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient UpdateProviderParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// UpdateProviderParamsXSchedoraClient defines parameters for UpdateProvider.
+type UpdateProviderParamsXSchedoraClient string
+
+// SetDefaultPolicyParams defines parameters for SetDefaultPolicy.
+type SetDefaultPolicyParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient SetDefaultPolicyParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// SetDefaultPolicyParamsXSchedoraClient defines parameters for SetDefaultPolicy.
+type SetDefaultPolicyParamsXSchedoraClient string
+
+// CreateMemberInviteParams defines parameters for CreateMemberInvite.
+type CreateMemberInviteParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateMemberInviteParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreateMemberInviteParamsXSchedoraClient defines parameters for CreateMemberInvite.
+type CreateMemberInviteParamsXSchedoraClient string
+
+// RemoveMemberParams defines parameters for RemoveMember.
+type RemoveMemberParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient RemoveMemberParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// RemoveMemberParamsXSchedoraClient defines parameters for RemoveMember.
+type RemoveMemberParamsXSchedoraClient string
+
+// ListPoliciesParams defines parameters for ListPolicies.
+type ListPoliciesParams struct {
+	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// CreatePolicyParams defines parameters for CreatePolicy.
+type CreatePolicyParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreatePolicyParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreatePolicyParamsXSchedoraClient defines parameters for CreatePolicy.
+type CreatePolicyParamsXSchedoraClient string
+
+// ListServicesParams defines parameters for ListServices.
+type ListServicesParams struct {
+	IncludeDeleted *bool `form:"include_deleted,omitempty" json:"include_deleted,omitempty"`
+}
+
+// CreateServiceParams defines parameters for CreateService.
+type CreateServiceParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateServiceParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreateServiceParamsXSchedoraClient defines parameters for CreateService.
+type CreateServiceParamsXSchedoraClient string
+
+// DeleteServiceParams defines parameters for DeleteService.
+type DeleteServiceParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient DeleteServiceParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// DeleteServiceParamsXSchedoraClient defines parameters for DeleteService.
+type DeleteServiceParamsXSchedoraClient string
+
+// UpdateServiceParams defines parameters for UpdateService.
+type UpdateServiceParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient UpdateServiceParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// UpdateServiceParamsXSchedoraClient defines parameters for UpdateService.
+type UpdateServiceParamsXSchedoraClient string
+
+// SetServiceStaffParams defines parameters for SetServiceStaff.
+type SetServiceStaffParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient SetServiceStaffParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// SetServiceStaffParamsXSchedoraClient defines parameters for SetServiceStaff.
+type SetServiceStaffParamsXSchedoraClient string
+
+// CreateServiceOptionParams defines parameters for CreateServiceOption.
+type CreateServiceOptionParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateServiceOptionParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreateServiceOptionParamsXSchedoraClient defines parameters for CreateServiceOption.
+type CreateServiceOptionParamsXSchedoraClient string
+
+// DeleteServiceOptionParams defines parameters for DeleteServiceOption.
+type DeleteServiceOptionParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient DeleteServiceOptionParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// DeleteServiceOptionParamsXSchedoraClient defines parameters for DeleteServiceOption.
+type DeleteServiceOptionParamsXSchedoraClient string
+
+// UpdateServiceOptionParams defines parameters for UpdateServiceOption.
+type UpdateServiceOptionParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient UpdateServiceOptionParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// UpdateServiceOptionParamsXSchedoraClient defines parameters for UpdateServiceOption.
+type UpdateServiceOptionParamsXSchedoraClient string
+
+// CreateStaffParams defines parameters for CreateStaff.
+type CreateStaffParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateStaffParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreateStaffParamsXSchedoraClient defines parameters for CreateStaff.
+type CreateStaffParamsXSchedoraClient string
+
+// UpdateStaffParams defines parameters for UpdateStaff.
+type UpdateStaffParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient UpdateStaffParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// UpdateStaffParamsXSchedoraClient defines parameters for UpdateStaff.
+type UpdateStaffParamsXSchedoraClient string
+
 // RecoverTOTPJSONRequestBody defines body for RecoverTOTP for application/json ContentType.
 type RecoverTOTPJSONRequestBody = TOTPRecoverRequest
 
@@ -1248,6 +2387,42 @@ type VerifyTOTPJSONRequestBody = TOTPVerifyRequest
 
 // PatchMeJSONRequestBody defines body for PatchMe for application/json ContentType.
 type PatchMeJSONRequestBody = UpdateMeRequest
+
+// CreateProviderJSONRequestBody defines body for CreateProvider for application/json ContentType.
+type CreateProviderJSONRequestBody = CreateProviderRequest
+
+// UpdateProviderJSONRequestBody defines body for UpdateProvider for application/json ContentType.
+type UpdateProviderJSONRequestBody = UpdateProviderRequest
+
+// SetDefaultPolicyJSONRequestBody defines body for SetDefaultPolicy for application/json ContentType.
+type SetDefaultPolicyJSONRequestBody = SetDefaultPolicyRequest
+
+// CreateMemberInviteJSONRequestBody defines body for CreateMemberInvite for application/json ContentType.
+type CreateMemberInviteJSONRequestBody = CreateMemberInviteRequest
+
+// CreatePolicyJSONRequestBody defines body for CreatePolicy for application/json ContentType.
+type CreatePolicyJSONRequestBody = CreatePolicyRequest
+
+// CreateServiceJSONRequestBody defines body for CreateService for application/json ContentType.
+type CreateServiceJSONRequestBody = CreateServiceRequest
+
+// UpdateServiceJSONRequestBody defines body for UpdateService for application/json ContentType.
+type UpdateServiceJSONRequestBody = UpdateServiceRequest
+
+// SetServiceStaffJSONRequestBody defines body for SetServiceStaff for application/json ContentType.
+type SetServiceStaffJSONRequestBody = SetServiceStaffRequest
+
+// CreateServiceOptionJSONRequestBody defines body for CreateServiceOption for application/json ContentType.
+type CreateServiceOptionJSONRequestBody = CreateServiceOptionRequest
+
+// UpdateServiceOptionJSONRequestBody defines body for UpdateServiceOption for application/json ContentType.
+type UpdateServiceOptionJSONRequestBody = UpdateServiceOptionRequest
+
+// CreateStaffJSONRequestBody defines body for CreateStaff for application/json ContentType.
+type CreateStaffJSONRequestBody = StaffNameRequest
+
+// UpdateStaffJSONRequestBody defines body for UpdateStaff for application/json ContentType.
+type UpdateStaffJSONRequestBody = StaffNameRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -1302,6 +2477,72 @@ type ServerInterface interface {
 	// RevokeMySession Revoke one session of the signed-in user
 	// (DELETE /v1/me/sessions/{session_id})
 	RevokeMySession(w http.ResponseWriter, r *http.Request, sessionId openapi_types.UUID, params RevokeMySessionParams)
+	// GetMemberInvite Show what a member invite grants before joining
+	// (GET /v1/member-invites/{token})
+	GetMemberInvite(w http.ResponseWriter, r *http.Request, token string)
+	// AcceptMemberInvite Join a business through a member invite
+	// (POST /v1/member-invites/{token}/accept)
+	AcceptMemberInvite(w http.ResponseWriter, r *http.Request, token string, params AcceptMemberInviteParams)
+	// CreateProvider Register a business; the caller becomes its owner
+	// (POST /v1/providers)
+	CreateProvider(w http.ResponseWriter, r *http.Request, params CreateProviderParams)
+	// GetProvider Get a business with its full settings
+	// (GET /v1/providers/{provider_id})
+	GetProvider(w http.ResponseWriter, r *http.Request, providerId string)
+	// UpdateProvider Change profile and booking rules
+	// (PATCH /v1/providers/{provider_id})
+	UpdateProvider(w http.ResponseWriter, r *http.Request, providerId string, params UpdateProviderParams)
+	// SetDefaultPolicy Make a policy version the business default
+	// (PUT /v1/providers/{provider_id}/default-policy)
+	SetDefaultPolicy(w http.ResponseWriter, r *http.Request, providerId string, params SetDefaultPolicyParams)
+	// CreateMemberInvite Create a 7-day member invite link
+	// (POST /v1/providers/{provider_id}/member-invites)
+	CreateMemberInvite(w http.ResponseWriter, r *http.Request, providerId string, params CreateMemberInviteParams)
+	// ListMembers List the live members of a business
+	// (GET /v1/providers/{provider_id}/members)
+	ListMembers(w http.ResponseWriter, r *http.Request, providerId string)
+	// RemoveMember End a membership
+	// (DELETE /v1/providers/{provider_id}/members/{membership_id})
+	RemoveMember(w http.ResponseWriter, r *http.Request, providerId string, membershipId string, params RemoveMemberParams)
+	// ListPolicies List policy versions, newest first
+	// (GET /v1/providers/{provider_id}/policies)
+	ListPolicies(w http.ResponseWriter, r *http.Request, providerId string, params ListPoliciesParams)
+	// CreatePolicy Create an immutable policy version
+	// (POST /v1/providers/{provider_id}/policies)
+	CreatePolicy(w http.ResponseWriter, r *http.Request, providerId string, params CreatePolicyParams)
+	// ListServices List services with options, eligible staff and bookability
+	// (GET /v1/providers/{provider_id}/services)
+	ListServices(w http.ResponseWriter, r *http.Request, providerId string, params ListServicesParams)
+	// CreateService Add a service
+	// (POST /v1/providers/{provider_id}/services)
+	CreateService(w http.ResponseWriter, r *http.Request, providerId string, params CreateServiceParams)
+	// DeleteService Remove a service (soft delete)
+	// (DELETE /v1/providers/{provider_id}/services/{service_id})
+	DeleteService(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params DeleteServiceParams)
+	// UpdateService Change a service; existing bookings keep their snapshot
+	// (PATCH /v1/providers/{provider_id}/services/{service_id})
+	UpdateService(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params UpdateServiceParams)
+	// SetServiceStaff Replace the staff who perform a service (temporary until S13 set_service_eligibility)
+	// (PUT /v1/providers/{provider_id}/services/{service_id}/eligible-staff)
+	SetServiceStaff(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params SetServiceStaffParams)
+	// CreateServiceOption Add an option to a service
+	// (POST /v1/providers/{provider_id}/services/{service_id}/options)
+	CreateServiceOption(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params CreateServiceOptionParams)
+	// DeleteServiceOption Remove an option
+	// (DELETE /v1/providers/{provider_id}/services/{service_id}/options/{option_id})
+	DeleteServiceOption(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, optionId string, params DeleteServiceOptionParams)
+	// UpdateServiceOption Change an option
+	// (PATCH /v1/providers/{provider_id}/services/{service_id}/options/{option_id})
+	UpdateServiceOption(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, optionId string, params UpdateServiceOptionParams)
+	// ListStaff List staff calendars (staff role sees only its own)
+	// (GET /v1/providers/{provider_id}/staff)
+	ListStaff(w http.ResponseWriter, r *http.Request, providerId string)
+	// CreateStaff Add a staff calendar
+	// (POST /v1/providers/{provider_id}/staff)
+	CreateStaff(w http.ResponseWriter, r *http.Request, providerId string, params CreateStaffParams)
+	// UpdateStaff Rename a staff calendar
+	// (PATCH /v1/providers/{provider_id}/staff/{staff_id})
+	UpdateStaff(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params UpdateStaffParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -1406,6 +2647,138 @@ func (_ Unimplemented) ListMySessions(w http.ResponseWriter, r *http.Request, pa
 // RevokeMySession Revoke one session of the signed-in user
 // (DELETE /v1/me/sessions/{session_id})
 func (_ Unimplemented) RevokeMySession(w http.ResponseWriter, r *http.Request, sessionId openapi_types.UUID, params RevokeMySessionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMemberInvite Show what a member invite grants before joining
+// (GET /v1/member-invites/{token})
+func (_ Unimplemented) GetMemberInvite(w http.ResponseWriter, r *http.Request, token string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AcceptMemberInvite Join a business through a member invite
+// (POST /v1/member-invites/{token}/accept)
+func (_ Unimplemented) AcceptMemberInvite(w http.ResponseWriter, r *http.Request, token string, params AcceptMemberInviteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProvider Register a business; the caller becomes its owner
+// (POST /v1/providers)
+func (_ Unimplemented) CreateProvider(w http.ResponseWriter, r *http.Request, params CreateProviderParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProvider Get a business with its full settings
+// (GET /v1/providers/{provider_id})
+func (_ Unimplemented) GetProvider(w http.ResponseWriter, r *http.Request, providerId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateProvider Change profile and booking rules
+// (PATCH /v1/providers/{provider_id})
+func (_ Unimplemented) UpdateProvider(w http.ResponseWriter, r *http.Request, providerId string, params UpdateProviderParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetDefaultPolicy Make a policy version the business default
+// (PUT /v1/providers/{provider_id}/default-policy)
+func (_ Unimplemented) SetDefaultPolicy(w http.ResponseWriter, r *http.Request, providerId string, params SetDefaultPolicyParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateMemberInvite Create a 7-day member invite link
+// (POST /v1/providers/{provider_id}/member-invites)
+func (_ Unimplemented) CreateMemberInvite(w http.ResponseWriter, r *http.Request, providerId string, params CreateMemberInviteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListMembers List the live members of a business
+// (GET /v1/providers/{provider_id}/members)
+func (_ Unimplemented) ListMembers(w http.ResponseWriter, r *http.Request, providerId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveMember End a membership
+// (DELETE /v1/providers/{provider_id}/members/{membership_id})
+func (_ Unimplemented) RemoveMember(w http.ResponseWriter, r *http.Request, providerId string, membershipId string, params RemoveMemberParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPolicies List policy versions, newest first
+// (GET /v1/providers/{provider_id}/policies)
+func (_ Unimplemented) ListPolicies(w http.ResponseWriter, r *http.Request, providerId string, params ListPoliciesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreatePolicy Create an immutable policy version
+// (POST /v1/providers/{provider_id}/policies)
+func (_ Unimplemented) CreatePolicy(w http.ResponseWriter, r *http.Request, providerId string, params CreatePolicyParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListServices List services with options, eligible staff and bookability
+// (GET /v1/providers/{provider_id}/services)
+func (_ Unimplemented) ListServices(w http.ResponseWriter, r *http.Request, providerId string, params ListServicesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateService Add a service
+// (POST /v1/providers/{provider_id}/services)
+func (_ Unimplemented) CreateService(w http.ResponseWriter, r *http.Request, providerId string, params CreateServiceParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteService Remove a service (soft delete)
+// (DELETE /v1/providers/{provider_id}/services/{service_id})
+func (_ Unimplemented) DeleteService(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params DeleteServiceParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateService Change a service; existing bookings keep their snapshot
+// (PATCH /v1/providers/{provider_id}/services/{service_id})
+func (_ Unimplemented) UpdateService(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params UpdateServiceParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetServiceStaff Replace the staff who perform a service (temporary until S13 set_service_eligibility)
+// (PUT /v1/providers/{provider_id}/services/{service_id}/eligible-staff)
+func (_ Unimplemented) SetServiceStaff(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params SetServiceStaffParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateServiceOption Add an option to a service
+// (POST /v1/providers/{provider_id}/services/{service_id}/options)
+func (_ Unimplemented) CreateServiceOption(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params CreateServiceOptionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteServiceOption Remove an option
+// (DELETE /v1/providers/{provider_id}/services/{service_id}/options/{option_id})
+func (_ Unimplemented) DeleteServiceOption(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, optionId string, params DeleteServiceOptionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateServiceOption Change an option
+// (PATCH /v1/providers/{provider_id}/services/{service_id}/options/{option_id})
+func (_ Unimplemented) UpdateServiceOption(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, optionId string, params UpdateServiceOptionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListStaff List staff calendars (staff role sees only its own)
+// (GET /v1/providers/{provider_id}/staff)
+func (_ Unimplemented) ListStaff(w http.ResponseWriter, r *http.Request, providerId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateStaff Add a staff calendar
+// (POST /v1/providers/{provider_id}/staff)
+func (_ Unimplemented) CreateStaff(w http.ResponseWriter, r *http.Request, providerId string, params CreateStaffParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateStaff Rename a staff calendar
+// (PATCH /v1/providers/{provider_id}/staff/{staff_id})
+func (_ Unimplemented) UpdateStaff(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params UpdateStaffParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2095,6 +3468,1152 @@ func (siw *ServerInterfaceWrapper) RevokeMySession(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetMemberInvite operation middleware
+func (siw *ServerInterfaceWrapper) GetMemberInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", chi.URLParam(r, "token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMemberInvite(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AcceptMemberInvite operation middleware
+func (siw *ServerInterfaceWrapper) AcceptMemberInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", chi.URLParam(r, "token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AcceptMemberInviteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient AcceptMemberInviteParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AcceptMemberInvite(w, r, token, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProvider operation middleware
+func (siw *ServerInterfaceWrapper) CreateProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateProviderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateProviderParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProvider(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProvider operation middleware
+func (siw *ServerInterfaceWrapper) GetProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProvider operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateProviderParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient UpdateProviderParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProvider(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetDefaultPolicy operation middleware
+func (siw *ServerInterfaceWrapper) SetDefaultPolicy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetDefaultPolicyParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient SetDefaultPolicyParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetDefaultPolicy(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMemberInvite operation middleware
+func (siw *ServerInterfaceWrapper) CreateMemberInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateMemberInviteParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateMemberInviteParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMemberInvite(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListMembers operation middleware
+func (siw *ServerInterfaceWrapper) ListMembers(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMembers(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveMember operation middleware
+func (siw *ServerInterfaceWrapper) RemoveMember(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "membership_id" -------------
+	var membershipId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "membership_id", chi.URLParam(r, "membership_id"), &membershipId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "membership_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RemoveMemberParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient RemoveMemberParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveMember(w, r, providerId, membershipId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPolicies operation middleware
+func (siw *ServerInterfaceWrapper) ListPolicies(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPoliciesParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPolicies(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePolicy operation middleware
+func (siw *ServerInterfaceWrapper) CreatePolicy(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreatePolicyParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreatePolicyParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePolicy(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListServices operation middleware
+func (siw *ServerInterfaceWrapper) ListServices(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListServicesParams
+
+	// ------------- Optional query parameter "include_deleted" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "include_deleted", r.URL.Query(), &params.IncludeDeleted, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "include_deleted"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "include_deleted", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListServices(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateService operation middleware
+func (siw *ServerInterfaceWrapper) CreateService(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateServiceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateServiceParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateService(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteService operation middleware
+func (siw *ServerInterfaceWrapper) DeleteService(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "service_id" -------------
+	var serviceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_id", chi.URLParam(r, "service_id"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteServiceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient DeleteServiceParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteService(w, r, providerId, serviceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateService operation middleware
+func (siw *ServerInterfaceWrapper) UpdateService(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "service_id" -------------
+	var serviceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_id", chi.URLParam(r, "service_id"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateServiceParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient UpdateServiceParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateService(w, r, providerId, serviceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetServiceStaff operation middleware
+func (siw *ServerInterfaceWrapper) SetServiceStaff(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "service_id" -------------
+	var serviceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_id", chi.URLParam(r, "service_id"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetServiceStaffParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient SetServiceStaffParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetServiceStaff(w, r, providerId, serviceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateServiceOption operation middleware
+func (siw *ServerInterfaceWrapper) CreateServiceOption(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "service_id" -------------
+	var serviceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_id", chi.URLParam(r, "service_id"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateServiceOptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateServiceOptionParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateServiceOption(w, r, providerId, serviceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteServiceOption operation middleware
+func (siw *ServerInterfaceWrapper) DeleteServiceOption(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "service_id" -------------
+	var serviceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_id", chi.URLParam(r, "service_id"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "option_id" -------------
+	var optionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "option_id", chi.URLParam(r, "option_id"), &optionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "option_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteServiceOptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient DeleteServiceOptionParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteServiceOption(w, r, providerId, serviceId, optionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateServiceOption operation middleware
+func (siw *ServerInterfaceWrapper) UpdateServiceOption(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "service_id" -------------
+	var serviceId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "service_id", chi.URLParam(r, "service_id"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "option_id" -------------
+	var optionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "option_id", chi.URLParam(r, "option_id"), &optionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "option_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateServiceOptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient UpdateServiceOptionParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateServiceOption(w, r, providerId, serviceId, optionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStaff operation middleware
+func (siw *ServerInterfaceWrapper) ListStaff(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStaff(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateStaff operation middleware
+func (siw *ServerInterfaceWrapper) CreateStaff(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateStaffParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateStaffParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateStaff(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateStaff operation middleware
+func (siw *ServerInterfaceWrapper) UpdateStaff(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "staff_id" -------------
+	var staffId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staff_id", chi.URLParam(r, "staff_id"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staff_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateStaffParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient UpdateStaffParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateStaff(w, r, providerId, staffId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -2259,6 +4778,72 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/v1/me/identities/{identity_id}", wrapper.UnlinkIdentity)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers", wrapper.CreateProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}", wrapper.GetProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/providers/{provider_id}", wrapper.UpdateProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/providers/{provider_id}/default-policy", wrapper.SetDefaultPolicy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/members", wrapper.ListMembers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/providers/{provider_id}/members/{membership_id}", wrapper.RemoveMember)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/member-invites", wrapper.CreateMemberInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/member-invites/{token}", wrapper.GetMemberInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/member-invites/{token}/accept", wrapper.AcceptMemberInvite)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/staff", wrapper.ListStaff)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/staff", wrapper.CreateStaff)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/providers/{provider_id}/staff/{staff_id}", wrapper.UpdateStaff)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/services", wrapper.ListServices)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/services", wrapper.CreateService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}", wrapper.DeleteService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}", wrapper.UpdateService)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}/eligible-staff", wrapper.SetServiceStaff)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}/options", wrapper.CreateServiceOption)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}/options/{option_id}", wrapper.DeleteServiceOption)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}/options/{option_id}", wrapper.UpdateServiceOption)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/policies", wrapper.ListPolicies)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/policies", wrapper.CreatePolicy)
 	})
 
 	return r

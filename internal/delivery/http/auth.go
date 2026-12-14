@@ -439,17 +439,6 @@ func (s *Server) PatchMe(w http.ResponseWriter, r *http.Request, _ PatchMeParams
 	WriteSuccess(w, r, s.logger, http.StatusOK, u)
 }
 
-// ListMyMemberships handles GET /v1/me/memberships (empty until S04).
-func (s *Server) ListMyMemberships(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAuthService(w, r) {
-		return
-	}
-	if _, ok := s.requirePrincipal(w, r); !ok {
-		return
-	}
-	WriteSuccess(w, r, s.logger, http.StatusOK, MembershipsData{Items: []Membership{}})
-}
-
 // ListMySessions handles GET /v1/me/sessions.
 func (s *Server) ListMySessions(w http.ResponseWriter, r *http.Request, params ListMySessionsParams) {
 	if !s.requireAuthService(w, r) {
