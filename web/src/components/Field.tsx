@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type Ref } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 import { Icon } from "./Icon";
 
@@ -35,6 +35,88 @@ export function Field({ label, error, hint, id, ref, className, ...input }: Fiel
         className="field__input"
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
+      />
+      {error ? (
+        <p className="field__error" id={errorId}>
+          <Icon name="error" />
+          <span>{error}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "id"> {
+  label: string;
+  error?: string | null;
+  hint?: string;
+  id?: string;
+  children: ReactNode;
+}
+
+export function SelectField({ label, error, hint, id, className, children, ...select }: SelectFieldProps) {
+  const generated = useId();
+  const inputId = id ?? generated;
+  const hintId = hint ? `${inputId}-hint` : undefined;
+  const errorId = error ? `${inputId}-error` : undefined;
+  return (
+    <div className={className ? `field ${className}` : "field"}>
+      <label className="field__label" htmlFor={inputId}>
+        {label}
+      </label>
+      {hint ? (
+        <p className="field__hint" id={hintId}>
+          {hint}
+        </p>
+      ) : null}
+      <select
+        {...select}
+        id={inputId}
+        className="field__input"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
+      >
+        {children}
+      </select>
+      {error ? (
+        <p className="field__error" id={errorId}>
+          <Icon name="error" />
+          <span>{error}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export interface TextAreaFieldProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id"> {
+  label: string;
+  error?: string | null;
+  hint?: string;
+  id?: string;
+}
+
+export function TextAreaField({ label, error, hint, id, className, ...area }: TextAreaFieldProps) {
+  const generated = useId();
+  const inputId = id ?? generated;
+  const hintId = hint ? `${inputId}-hint` : undefined;
+  const errorId = error ? `${inputId}-error` : undefined;
+  return (
+    <div className={className ? `field ${className}` : "field"}>
+      <label className="field__label" htmlFor={inputId}>
+        {label}
+      </label>
+      {hint ? (
+        <p className="field__hint" id={hintId}>
+          {hint}
+        </p>
+      ) : null}
+      <textarea
+        rows={3}
+        {...area}
+        id={inputId}
+        className="field__input"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
       />
       {error ? (
         <p className="field__error" id={errorId}>

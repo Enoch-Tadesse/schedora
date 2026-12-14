@@ -101,7 +101,7 @@ export function AppShell() {
       </div>
 
       <main id="main" className="shell__main" ref={main} tabIndex={-1}>
-        {required ? <UpdateRequiredPage /> : <Outlet />}
+        {required ? <UpdateRequiredPage /> : <Outlet context={{ business: selected }} />}
       </main>
 
       <AppMenu

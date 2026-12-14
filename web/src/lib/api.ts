@@ -204,7 +204,7 @@ async function runSingleFlightRefresh(): Promise<RefreshResult> {
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
   skipAuthRedirect?: boolean;
   skipRefresh?: boolean;
