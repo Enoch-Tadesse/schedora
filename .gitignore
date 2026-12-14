@@ -12,6 +12,7 @@ web/node_modules/
 web/dist/
 web/test-results/
 web/playwright-report/
+web/.lighthouseci/
 test-results/
 playwright-report/
 tests/e2e/test-results/
@@ -20,6 +21,7 @@ tests/e2e/playwright-report/
 # OS and editor artifacts
 .DS_Store
 docs/
+inspirations/
 
 # Swagger UI assets copied by npm --prefix web run gen:swagger
 internal/delivery/http/swaggerui/vendor/

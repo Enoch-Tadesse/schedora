@@ -128,7 +128,51 @@ jobs:
       - name: npm audit
         run: npm --prefix web audit --audit-level=high
 
-      - name: Playwright smoke tests
+      # End-to-end tests drive the real API against the fake OIDC service.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          check-latest: true
+
+      - name: Start backing services
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait postgres redis minio fakeoidc
+
+      - name: Migrate and start the API
+        run: |
+          go install github.com/pressly/goose/v3/cmd/goose@latest
+          set -a && . ./.env.example && set +a
+          goose -dir migrations postgres "$DATABASE_URL" up
+          go build -o "$RUNNER_TEMP/api" ./cmd/api
+          WEB_BASE_URL=http://127.0.0.1:4173 \
+          CORS_ORIGINS=http://127.0.0.1:4173 \
+            nohup "$RUNNER_TEMP/api" > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 60); do
+            curl -sf http://127.0.0.1:8080/healthz > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api.log"
+          exit 1
+
+      - name: Playwright end-to-end tests with axe
         run: |
           npx --prefix web playwright install --with-deps chromium
           npm --prefix web run test:e2e
+
+      - name: API log
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log" || true
+
+      # NFR-004 budgets: reported from S03, enforced from S21. Reports stay on
+      # the runner (filesystem target), never on a public upload service.
+      - name: Lighthouse CI
+        run: npx --yes @lhci/cli@0.17.0 autorun --config=web/lighthouserc.json
+
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: web/.lighthouseci/
+          if-no-files-found: ignore
