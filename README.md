@@ -14,6 +14,14 @@ Schedora is a mobile-first booking marketplace PWA for Ethiopia. Customers disco
   - `golangci-lint` v2 (`go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest`)
   - `govulncheck` (`go install golang.org/x/vuln/cmd/govulncheck@latest`)
 
+## Run everything in Docker
+
+```bash
+docker compose up -d --build
+```
+
+Then open http://localhost:5173 (stop `npm run dev` first; it uses the same port). This builds and starts the database, Redis, MinIO, the fake sign-in and push services, migrations, the API, the worker and the web app (Linux; the app services use the host network). Sign in with "Continue with Telegram" or "Continue with Google", then press Continue on the fake sign-in page. After changing code, run the same command again. Signing keys are random for each API start, so restarting the API signs everyone out.
+
 ## Quick start
 
 1. Copy the example environment file:
@@ -22,10 +30,10 @@ Schedora is a mobile-first booking marketplace PWA for Ethiopia. Customers disco
    cp .env.example .env
    ```
 
-2. Start the local infrastructure stack (PostgreSQL 17 + PostGIS, Redis 7, MinIO, fake OIDC, fake push):
+2. Start the local infrastructure stack (PostgreSQL 17 + PostGIS, Redis 7, MinIO, fake OIDC, fake push) without the app containers, which would take port 8080:
 
    ```bash
-   docker compose up -d
+   docker compose up -d postgres redis minio fakeoidc fakepush
    ```
 
 3. Load environment variables and run database migrations:

@@ -78,6 +78,77 @@ services:
       timeout: 3s
       retries: 10
 
+  # --- The app itself (local only). These use the host network so the API and
+  # the browser both reach the fake sign-in service at http://localhost:8090.
+  # Open http://localhost:5173. For backend work with `go run`, start only the
+  # services above: docker compose up -d postgres redis minio fakeoidc fakepush
+
+  migrate:
+    build:
+      context: .
+      dockerfile: deploy/local/api.Dockerfile
+    image: schedora-local-api
+    network_mode: host
+    env_file: .env.example
+    command: ["sh", "-c", "goose -dir /migrations postgres \"$$DATABASE_URL\" up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/local/api.Dockerfile
+    image: schedora-local-api
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env.example
+    environment:
+      WEB_BASE_URL: http://localhost:5173
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    command: ["api"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      fakeoidc:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/local/api.Dockerfile
+    image: schedora-local-api
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env.example
+    environment:
+      WEB_BASE_URL: http://localhost:5173
+    command: ["worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      fakepush:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      dockerfile: ../deploy/local/web.Dockerfile
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      api:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:
