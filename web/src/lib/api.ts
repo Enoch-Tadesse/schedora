@@ -1,4 +1,5 @@
 import type { components } from "../api/schema";
+import { APP_VERSION } from "./version";
 
 export type ErrorCode = components["schemas"]["ErrorCode"];
 export type ErrorEnvelope = components["schemas"]["ErrorEnvelope"];
@@ -18,6 +19,7 @@ export class ApiError extends Error {
   readonly code: ErrorCode;
   readonly details?: Record<string, unknown>;
   readonly retryAfterSeconds?: number;
+  requestId?: string;
 
   constructor(
     status: number,
@@ -25,6 +27,7 @@ export class ApiError extends Error {
     message: string,
     details?: Record<string, unknown>,
     retryAfterSeconds?: number,
+    requestId?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -32,6 +35,56 @@ export class ApiError extends Error {
     this.code = code;
     this.details = details;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.requestId = requestId;
+  }
+}
+
+/** The request never got an HTTP response: no network, a timeout, or a write blocked while offline. */
+export class NetworkError extends Error {
+  readonly reason: "offline" | "timeout";
+  readonly requestId?: string;
+
+  constructor(reason: "offline" | "timeout", requestId?: string) {
+    super(reason === "timeout" ? "The request timed out." : "The network is unreachable.");
+    this.name = "NetworkError";
+    this.reason = reason;
+    this.requestId = requestId;
+  }
+}
+
+/** Writes give up after 15 seconds (UFS §2.4, AC-013). */
+export const WRITE_TIMEOUT_MS = 15_000;
+
+export type ApiEvent =
+  | { type: "reachable" }
+  | { type: "unreachable"; cause: "network" | "service-unavailable" }
+  | { type: "client-outdated" };
+
+type ApiEventListener = (event: ApiEvent) => void;
+const apiListeners = new Set<ApiEventListener>();
+
+/** Lets the shell react to outcomes every screen shares (offline banner, GLB-05). */
+export function subscribeApiEvents(listener: ApiEventListener): () => void {
+  apiListeners.add(listener);
+  return () => {
+    apiListeners.delete(listener);
+  };
+}
+
+function emit(event: ApiEvent) {
+  for (const listener of apiListeners) {
+    listener(event);
+  }
+}
+
+function observe(res: Response) {
+  if (res.status === 503) {
+    emit({ type: "unreachable", cause: "service-unavailable" });
+    return;
+  }
+  emit({ type: "reachable" });
+  if (res.status === 426) {
+    emit({ type: "client-outdated" });
   }
 }
 
@@ -85,7 +138,13 @@ function parseRetryAfter(res: Response): number | undefined {
   return Number.isFinite(n) && n > 0 ? Math.ceil(n) : undefined;
 }
 
-async function parseError(res: Response): Promise<ApiError> {
+async function parseError(res: Response, requestId?: string): Promise<ApiError> {
+  const err = await parseErrorBody(res);
+  err.requestId = res.headers.get("X-Request-ID") ?? requestId;
+  return err;
+}
+
+async function parseErrorBody(res: Response): Promise<ApiError> {
   const retryAfter = parseRetryAfter(res);
   try {
     const body = (await res.json()) as Partial<ErrorEnvelope>;
@@ -121,10 +180,11 @@ async function runSingleFlightRefresh(): Promise<RefreshResult> {
           credentials: "include",
           headers: {
             "X-Schedora-Client": "web",
-            "X-App-Version": "1.0.0",
+            "X-App-Version": APP_VERSION,
             "X-Request-ID": newRequestID(),
           },
         });
+        observe(res);
         if (res.ok) {
           return { ok: true };
         }
@@ -150,34 +210,72 @@ export interface RequestOptions {
   skipRefresh?: boolean;
   skipMFARedirect?: boolean;
   returnTo?: string;
+  /** Sent as Idempotency-Key; reuse it when retrying the same user action. */
+  idempotencyKey?: string;
+  /** Overrides the default timeout (15 seconds for writes, none for reads). */
+  timeoutMs?: number;
+}
+
+function isOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? "GET";
+  const isWrite = method !== "GET";
+  const requestId = newRequestID();
   const headers: Record<string, string> = {
     Accept: "application/json",
     "X-Schedora-Client": "web",
-    "X-App-Version": "1.0.0",
-    "X-Request-ID": newRequestID(),
+    "X-App-Version": APP_VERSION,
+    "X-Request-ID": requestId,
   };
+  if (options.idempotencyKey) {
+    headers["Idempotency-Key"] = options.idempotencyKey;
+  }
   let payload: string | undefined;
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(options.body);
   }
 
-  const doFetch = () =>
-    fetch(path, {
-      method,
-      credentials: "include",
-      headers,
-      body: payload,
-    });
+  // Writes are disabled while offline, never queued (UFS §2.3, TSP §6.2).
+  if (isWrite && isOffline()) {
+    throw new NetworkError("offline", requestId);
+  }
+
+  const timeoutMs = options.timeoutMs ?? (isWrite ? WRITE_TIMEOUT_MS : undefined);
+
+  const doFetch = async () => {
+    const controller = timeoutMs ? new AbortController() : undefined;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
+    try {
+      const response = await fetch(path, {
+        method,
+        credentials: "include",
+        headers,
+        body: payload,
+        signal: controller?.signal,
+      });
+      observe(response);
+      return response;
+    } catch {
+      if (controller?.signal.aborted) {
+        throw new NetworkError("timeout", requestId);
+      }
+      emit({ type: "unreachable", cause: "network" });
+      throw new NetworkError("offline", requestId);
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+      }
+    }
+  };
 
   let res = await doFetch();
 
   if (res.status === 401 && !options.skipRefresh && path !== "/v1/auth/refresh") {
-    const initialErr = await parseError(res);
+    const initialErr = await parseError(res, requestId);
     if (initialErr.code === "SESSION_REVOKED") {
       authHandlers.onSessionRevoked();
       throw initialErr;
@@ -196,7 +294,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       } else {
         if (refreshed.sessionRevoked) {
           authHandlers.onSessionRevoked();
-          throw new ApiError(401, "SESSION_REVOKED", "This session was signed out.");
+          throw new ApiError(401, "SESSION_REVOKED", "This session was signed out.", undefined, undefined, requestId);
         }
         if (!options.skipAuthRedirect) {
           authHandlers.onUnauthenticated(options.returnTo ?? currentReturnTo());
@@ -209,7 +307,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!res.ok) {
-    const err = await parseError(res);
+    const err = await parseError(res, requestId);
     if (err.code === "SESSION_REVOKED") {
       authHandlers.onSessionRevoked();
     } else if (err.code === "MFA_REQUIRED" && !options.skipMFARedirect) {

@@ -75,30 +75,38 @@ export function TotpVerifyPage({ showNotice }: TotpVerifyPageProps) {
   };
 
   return (
-    <main style={{ maxWidth: "32rem", margin: "2rem auto", padding: "0 1rem" }}>
+    <div className="page page--narrow">
       <h1>Enter verification code</h1>
 
-      <form onSubmit={(e) => void handleSubmit(e)}>
-        <div style={{ display: "grid", gap: "0.5rem" }}>
-          <label htmlFor="totp-verify-input">
+      <form className="stack" noValidate onSubmit={(e) => void handleSubmit(e)}>
+        <div className="field">
+          <label className="field__label" htmlFor="totp-verify-input">
             {recoveryMode ? "10-character recovery code" : "6-digit code"}
           </label>
           <input
             id="totp-verify-input"
+            className="field__input tabular"
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? "totp-verify-error" : undefined}
             inputMode={recoveryMode ? "text" : "numeric"}
             autoComplete="one-time-code"
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
-          {fieldError ? <p role="alert">{fieldError}</p> : null}
-          <button type="submit" disabled={submitting}>
-            Verify
-          </button>
+          {fieldError ? (
+            <p id="totp-verify-error" role="alert" className="field__error">
+              {fieldError}
+            </p>
+          ) : null}
         </div>
+        <button className="button button--primary button--block" type="submit" disabled={submitting} aria-busy={submitting || undefined}>
+          Verify
+        </button>
       </form>
 
-      <div style={{ marginTop: "1rem", display: "grid", gap: "0.5rem" }}>
+      <div className="stack">
         <button
+          className="button button--quiet"
           type="button"
           onClick={() => {
             setRecoveryMode((m) => !m);
@@ -109,12 +117,12 @@ export function TotpVerifyPage({ showNotice }: TotpVerifyPageProps) {
           {recoveryMode ? "Use an authenticator code" : "Use a recovery code"}
         </button>
 
-        <p style={{ fontSize: "0.875rem", margin: 0 }}>
+        <p className="small muted">
           Lost your device? Ask a Schedora admin to reset two-step verification.
         </p>
 
         <Link to="/">Back to home</Link>
       </div>
-    </main>
+    </div>
   );
 }

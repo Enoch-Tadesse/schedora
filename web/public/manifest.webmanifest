@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Schedora",
+  "short_name": "Schedora",
+  "description": "Book salons, barbers, clinics and tutors across Ethiopia.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F7FC",
+  "theme_color": "#0E1836",
+  "lang": "en",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -62,34 +62,45 @@ function AccountProfileForm({ user, showNotice }: ProfileFormProps) {
   };
 
   return (
-    <form onSubmit={(e) => void handleSave(e)} style={{ display: "grid", gap: "0.75rem" }}>
-      <div style={{ display: "grid", gap: "0.25rem" }}>
-        <label htmlFor="account-display-name">Name</label>
+    <form className="stack" noValidate onSubmit={(e) => void handleSave(e)}>
+      <div className="field">
+        <label className="field__label" htmlFor="account-display-name">
+          Name
+        </label>
         <input
           id="account-display-name"
+          className="field__input"
           value={displayName}
           maxLength={80}
           onChange={(e) => setDisplayName(e.target.value)}
         />
       </div>
 
-      <div style={{ display: "grid", gap: "0.25rem" }}>
-        <label htmlFor="account-phone">Phone number</label>
+      <div className="field">
+        <label className="field__label" htmlFor="account-phone">
+          Phone number
+        </label>
         <input
           id="account-phone"
+          className="field__input tabular"
+          inputMode="tel"
           value={phone}
           placeholder="+251911234567"
           onChange={(e) => setPhone(e.target.value)}
         />
-        <span style={{ fontSize: "0.875rem" }}>
+        <span className="field__hint">
           {user.phone_verified ? "Verified through Telegram" : "Not verified"}
         </span>
       </div>
 
-      {formError ? <p role="alert">{formError}</p> : null}
+      {formError ? (
+        <p role="alert" className="field__error">
+          {formError}
+        </p>
+      ) : null}
 
-      <div>
-        <button type="submit" disabled={saving || !isDirty}>
+      <div className="cluster">
+        <button className="button button--primary" type="submit" disabled={saving || !isDirty} aria-busy={saving || undefined}>
           Save
         </button>
       </div>
@@ -115,10 +126,12 @@ export function AccountPage({ showNotice }: AccountPageProps) {
 
   if (isLoading || !user) {
     return (
-      <main style={{ maxWidth: "36rem", margin: "2rem auto", padding: "0 1rem" }}>
+      <div className="page page--narrow">
         <h1>Account</h1>
-        <p>Loading account...</p>
-      </main>
+        <p className="muted" role="status">
+          Loading account...
+        </p>
+      </div>
     );
   }
 
@@ -185,14 +198,16 @@ export function AccountPage({ showNotice }: AccountPageProps) {
   ];
 
   return (
-    <main style={{ maxWidth: "36rem", margin: "2rem auto", padding: "0 1rem", display: "grid", gap: "1.5rem" }}>
+    <div className="page page--narrow">
       <h1>Account</h1>
 
       {callbackError === "IDENTITY_IN_USE" ? (
-        <p role="alert">That Telegram or Google account already belongs to another Schedora account.</p>
+        <p role="alert" className="notice notice--warning">
+          That Telegram or Google account already belongs to another Schedora account.
+        </p>
       ) : null}
 
-      <section aria-labelledby="profile-heading">
+      <section className="card" aria-labelledby="profile-heading">
         <h2 id="profile-heading">Profile</h2>
         <AccountProfileForm
           key={`${user.id}:${user.display_name}:${user.phone_e164 ?? ""}:${String(user.phone_verified)}`}
@@ -201,53 +216,47 @@ export function AccountPage({ showNotice }: AccountPageProps) {
         />
       </section>
 
-      <section aria-labelledby="linked-heading">
+      <section className="card" aria-labelledby="linked-heading">
         <h2 id="linked-heading">Linked sign-ins</h2>
-        {identityError ? <p role="alert">{identityError}</p> : null}
-        <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: "0.75rem" }}>
+        {identityError ? (
+          <p role="alert" className="notice notice--danger">
+            {identityError}
+          </p>
+        ) : null}
+        <ul className="list">
           {providers.map(({ idp, label }) => {
             const linked = user.identities.find((ident) => ident.idp === idp);
             return (
-              <li
-                key={idp}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "0.5rem",
-                  border: "1px solid #e5e7eb",
-                  padding: "0.75rem",
-                  borderRadius: "0.375rem",
-                }}
-              >
-                <div>
+              <li key={idp} className="list__row">
+                <div className="list__main">
                   <strong>{label}</strong>
-                  <div style={{ fontSize: "0.875rem" }}>
+                  <div className="small muted">
                     {linked ? "Linked" : "Not linked"}
                   </div>
                 </div>
 
                 {linked ? (
                   confirmUnlinkId === linked.id ? (
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
+                    <div className="cluster">
                       <button
+                        className="button button--danger"
                         type="button"
                         disabled={busyAction}
                         onClick={() => void handleUnlink(linked.id)}
                       >
                         Confirm unlink
                       </button>
-                      <button type="button" onClick={() => setConfirmUnlinkId(null)}>
+                      <button className="button button--quiet" type="button" onClick={() => setConfirmUnlinkId(null)}>
                         Cancel
                       </button>
                     </div>
                   ) : (
-                    <button type="button" onClick={() => setConfirmUnlinkId(linked.id)}>
+                    <button className="button button--secondary" type="button" onClick={() => setConfirmUnlinkId(linked.id)}>
                       Unlink
                     </button>
                   )
                 ) : (
-                  <a href={`/v1/me/identities/${idp}/link?return_to=${encodeURIComponent("/account")}`}>
+                  <a className="button button--secondary" href={`/v1/me/identities/${idp}/link?return_to=${encodeURIComponent("/account")}`}>
                     Link
                   </a>
                 )}
@@ -257,9 +266,9 @@ export function AccountPage({ showNotice }: AccountPageProps) {
         </ul>
       </section>
 
-      <section aria-labelledby="notifications-heading">
+      <section className="card" aria-labelledby="notifications-heading">
         <h2 id="notifications-heading">Notifications</h2>
-        <label style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <label className="check-row">
           <input
             type="checkbox"
             checked={user.marketing_opt_in}
@@ -271,12 +280,17 @@ export function AccountPage({ showNotice }: AccountPageProps) {
       </section>
 
       {isOwnerOrAdmin ? (
-        <section aria-labelledby="mfa-heading">
+        <section className="card" aria-labelledby="mfa-heading">
           <h2 id="mfa-heading">Two-step verification</h2>
-          <p>{user.totp_enrolled ? "Enabled" : "Not set up"}</p>
-          {mfaError ? <p role="alert">{mfaError}</p> : null}
+          <p className="muted">{user.totp_enrolled ? "Enabled" : "Not set up"}</p>
+          {mfaError ? (
+            <p role="alert" className="notice notice--danger">
+              {mfaError}
+            </p>
+          ) : null}
           {user.totp_enrolled ? (
             <button
+              className="button button--secondary"
               type="button"
               disabled={busyAction}
               onClick={() => void handleRegenerateCodes()}
@@ -284,14 +298,16 @@ export function AccountPage({ showNotice }: AccountPageProps) {
               New recovery codes
             </button>
           ) : (
-            <Link to="/verify/setup?return_to=%2Faccount">Set up two-step verification</Link>
+            <Link className="button button--primary" to="/verify/setup?return_to=%2Faccount">Set up two-step verification</Link>
           )}
         </section>
       ) : null}
 
-      <section aria-labelledby="security-links-heading">
+      <section className="card" aria-labelledby="security-links-heading">
         <h2 id="security-links-heading">Security</h2>
-        <Link to="/account/devices">Signed-in devices</Link>
+        <Link className="button button--secondary" to="/account/devices">
+          Signed-in devices
+        </Link>
       </section>
 
       {regeneratedCodes ? (
@@ -302,6 +318,6 @@ export function AccountPage({ showNotice }: AccountPageProps) {
           onConfirm={() => setRegeneratedCodes(null)}
         />
       ) : null}
-    </main>
+    </div>
   );
 }

@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiRequest, registerAuthHandlers } from "./api";
+import {
+  ApiError,
+  apiRequest,
+  NetworkError,
+  registerAuthHandlers,
+  subscribeApiEvents,
+  WRITE_TIMEOUT_MS,
+  type ApiEvent,
+} from "./api";
 
 describe("apiRequest auth handling", () => {
   afterEach(() => {
@@ -96,5 +104,103 @@ describe("apiRequest auth handling", () => {
     expect(onMFARequired).toHaveBeenCalledWith(true, "/admin");
 
     unregister();
+  });
+});
+
+describe("apiRequest shared outcomes", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("sends the Idempotency-Key it is given and the app version", async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers);
+      expect(headers.get("Idempotency-Key")).toBe("key-123");
+      expect(headers.get("X-App-Version")).toBe("1.0.0");
+      return new Response(JSON.stringify({ success: true, data: { ok: true } }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(
+      apiRequest("/v1/things", { method: "POST", body: {}, idempotencyKey: "key-123" }),
+    ).resolves.toEqual({ ok: true });
+  });
+
+  it("gives up on a write after 15 seconds with a timeout error", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_input: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+          }),
+      ),
+    );
+    const pending = apiRequest("/v1/things", { method: "POST", body: {} });
+    const assertion = expect(pending).rejects.toMatchObject({ name: "NetworkError", reason: "timeout" });
+    await vi.advanceTimersByTimeAsync(WRITE_TIMEOUT_MS - 1);
+    await vi.advanceTimersByTimeAsync(1);
+    await assertion;
+  });
+
+  it("refuses writes while the browser is offline without sending them", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("navigator", { ...navigator, onLine: false });
+    await expect(apiRequest("/v1/things", { method: "POST", body: {} })).rejects.toBeInstanceOf(NetworkError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("reports 426, 503, network loss and recovery to the shell", async () => {
+    const events: ApiEvent[] = [];
+    const unsubscribe = subscribeApiEvents((event) => events.push(event));
+    const responses: Array<() => Promise<Response>> = [
+      async () =>
+        new Response(
+          JSON.stringify({ success: false, error: { code: "CLIENT_VERSION_UNSUPPORTED", message: "Update" } }),
+          { status: 426 },
+        ),
+      async () =>
+        new Response(JSON.stringify({ success: false, error: { code: "SERVICE_UNAVAILABLE", message: "Down" } }), {
+          status: 503,
+        }),
+      async () => {
+        throw new TypeError("Failed to fetch");
+      },
+      async () => new Response(JSON.stringify({ success: true, data: {} }), { status: 200 }),
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => (responses.shift() ?? (() => Promise.reject(new Error("unexpected"))))()),
+    );
+
+    await expect(apiRequest("/v1/a")).rejects.toMatchObject({ status: 426 });
+    await expect(apiRequest("/v1/b")).rejects.toMatchObject({ status: 503 });
+    await expect(apiRequest("/v1/c")).rejects.toMatchObject({ name: "NetworkError", reason: "offline" });
+    await apiRequest("/v1/d");
+    unsubscribe();
+
+    expect(events).toEqual([
+      { type: "reachable" },
+      { type: "client-outdated" },
+      { type: "unreachable", cause: "service-unavailable" },
+      { type: "unreachable", cause: "network" },
+      { type: "reachable" },
+    ]);
+  });
+
+  it("puts the request ID on errors for GLB-07", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ success: false, error: { code: "INTERNAL_ERROR", message: "internal server error" } }), {
+            status: 500,
+            headers: { "X-Request-ID": "req-from-server" },
+          }),
+      ),
+    );
+    await expect(apiRequest("/v1/x")).rejects.toMatchObject({ status: 500, requestId: "req-from-server" });
   });
 });

@@ -107,16 +107,22 @@ export function TotpSetupPage({ showNotice }: TotpSetupPageProps) {
   };
 
   return (
-    <main style={{ maxWidth: "32rem", margin: "2rem auto", padding: "0 1rem" }}>
-      <h1>Set up two-step verification</h1>
-      <p>
+    <div className="page page--narrow">
+      <header className="page__header">
+        <h1>Set up two-step verification</h1>
+        <p className="page__lede">
         Scan this QR code with your authenticator app, or enter the setup key manually, then enter the 6-digit code.
-      </p>
+        </p>
+      </header>
 
-      {enrollError ? <p role="alert">{enrollError}</p> : null}
+      {enrollError ? (
+        <p role="alert" className="notice notice--danger">
+          {enrollError}
+        </p>
+      ) : null}
 
       {enrollData ? (
-        <div style={{ margin: "1rem 0" }}>
+        <div className="card stack">
           {qrSvg ? (
             <svg
               role="img"
@@ -124,35 +130,51 @@ export function TotpSetupPage({ showNotice }: TotpSetupPageProps) {
               width={192}
               height={192}
               viewBox={`-4 -4 ${qrSvg.size + 8} ${qrSvg.size + 8}`}
-              style={{ background: "#ffffff", border: "1px solid #e5e7eb" }}
+              style={{ background: "#ffffff", borderRadius: "var(--radius-field)" }}
             >
-              <path d={qrSvg.path} fill="#111827" />
+              <path d={qrSvg.path} fill="#0e1836" />
             </svg>
           ) : null}
-          <p>
-            Secret key: <code data-testid="totp-secret">{enrollData.secret_base32}</code>
+          <p className="small">
+            Secret key: <code className="tabular" data-testid="totp-secret">{enrollData.secret_base32}</code>
           </p>
         </div>
       ) : !enrollError ? (
-        <p>Loading setup key...</p>
+        <p className="muted" role="status">
+          Loading setup key...
+        </p>
       ) : null}
 
-      <form onSubmit={(e) => void handleSubmit(e)}>
-        <div style={{ display: "grid", gap: "0.5rem" }}>
-          <label htmlFor="totp-setup-code">6-digit code</label>
+      <form className="stack" noValidate onSubmit={(e) => void handleSubmit(e)}>
+        <div className="field">
+          <label className="field__label" htmlFor="totp-setup-code">
+            6-digit code
+          </label>
           <input
             id="totp-setup-code"
+            className="field__input tabular"
+            aria-invalid={fieldError ? true : undefined}
+            aria-describedby={fieldError ? "totp-setup-error" : undefined}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
-          {fieldError ? <p role="alert">{fieldError}</p> : null}
-          <button type="submit" disabled={submitting || !enrollData}>
-            Verify
-          </button>
+          {fieldError ? (
+            <p id="totp-setup-error" role="alert" className="field__error">
+              {fieldError}
+            </p>
+          ) : null}
         </div>
+        <button
+          className="button button--primary button--block"
+          type="submit"
+          disabled={submitting || !enrollData}
+          aria-busy={submitting || undefined}
+        >
+          Verify
+        </button>
       </form>
 
       {recoveryCodes ? (
@@ -165,6 +187,6 @@ export function TotpSetupPage({ showNotice }: TotpSetupPageProps) {
           }}
         />
       ) : null}
-    </main>
+    </div>
   );
 }
