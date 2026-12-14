@@ -1,0 +1,76 @@
+package server_test
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+
+	"github.com/schedora/schedora/internal/testutil/fakeoidc/server"
+)
+
+// The Continue form can sign in as another account, so one E2E run can use
+// several users (S04-AC6: an owner and a receptionist).
+func TestAuthorizeForm_SignsInAsTheSubjectTyped(t *testing.T) {
+	prov, err := server.New(server.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(prov.Handler())
+	t.Cleanup(srv.Close)
+
+	page, err := http.Get(srv.URL + "/authorize?client_id=c&redirect_uri=http://app/cb&state=s&scope=openid+phone")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html, _ := io.ReadAll(page.Body)
+	_ = page.Body.Close()
+	if !strings.Contains(string(html), `name="sub" value="tg_100001"`) {
+		t.Fatalf("form has no prefilled subject input: %s", html)
+	}
+
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	resp, err := client.PostForm(srv.URL+"/authorize", url.Values{
+		"client_id": {"c"}, "redirect_uri": {"http://app/cb"}, "state": {"s"},
+		"scope": {"openid phone"}, "sub": {"tg_e2e_42"}, "name": {"Meron Tadesse"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	loc, err := url.Parse(resp.Header.Get("Location"))
+	if err != nil || loc.Query().Get("code") == "" {
+		t.Fatalf("redirect %q has no code", resp.Header.Get("Location"))
+	}
+
+	tok, err := http.PostForm(srv.URL+"/token", url.Values{"code": {loc.Query().Get("code")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tok.Body.Close() }()
+	var body struct {
+		IDToken string `json:"id_token"`
+	}
+	if err := json.NewDecoder(tok.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	parts := strings.Split(body.IDToken, ".")
+	if len(parts) != 3 {
+		t.Fatalf("id_token = %q", body.IDToken)
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var claims map[string]any
+	if err := json.Unmarshal(raw, &claims); err != nil {
+		t.Fatal(err)
+	}
+	if claims["sub"] != "tg_e2e_42" || claims["name"] != "Meron Tadesse" {
+		t.Fatalf("claims sub=%v name=%v, want the typed account", claims["sub"], claims["name"])
+	}
+}
