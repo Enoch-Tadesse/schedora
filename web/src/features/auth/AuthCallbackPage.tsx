@@ -43,18 +43,26 @@ export function AuthCallbackPage({ showNotice }: AuthCallbackPageProps) {
   if (errorCode && errorCode !== "IDENTITY_IN_USE") {
     const message = ERROR_MESSAGES[errorCode] ?? "Could not finish sign-in. Try again.";
     return (
-      <main style={{ maxWidth: "32rem", margin: "2rem auto", padding: "0 1rem" }}>
+      <div className="page page--narrow">
         <h1>Signing in</h1>
-        <p role="alert">{message}</p>
-        <Link to="/sign-in">Try again</Link>
-      </main>
+        <p role="alert" className="notice notice--danger">
+          {message}
+        </p>
+        <div className="cluster">
+          <Link className="button button--primary" to="/sign-in">
+            Try again
+          </Link>
+        </div>
+      </div>
     );
   }
 
   return (
-    <main style={{ maxWidth: "32rem", margin: "2rem auto", padding: "0 1rem" }}>
+    <div className="page page--narrow">
       <h1>Signing in</h1>
-      <p>Completing sign-in...</p>
-    </main>
+      <p className="muted" role="status">
+        Completing sign-in...
+      </p>
+    </div>
   );
 }

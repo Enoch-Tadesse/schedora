@@ -28,31 +28,34 @@ export function SignInPage({ sessionRevoked = false, onClearSessionRevoked }: Si
   const encodedReturn = encodeURIComponent(returnTo);
 
   return (
-    <main style={{ maxWidth: "32rem", margin: "2rem auto", padding: "0 1rem" }}>
-      <h1>Sign in</h1>
+    <div className="page page--narrow">
+      <header className="page__header">
+        <h1>Sign in</h1>
+        <p className="page__lede">Continue with your Telegram or Google account to sign in to Schedora.</p>
+      </header>
 
       {showRevokedNotice ? (
-        <p role="alert">You were signed out. Sign in again.</p>
+        <p role="alert" className="notice notice--warning">
+          You were signed out. Sign in again.
+        </p>
       ) : null}
 
-      <p>Continue with your Telegram or Google account to sign in to Schedora.</p>
-
-      <div style={{ display: "grid", gap: "0.75rem", margin: "1.25rem 0" }}>
-        <a href={`/v1/auth/telegram/start?return_to=${encodedReturn}`}>
+      <div className="stack">
+        <a className="button button--primary button--block" href={`/v1/auth/telegram/start?return_to=${encodedReturn}`}>
           Continue with Telegram
         </a>
-        <p style={{ margin: 0, fontSize: "0.875rem" }}>
+        <p className="small muted">
           Signing in with Telegram also verifies your phone number.
         </p>
 
-        <a href={`/v1/auth/google/start?return_to=${encodedReturn}`}>
+        <a className="button button--secondary button--block" href={`/v1/auth/google/start?return_to=${encodedReturn}`}>
           Continue with Google
         </a>
       </div>
 
-      <p style={{ fontSize: "0.875rem" }}>
+      <p className="small muted">
         Can't use Telegram or Google? Ask the business to book you by phone.
       </p>
-    </main>
+    </div>
   );
 }

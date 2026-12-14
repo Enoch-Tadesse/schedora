@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, authApi, type Session } from "../../lib/api";
+import { formatDateTime } from "../../lib/format";
 import { ME_QUERY_KEY, useMe } from "../auth/useAuth";
 
 export interface DevicesPageProps {
@@ -77,51 +78,50 @@ export function DevicesPage({ showNotice }: DevicesPageProps) {
   };
 
   return (
-    <main style={{ maxWidth: "36rem", margin: "2rem auto", padding: "0 1rem" }}>
-      <p>
-        <Link to="/account">Back to account</Link>
-      </p>
-      <h1>Signed-in devices</h1>
+    <div className="page page--narrow">
+      <header className="page__header">
+        <Link className="small" to="/account">
+          Back to account
+        </Link>
+        <h1>Signed-in devices</h1>
+      </header>
 
-      {userLoading || sessionsQuery.isLoading ? <p>Loading devices...</p> : null}
+      {userLoading || sessionsQuery.isLoading ? <p className="muted" role="status">
+          Loading devices...
+        </p> : null}
 
       {sessionsQuery.isError ? (
-        <div role="alert">
+        <div role="alert" className="notice notice--danger">
           <p>Could not load signed-in devices.</p>
-          <button type="button" onClick={() => void sessionsQuery.refetch()}>
+          <button className="button button--secondary" type="button" onClick={() => void sessionsQuery.refetch()}>
             Retry
           </button>
         </div>
       ) : null}
 
-      {actionError ? <p role="alert">{actionError}</p> : null}
+      {actionError ? (
+        <p role="alert" className="notice notice--danger">
+          {actionError}
+        </p>
+      ) : null}
 
       {allItems.length > 0 ? (
-        <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: "0.75rem" }}>
+        <ul className="list card">
           {allItems.map((session) => (
-            <li
-              key={session.id}
-              style={{
-                border: "1px solid #e5e7eb",
-                padding: "0.75rem",
-                borderRadius: "0.375rem",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                gap: "0.75rem",
-              }}
-            >
-              <div>
+            <li key={session.id} className="list__row">
+              <div className="list__main">
                 <div>
                   <strong>{session.device_label}</strong>
-                  {session.current ? <span> · This device</span> : null}
+                  {session.current ? <span className="chip chip--success"> This device</span> : null}
                 </div>
-                <div style={{ fontSize: "0.875rem" }}>
-                  Network: {session.ip_prefix} · Last used:{" "}
-                  {new Date(session.last_used_at).toLocaleString()}
+                <div className="small muted">
+                  Last used {formatDateTime(session.last_used_at)}
+                  <br />
+                  Network {session.ip_prefix}
                 </div>
               </div>
               <button
+                className="button button--secondary"
                 type="button"
                 disabled={revokingId === session.id}
                 onClick={() => void handleRevoke(session)}
@@ -132,14 +132,14 @@ export function DevicesPage({ showNotice }: DevicesPageProps) {
           ))}
         </ul>
       ) : !sessionsQuery.isLoading && !sessionsQuery.isError ? (
-        <p>No active sessions.</p>
+        <p className="muted">No active sessions.</p>
       ) : null}
 
       {nextCursor ? (
-        <button type="button" disabled={loadingMore} onClick={() => void handleLoadMore()}>
+        <button className="button button--quiet" type="button" disabled={loadingMore} onClick={() => void handleLoadMore()}>
           {loadingMore ? "Loading..." : "Load more"}
         </button>
       ) : null}
-    </main>
+    </div>
   );
 }

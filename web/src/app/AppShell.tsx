@@ -1,0 +1,117 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useIsFetching, useIsMutating } from "@tanstack/react-query";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+
+import { AppMenu } from "../components/AppMenu";
+import { Icon } from "../components/Icon";
+import { IncidentBanner, type Incident } from "../components/IncidentBanner";
+import { OfflineBanner } from "../components/OfflineBanner";
+import { UpdateRequiredPage } from "../components/StatusPages";
+import { UpdateNotice } from "../components/UpdateNotice";
+import { useMe, useMemberships } from "../features/auth/useAuth";
+import { messages } from "../lib/messages";
+import { areaForPath, areaHome, areaLabels } from "./areas";
+import { useTopMessage, useUpdate } from "./contexts";
+import { useSelectedProvider } from "./selectedProvider";
+
+// Incidents arrive with S19 (GLB-04); the banner is wired and waits for data.
+const NO_INCIDENTS: Incident[] = [];
+
+/** The frame every screen renders inside: dusk band, global banners, content region, app menu. */
+export function AppShell() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const area = areaForPath(location.pathname);
+  const { data: user } = useMe();
+  const memberships = useMemberships(Boolean(user) && area === "provider");
+  const { selected, select, lost } = useSelectedProvider(memberships.data);
+  const { showMessage } = useTopMessage();
+  const { required } = useUpdate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const busy = useIsFetching() + useIsMutating() > 0;
+  const main = useRef<HTMLElement>(null);
+
+  // A remembered business whose membership ended sends the user back to the Customer area (UFS §2.1).
+  useEffect(() => {
+    if (lost) {
+      select(null);
+      if (area === "provider") {
+        navigate(areaHome.customer, { replace: true });
+        showMessage(messages.lostBusinessAccess);
+      }
+    }
+  }, [lost, area, select, navigate, showMessage]);
+
+  // Move focus to the new page for keyboard and screen reader users, unless the page placed it.
+  useEffect(() => {
+    const region = main.current;
+    if (region && !region.contains(document.activeElement)) {
+      region.focus({ preventScroll: true });
+    }
+  }, [location.pathname]);
+
+  const onSelectProvider = useCallback((providerId: string) => select(providerId), [select]);
+
+  const signInTarget = location.pathname.startsWith("/sign-in")
+    ? "/sign-in"
+    : `/sign-in?return_to=${encodeURIComponent(location.pathname + location.search)}`;
+  const context =
+    area === "provider" ? (selected?.provider.name ?? areaLabels.provider) : area === "admin" ? areaLabels.admin : null;
+
+  return (
+    <div className="shell" data-area={area === "provider" ? "business" : area}>
+      <a className="skip-link" href="#main">
+        {messages.skipToContent}
+      </a>
+      <header className="band">
+        <div className="band__inner">
+          <Link className="band__brand" to={areaHome[area]}>
+            <span className="band__sun" aria-hidden="true" />
+            Schedora
+          </Link>
+          {context ? <span className="band__context">{context}</span> : null}
+          <div className="band__actions">
+            {user === null ? (
+              <Link className="band__link" to={signInTarget}>
+                {messages.signIn}
+              </Link>
+            ) : null}
+            <button
+              type="button"
+              className="band__menu"
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+              aria-controls="app-menu"
+              onClick={() => setMenuOpen(true)}
+            >
+              <Icon name="menu" />
+              {messages.menu}
+            </button>
+          </div>
+        </div>
+        <div className="horizon" data-active={busy} aria-hidden="true">
+          <span className="horizon__sun" />
+        </div>
+      </header>
+
+      <div className="shell__banners">
+        <OfflineBanner />
+        <UpdateNotice />
+        <IncidentBanner incidents={NO_INCIDENTS} />
+      </div>
+
+      <main id="main" className="shell__main" ref={main} tabIndex={-1}>
+        {required ? <UpdateRequiredPage /> : <Outlet />}
+      </main>
+
+      <AppMenu
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        area={area}
+        selected={selected}
+        onSelectProvider={onSelectProvider}
+        showNotice={showMessage}
+      />
+    </div>
+  );
+}
