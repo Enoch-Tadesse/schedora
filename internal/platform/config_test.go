@@ -26,6 +26,7 @@ func setEnv(t *testing.T, env map[string]string) {
 		"CORS_ORIGINS", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY",
 		"VAPID_SUBJECT", "GOOGLE_OIDC_ISSUER", "GOOGLE_OIDC_CLIENT_ID", "GOOGLE_OIDC_CLIENT_SECRET",
 		"TELEGRAM_OIDC_ISSUER", "TELEGRAM_OIDC_CLIENT_ID", "TELEGRAM_OIDC_CLIENT_SECRET", "COOKIE_SECURE",
+		"SIGNIN_RATE_LIMIT_PER_MINUTE",
 	} {
 		t.Setenv(k, "")
 	}
@@ -78,5 +79,42 @@ func TestLoadConfig_RejectsShortOrMalformedKeys(t *testing.T) {
 	setEnv(t, env)
 	if _, err := platform.LoadConfig(); err == nil {
 		t.Fatal("expected invalid configuration error")
+	}
+}
+
+// The sign-in limit is 10 per minute (TSP §6.3). Local stacks and CI may raise
+// it because every end-to-end sign-in comes from one address; other
+// environments always use 10.
+func TestLoadConfig_SigninRateLimitIsRaisableOnlyLocally(t *testing.T) {
+	setEnv(t, baseEnv)
+	cfg, err := platform.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SigninRateLimitPerMinute != 10 {
+		t.Fatalf("default = %d, want 10", cfg.SigninRateLimitPerMinute)
+	}
+
+	env := map[string]string{"SIGNIN_RATE_LIMIT_PER_MINUTE": "120"}
+	for k, v := range baseEnv {
+		env[k] = v
+	}
+	setEnv(t, env)
+	if cfg, err = platform.LoadConfig(); err != nil || cfg.SigninRateLimitPerMinute != 120 {
+		t.Fatalf("development = %d, %v; want 120", cfg.SigninRateLimitPerMinute, err)
+	}
+
+	env["SIGNIN_RATE_LIMIT_PER_MINUTE"] = "zero"
+	setEnv(t, env)
+	if _, err = platform.LoadConfig(); err == nil {
+		t.Fatal("a non-numeric limit was accepted")
+	}
+
+	env["APP_ENV"] = "staging"
+	env["SIGNIN_RATE_LIMIT_PER_MINUTE"] = "120"
+	setEnv(t, env)
+	cfg, _ = platform.LoadConfig()
+	if cfg.SigninRateLimitPerMinute != 10 {
+		t.Fatalf("staging = %d, want 10", cfg.SigninRateLimitPerMinute)
 	}
 }

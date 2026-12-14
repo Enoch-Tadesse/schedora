@@ -118,7 +118,7 @@ func run() error {
 			return s.MinSupportedAppVersion, err
 		},
 		Limiter:     limiter,
-		RouteLimits: deliveryhttp.AuthRateLimits(),
+		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,
