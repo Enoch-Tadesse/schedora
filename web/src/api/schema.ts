@@ -277,6 +277,284 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register a business; the caller becomes its owner */
+        post: operations["createProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a business with its full settings */
+        get: operations["getProvider"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change profile and booking rules */
+        patch: operations["updateProvider"];
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/default-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Make a policy version the business default */
+        put: operations["setDefaultPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the live members of a business */
+        get: operations["listMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/members/{membership_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** End a membership */
+        delete: operations["removeMember"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/member-invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a 7-day member invite link */
+        post: operations["createMemberInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/member-invites/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show what a member invite grants before joining */
+        get: operations["getMemberInvite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/member-invites/{token}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join a business through a member invite */
+        post: operations["acceptMemberInvite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List staff calendars (staff role sees only its own) */
+        get: operations["listStaff"];
+        put?: never;
+        /** Add a staff calendar */
+        post: operations["createStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/staff/{staff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a staff calendar */
+        patch: operations["updateStaff"];
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List services with options, eligible staff and bookability */
+        get: operations["listServices"];
+        put?: never;
+        /** Add a service */
+        post: operations["createService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/services/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a service (soft delete) */
+        delete: operations["deleteService"];
+        options?: never;
+        head?: never;
+        /** Change a service; existing bookings keep their snapshot */
+        patch: operations["updateService"];
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/services/{service_id}/eligible-staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the staff who perform a service (temporary until S13 set_service_eligibility) */
+        put: operations["setServiceStaff"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/services/{service_id}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add an option to a service */
+        post: operations["createServiceOption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/services/{service_id}/options/{option_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an option */
+        delete: operations["deleteServiceOption"];
+        options?: never;
+        head?: never;
+        /** Change an option */
+        patch: operations["updateServiceOption"];
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List policy versions, newest first */
+        get: operations["listPolicies"];
+        put?: never;
+        /** Create an immutable policy version */
+        post: operations["createPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -477,6 +755,294 @@ export interface components {
             /** @enum {boolean} */
             success: true;
             data: components["schemas"]["SessionsPageData"];
+        };
+        LatLng: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
+        };
+        Provider: {
+            id: string;
+            slug: string;
+            name: string;
+            /** @enum {string} */
+            category: "salon" | "barber" | "clinic" | "tutor" | "spa" | "other";
+            description: string | null;
+            business_phone_e164: string;
+            location: components["schemas"]["LatLng"];
+            landmark: string;
+            sub_city: string;
+            woreda: string | null;
+            region: string;
+            time_zone: string;
+            /** @enum {string} */
+            status: "applied" | "verified" | "rejected" | "suspended";
+            /** @enum {string} */
+            booking_mode: "instant" | "approval";
+            response_window_minutes: number;
+            approval_cutoff_minutes: number;
+            deposit_window_minutes: number;
+            min_notice_minutes: number;
+            max_advance_days: number;
+            grace_minutes: number;
+            max_future_bookings_per_customer: number;
+            require_verified_phone: boolean;
+            closed_on_public_holidays: boolean;
+            payment_instructions: string | null;
+            baseline_no_show_rate: number | null;
+            /** Format: int64 */
+            schedule_version: number;
+            default_policy_version_id: string | null;
+            reliability_score: number;
+            rating_average: number | null;
+            accepting_bookings: boolean;
+            /** Format: date-time */
+            suspended_at: string | null;
+            /** Format: date-time */
+            verified_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        ProviderSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Provider"];
+        };
+        CreateProviderRequest: {
+            name: string;
+            slug: string;
+            category: string;
+            business_phone_e164: string;
+            location: components["schemas"]["LatLng"];
+            landmark: string;
+            sub_city: string;
+            woreda?: string | null;
+            region: string;
+        };
+        UpdateProviderRequest: {
+            name?: string;
+            category?: string;
+            description?: string | null;
+            business_phone_e164?: string;
+            location?: components["schemas"]["LatLng"];
+            landmark?: string;
+            sub_city?: string;
+            woreda?: string | null;
+            payment_instructions?: string | null;
+            booking_mode?: string;
+            response_window_minutes?: number;
+            approval_cutoff_minutes?: number;
+            deposit_window_minutes?: number;
+            min_notice_minutes?: number;
+            max_advance_days?: number;
+            grace_minutes?: number;
+            max_future_bookings_per_customer?: number;
+            require_verified_phone?: boolean;
+        };
+        SetDefaultPolicyRequest: {
+            policy_version_id: string;
+        };
+        MemberUser: {
+            id: string;
+            display_name: string;
+        };
+        Member: {
+            membership_id: string;
+            user: components["schemas"]["MemberUser"];
+            /** @enum {string} */
+            role: "owner" | "receptionist" | "staff";
+            staff_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        MembersData: {
+            items: components["schemas"]["Member"][];
+        };
+        MembersSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["MembersData"];
+        };
+        CreateMemberInviteRequest: {
+            role: string;
+            staff_id?: string | null;
+        };
+        MemberInviteCreated: {
+            invite_url: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MemberInviteCreatedSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["MemberInviteCreated"];
+        };
+        MemberInvite: {
+            provider_name: string;
+            /** @enum {string} */
+            role: "owner" | "receptionist" | "staff";
+            staff_display_name: string | null;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MemberInviteSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["MemberInvite"];
+        };
+        MembershipSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Membership"];
+        };
+        Staff: {
+            id: string;
+            display_name: string;
+            service_ids: string[];
+            membership_id: string | null;
+            /** Format: int64 */
+            schedule_version: number;
+        };
+        StaffSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Staff"];
+        };
+        StaffListData: {
+            items: components["schemas"]["Staff"][];
+        };
+        StaffListSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["StaffListData"];
+        };
+        StaffNameRequest: {
+            display_name: string;
+        };
+        ServiceOption: {
+            id: string;
+            name: string;
+            extra_minutes: number;
+            extra_price: components["schemas"]["Money"];
+        };
+        ServiceOptionSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ServiceOption"];
+        };
+        Service: {
+            id: string;
+            name: string;
+            description: string | null;
+            arrival_notes: string | null;
+            duration_minutes: number;
+            buffer_before_minutes: number;
+            buffer_after_minutes: number;
+            price: components["schemas"]["Money"];
+            sensitive: boolean;
+            policy_version_id: string | null;
+            options: components["schemas"]["ServiceOption"][];
+            eligible_staff_ids: string[];
+            bookable: boolean;
+            not_bookable_reasons: ("no_staff" | "no_policy" | "needs_payment_instructions" | "deleted")[];
+            /** Format: date-time */
+            deleted_at: string | null;
+        };
+        ServiceSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Service"];
+        };
+        ServicesData: {
+            items: components["schemas"]["Service"][];
+        };
+        ServicesSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ServicesData"];
+        };
+        CreateServiceRequest: {
+            name: string;
+            description?: string | null;
+            arrival_notes?: string | null;
+            duration_minutes: number;
+            buffer_before_minutes?: number;
+            buffer_after_minutes?: number;
+            /** Format: int64 */
+            price_minor: number;
+            sensitive?: boolean;
+            policy_version_id?: string | null;
+        };
+        UpdateServiceRequest: {
+            name?: string;
+            description?: string | null;
+            arrival_notes?: string | null;
+            duration_minutes?: number;
+            buffer_before_minutes?: number;
+            buffer_after_minutes?: number;
+            /** Format: int64 */
+            price_minor?: number;
+            sensitive?: boolean;
+            policy_version_id?: string | null;
+        };
+        SetServiceStaffRequest: {
+            staff_ids: string[];
+        };
+        CreateServiceOptionRequest: {
+            name: string;
+            extra_minutes: number;
+            /** Format: int64 */
+            extra_price_minor: number;
+        };
+        UpdateServiceOptionRequest: {
+            name?: string;
+            extra_minutes?: number;
+            /** Format: int64 */
+            extra_price_minor?: number;
+        };
+        PolicyVersion: {
+            id: string;
+            cancellation_cutoff_hours: number;
+            /** @enum {string} */
+            late_cancel_consequence: "none" | "deposit_forfeited" | "strike";
+            reschedule_limit: number;
+            /** @enum {string} */
+            deposit_type: "none" | "fixed" | "percent";
+            /**
+             * Format: int64
+             * @description Minor units for fixed; basis points for percent.
+             */
+            deposit_value: number;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            in_use_as_default: boolean;
+            override_service_ids: string[];
+        };
+        PolicySuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["PolicyVersion"];
+        };
+        PoliciesPageData: {
+            items: components["schemas"]["PolicyVersion"][];
+            next_cursor: string | null;
+        };
+        PoliciesPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["PoliciesPageData"];
+        };
+        CreatePolicyRequest: {
+            cancellation_cutoff_hours: number;
+            late_cancel_consequence: string;
+            reschedule_limit: number;
+            deposit_type: string;
+            /** Format: int64 */
+            deposit_value: number;
         };
     };
     responses: {
@@ -1021,6 +1587,659 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    createProvider: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description Business created with status applied */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Business */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateProvider: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated business */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setDefaultPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDefaultPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated business */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembersSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeMember: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                membership_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Membership ended */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    createMemberInvite: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMemberInviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Invite link, shown once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberInviteCreatedSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getMemberInvite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberInviteSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    acceptMemberInvite: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New membership */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listStaff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Staff calendars */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffListSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffNameRequest"];
+            };
+        };
+        responses: {
+            /** @description Staff calendar created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffNameRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated staff calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listServices: {
+        parameters: {
+            query?: {
+                include_deleted?: boolean;
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Services */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicesSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Service created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Service removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateService: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateServiceRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated service */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setServiceStaff: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetServiceStaffRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated service */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createServiceOption: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateServiceOptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Option created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOptionSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteServiceOption: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                service_id: string;
+                option_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Option removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateServiceOption: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                service_id: string;
+                option_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateServiceOptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated option */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceOptionSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPolicies: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Policy versions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoliciesPageSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createPolicy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description Policy version created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicySuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

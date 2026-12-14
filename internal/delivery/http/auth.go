@@ -130,7 +130,11 @@ func RequireMFA(authSvc *usecase.AuthService, clk clock.Clock, logger *slog.Logg
 }
 
 // AuthRateLimits returns the S02 rate limits from TSP §6.3.
-func AuthRateLimits() RouteLimits {
+func AuthRateLimits() RouteLimits { return AuthRateLimitsWithSignin(10) }
+
+// AuthRateLimitsWithSignin is AuthRateLimits with another per-IP sign-in
+// limit per minute; only local stacks pass anything but 10.
+func AuthRateLimitsWithSignin(signinPerMinute int) RouteLimits {
 	sessionSubject := func(r *http.Request) string {
 		if p, ok := PrincipalFrom(r.Context()); ok && p.SessionID != "" {
 			return p.SessionID
@@ -145,10 +149,10 @@ func AuthRateLimits() RouteLimits {
 	}
 	return RouteLimits{
 		"GET /v1/auth/{idp}/start": {
-			Limit: ratelimit.Limit{Name: "auth_signin", Capacity: 10, Window: time.Minute},
+			Limit: ratelimit.Limit{Name: "auth_signin", Capacity: signinPerMinute, Window: time.Minute},
 		},
 		"GET /v1/auth/{idp}/callback": {
-			Limit: ratelimit.Limit{Name: "auth_signin", Capacity: 10, Window: time.Minute},
+			Limit: ratelimit.Limit{Name: "auth_signin", Capacity: signinPerMinute, Window: time.Minute},
 		},
 		"POST /v1/auth/totp/verify": {
 			Limit:   ratelimit.Limit{Name: "totp_verify", Capacity: 5, Window: 5 * time.Minute},
@@ -437,17 +441,6 @@ func (s *Server) PatchMe(w http.ResponseWriter, r *http.Request, _ PatchMeParams
 		return
 	}
 	WriteSuccess(w, r, s.logger, http.StatusOK, u)
-}
-
-// ListMyMemberships handles GET /v1/me/memberships (empty until S04).
-func (s *Server) ListMyMemberships(w http.ResponseWriter, r *http.Request) {
-	if !s.requireAuthService(w, r) {
-		return
-	}
-	if _, ok := s.requirePrincipal(w, r); !ok {
-		return
-	}
-	WriteSuccess(w, r, s.logger, http.StatusOK, MembershipsData{Items: []Membership{}})
 }
 
 // ListMySessions handles GET /v1/me/sessions.

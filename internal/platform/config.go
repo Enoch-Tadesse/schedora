@@ -47,6 +47,11 @@ type Config struct {
 	VAPIDPrivate         string
 	VAPIDSubject         string
 
+	// SigninRateLimitPerMinute is the per-IP sign-in limit (TSP §6.3: 10).
+	// Only development and test may raise it, for end-to-end runs that sign
+	// in many accounts from one address.
+	SigninRateLimitPerMinute int
+
 	Features FeatureFlags
 	Storage  StorageConfig
 	Google   OIDCClient
@@ -105,21 +110,22 @@ func LoadConfig() (Config, error) {
 	local := l.env == EnvDevelopment || l.env == EnvTest
 
 	cfg := Config{
-		AppEnv:            l.env,
-		APIAddr:           getEnvOrDefault("API_ADDR", ":8080"),
-		APIMetricsAddr:    getEnvOrDefault("API_METRICS_ADDR", "127.0.0.1:9100"),
-		WorkerMetricsAddr: getEnvOrDefault("WORKER_METRICS_ADDR", "127.0.0.1:9101"),
-		LogLevel:          parseLogLevel(getEnvOrDefault("LOG_LEVEL", "info")),
-		DatabaseURL:       l.required("DATABASE_URL"),
-		DBAppRole:         getEnvOrDefault("DB_APP_ROLE", "schedora_app"),
-		DBWorkerRole:      getEnvOrDefault("DB_WORKER_ROLE", "schedora_worker"),
-		RedisAddr:         l.required("REDIS_ADDR"),
-		RedisPassword:     os.Getenv("REDIS_PASSWORD"),
-		CORSOrigins:       splitList(l.withLocalDefault("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")),
-		CookieSecure:      l.boolean("COOKIE_SECURE", !local),
-		APIBaseURL:        strings.TrimRight(l.withLocalDefault("API_BASE_URL", "http://localhost:8080"), "/"),
-		WebBaseURL:        strings.TrimRight(l.withLocalDefault("WEB_BASE_URL", "http://localhost:5173"), "/"),
-		VAPIDSubject:      l.withLocalDefault("VAPID_SUBJECT", "mailto:dev@localhost"),
+		AppEnv:                   l.env,
+		APIAddr:                  getEnvOrDefault("API_ADDR", ":8080"),
+		APIMetricsAddr:           getEnvOrDefault("API_METRICS_ADDR", "127.0.0.1:9100"),
+		WorkerMetricsAddr:        getEnvOrDefault("WORKER_METRICS_ADDR", "127.0.0.1:9101"),
+		LogLevel:                 parseLogLevel(getEnvOrDefault("LOG_LEVEL", "info")),
+		DatabaseURL:              l.required("DATABASE_URL"),
+		DBAppRole:                getEnvOrDefault("DB_APP_ROLE", "schedora_app"),
+		DBWorkerRole:             getEnvOrDefault("DB_WORKER_ROLE", "schedora_worker"),
+		RedisAddr:                l.required("REDIS_ADDR"),
+		RedisPassword:            os.Getenv("REDIS_PASSWORD"),
+		CORSOrigins:              splitList(l.withLocalDefault("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")),
+		CookieSecure:             l.boolean("COOKIE_SECURE", !local),
+		APIBaseURL:               strings.TrimRight(l.withLocalDefault("API_BASE_URL", "http://localhost:8080"), "/"),
+		WebBaseURL:               strings.TrimRight(l.withLocalDefault("WEB_BASE_URL", "http://localhost:5173"), "/"),
+		VAPIDSubject:             l.withLocalDefault("VAPID_SUBJECT", "mailto:dev@localhost"),
+		SigninRateLimitPerMinute: l.localInteger("SIGNIN_RATE_LIMIT_PER_MINUTE", 10),
 		Features: FeatureFlags{
 			VerifiedPhoneRequirement: l.boolean("FEATURE_VERIFIED_PHONE_REQUIREMENT", false),
 		},
@@ -208,6 +214,21 @@ func (l *loader) boolean(key string, def bool) bool {
 		return def
 	}
 	return b
+}
+
+// localInteger reads a positive integer that only development and test may
+// change; other environments always get def.
+func (l *loader) localInteger(key string, def int) int {
+	raw := os.Getenv(key)
+	if raw == "" || !l.local() {
+		return def
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 {
+		l.invalid = append(l.invalid, key+" must be a positive whole number")
+		return def
+	}
+	return n
 }
 
 // key reads a base64 (standard or URL) secret of at least minLen bytes. In

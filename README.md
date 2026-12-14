@@ -89,6 +89,17 @@ Then open http://localhost:5173 (stop `npm run dev` first; it uses the same port
    missing configuration outside development; in development, missing signing
    keys are generated per process and logged as warnings.
 
+8. Optional: seed a sample business (development only, safe to rerun):
+
+   ```bash
+   go run ./cmd/seed
+   ```
+
+   It creates the verified "Bole Hair Studio" with two staff, three services,
+   an option and a default policy. Its owner is the fake sign-in service's
+   default Telegram user, so choosing "Continue" on the fake sign-in page
+   signs you in as that owner.
+
 ## Database roles
 
 Migration `0002` creates `schedora_app` (API, subject to RLS),

@@ -369,6 +369,699 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+  /v1/providers:
+    post:
+      operationId: createProvider
+      summary: Register a business; the caller becomes its owner
+      tags:
+      - providers
+      x-schedora-access: session
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProviderRequest"
+      responses:
+        "201":
+          description: Business created with status applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/providers/{provider_id}:
+    get:
+      operationId: getProvider
+      summary: Get a business with its full settings
+      tags:
+      - providers
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      operationId: updateProvider
+      summary: Change profile and booking rules
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProviderRequest"
+      responses:
+        "200":
+          description: Updated business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/default-policy:
+    put:
+      operationId: setDefaultPolicy
+      summary: Make a policy version the business default
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetDefaultPolicyRequest"
+      responses:
+        "200":
+          description: Updated business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/members:
+    get:
+      operationId: listMembers
+      summary: List the live members of a business
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembersSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/members/{membership_id}:
+    delete:
+      operationId: removeMember
+      summary: End a membership
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: membership_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Membership ended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/providers/{provider_id}/member-invites:
+    post:
+      operationId: createMemberInvite
+      summary: Create a 7-day member invite link
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMemberInviteRequest"
+      responses:
+        "201":
+          description: Invite link, shown once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberInviteCreatedSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/member-invites/{token}:
+    get:
+      operationId: getMemberInvite
+      summary: Show what a member invite grants before joining
+      tags:
+      - providers
+      x-schedora-access: session
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Invite
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberInviteSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/member-invites/{token}/accept:
+    post:
+      operationId: acceptMemberInvite
+      summary: Join a business through a member invite
+      tags:
+      - providers
+      x-schedora-access: session
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: New membership
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/providers/{provider_id}/staff:
+    get:
+      operationId: listStaff
+      summary: List staff calendars (staff role sees only its own)
+      tags:
+      - providers
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Staff calendars
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffListSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createStaff
+      summary: Add a staff calendar
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffNameRequest"
+      responses:
+        "201":
+          description: Staff calendar created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/staff/{staff_id}:
+    patch:
+      operationId: updateStaff
+      summary: Rename a staff calendar
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffNameRequest"
+      responses:
+        "200":
+          description: Updated staff calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/services:
+    get:
+      operationId: listServices
+      summary: List services with options, eligible staff and bookability
+      tags:
+      - providers
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: include_deleted
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        "200":
+          description: Services
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServicesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createService
+      summary: Add a service
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceRequest"
+      responses:
+        "201":
+          description: Service created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/services/{service_id}:
+    patch:
+      operationId: updateService
+      summary: Change a service; existing bookings keep their snapshot
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceRequest"
+      responses:
+        "200":
+          description: Updated service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteService
+      summary: Remove a service (soft delete)
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Service removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/services/{service_id}/eligible-staff:
+    put:
+      operationId: setServiceStaff
+      summary: Replace the staff who perform a service (temporary until S13 set_service_eligibility)
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetServiceStaffRequest"
+      responses:
+        "200":
+          description: Updated service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/services/{service_id}/options:
+    post:
+      operationId: createServiceOption
+      summary: Add an option to a service
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServiceOptionRequest"
+      responses:
+        "201":
+          description: Option created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceOptionSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/services/{service_id}/options/{option_id}:
+    patch:
+      operationId: updateServiceOption
+      summary: Change an option
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: option_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateServiceOptionRequest"
+      responses:
+        "200":
+          description: Updated option
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceOptionSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteServiceOption
+      summary: Remove an option
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: option_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Option removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/policies:
+    get:
+      operationId: listPolicies
+      summary: List policy versions, newest first
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Policy versions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoliciesPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createPolicy
+      summary: Create an immutable policy version
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePolicyRequest"
+      responses:
+        "201":
+          description: Policy version created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolicySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   parameters:
     Idp:
@@ -1060,3 +1753,783 @@ components:
             - true
         data:
           $ref: "#/components/schemas/SessionsPageData"
+    LatLng:
+      type: object
+      required:
+      - lat
+      - lng
+      properties:
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+    Provider:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - category
+      - description
+      - business_phone_e164
+      - location
+      - landmark
+      - sub_city
+      - woreda
+      - region
+      - time_zone
+      - status
+      - booking_mode
+      - response_window_minutes
+      - approval_cutoff_minutes
+      - deposit_window_minutes
+      - min_notice_minutes
+      - max_advance_days
+      - grace_minutes
+      - max_future_bookings_per_customer
+      - require_verified_phone
+      - closed_on_public_holidays
+      - payment_instructions
+      - baseline_no_show_rate
+      - schedule_version
+      - default_policy_version_id
+      - reliability_score
+      - rating_average
+      - accepting_bookings
+      - suspended_at
+      - verified_at
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+          - salon
+          - barber
+          - clinic
+          - tutor
+          - spa
+          - other
+        description:
+          type:
+          - string
+          - "null"
+        business_phone_e164:
+          type: string
+        location:
+          $ref: "#/components/schemas/LatLng"
+        landmark:
+          type: string
+        sub_city:
+          type: string
+        woreda:
+          type:
+          - string
+          - "null"
+        region:
+          type: string
+        time_zone:
+          type: string
+        status:
+          type: string
+          enum:
+          - applied
+          - verified
+          - rejected
+          - suspended
+        booking_mode:
+          type: string
+          enum:
+          - instant
+          - approval
+        response_window_minutes:
+          type: integer
+        approval_cutoff_minutes:
+          type: integer
+        deposit_window_minutes:
+          type: integer
+        min_notice_minutes:
+          type: integer
+        max_advance_days:
+          type: integer
+        grace_minutes:
+          type: integer
+        max_future_bookings_per_customer:
+          type: integer
+        require_verified_phone:
+          type: boolean
+        closed_on_public_holidays:
+          type: boolean
+        payment_instructions:
+          type:
+          - string
+          - "null"
+        baseline_no_show_rate:
+          type:
+          - number
+          - "null"
+        schedule_version:
+          type: integer
+          format: int64
+        default_policy_version_id:
+          type:
+          - string
+          - "null"
+        reliability_score:
+          type: number
+        rating_average:
+          type:
+          - number
+          - "null"
+        accepting_bookings:
+          type: boolean
+        suspended_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+        verified_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ProviderSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Provider"
+    CreateProviderRequest:
+      type: object
+      required:
+      - name
+      - slug
+      - category
+      - business_phone_e164
+      - location
+      - landmark
+      - sub_city
+      - region
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        category:
+          type: string
+        business_phone_e164:
+          type: string
+        location:
+          $ref: "#/components/schemas/LatLng"
+        landmark:
+          type: string
+        sub_city:
+          type: string
+        woreda:
+          type:
+          - string
+          - "null"
+        region:
+          type: string
+    UpdateProviderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        business_phone_e164:
+          type: string
+        location:
+          $ref: "#/components/schemas/LatLng"
+        landmark:
+          type: string
+        sub_city:
+          type: string
+        woreda:
+          type:
+          - string
+          - "null"
+        payment_instructions:
+          type:
+          - string
+          - "null"
+        booking_mode:
+          type: string
+        response_window_minutes:
+          type: integer
+        approval_cutoff_minutes:
+          type: integer
+        deposit_window_minutes:
+          type: integer
+        min_notice_minutes:
+          type: integer
+        max_advance_days:
+          type: integer
+        grace_minutes:
+          type: integer
+        max_future_bookings_per_customer:
+          type: integer
+        require_verified_phone:
+          type: boolean
+    SetDefaultPolicyRequest:
+      type: object
+      required:
+      - policy_version_id
+      properties:
+        policy_version_id:
+          type: string
+    MemberUser:
+      type: object
+      required:
+      - id
+      - display_name
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+    Member:
+      type: object
+      required:
+      - membership_id
+      - user
+      - role
+      - staff_id
+      - created_at
+      properties:
+        membership_id:
+          type: string
+        user:
+          $ref: "#/components/schemas/MemberUser"
+        role:
+          type: string
+          enum:
+          - owner
+          - receptionist
+          - staff
+        staff_id:
+          type:
+          - string
+          - "null"
+        created_at:
+          type: string
+          format: date-time
+    MembersData:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+    MembersSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/MembersData"
+    CreateMemberInviteRequest:
+      type: object
+      required:
+      - role
+      properties:
+        role:
+          type: string
+        staff_id:
+          type:
+          - string
+          - "null"
+    MemberInviteCreated:
+      type: object
+      required:
+      - invite_url
+      - expires_at
+      properties:
+        invite_url:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    MemberInviteCreatedSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/MemberInviteCreated"
+    MemberInvite:
+      type: object
+      required:
+      - provider_name
+      - role
+      - staff_display_name
+      - expires_at
+      properties:
+        provider_name:
+          type: string
+        role:
+          type: string
+          enum:
+          - owner
+          - receptionist
+          - staff
+        staff_display_name:
+          type:
+          - string
+          - "null"
+        expires_at:
+          type: string
+          format: date-time
+    MemberInviteSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/MemberInvite"
+    MembershipSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Membership"
+    Staff:
+      type: object
+      required:
+      - id
+      - display_name
+      - service_ids
+      - membership_id
+      - schedule_version
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        service_ids:
+          type: array
+          items:
+            type: string
+        membership_id:
+          type:
+          - string
+          - "null"
+        schedule_version:
+          type: integer
+          format: int64
+    StaffSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Staff"
+    StaffListData:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Staff"
+    StaffListSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/StaffListData"
+    StaffNameRequest:
+      type: object
+      required:
+      - display_name
+      properties:
+        display_name:
+          type: string
+    ServiceOption:
+      type: object
+      required:
+      - id
+      - name
+      - extra_minutes
+      - extra_price
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        extra_minutes:
+          type: integer
+        extra_price:
+          $ref: "#/components/schemas/Money"
+    ServiceOptionSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ServiceOption"
+    Service:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - arrival_notes
+      - duration_minutes
+      - buffer_before_minutes
+      - buffer_after_minutes
+      - price
+      - sensitive
+      - policy_version_id
+      - options
+      - eligible_staff_ids
+      - bookable
+      - not_bookable_reasons
+      - deleted_at
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        arrival_notes:
+          type:
+          - string
+          - "null"
+        duration_minutes:
+          type: integer
+        buffer_before_minutes:
+          type: integer
+        buffer_after_minutes:
+          type: integer
+        price:
+          $ref: "#/components/schemas/Money"
+        sensitive:
+          type: boolean
+        policy_version_id:
+          type:
+          - string
+          - "null"
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceOption"
+        eligible_staff_ids:
+          type: array
+          items:
+            type: string
+        bookable:
+          type: boolean
+        not_bookable_reasons:
+          type: array
+          items:
+            type: string
+            enum:
+            - no_staff
+            - no_policy
+            - needs_payment_instructions
+            - deleted
+        deleted_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+    ServiceSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Service"
+    ServicesData:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Service"
+    ServicesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ServicesData"
+    CreateServiceRequest:
+      type: object
+      required:
+      - name
+      - duration_minutes
+      - price_minor
+      properties:
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        arrival_notes:
+          type:
+          - string
+          - "null"
+        duration_minutes:
+          type: integer
+        buffer_before_minutes:
+          type: integer
+        buffer_after_minutes:
+          type: integer
+        price_minor:
+          type: integer
+          format: int64
+        sensitive:
+          type: boolean
+        policy_version_id:
+          type:
+          - string
+          - "null"
+    UpdateServiceRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        arrival_notes:
+          type:
+          - string
+          - "null"
+        duration_minutes:
+          type: integer
+        buffer_before_minutes:
+          type: integer
+        buffer_after_minutes:
+          type: integer
+        price_minor:
+          type: integer
+          format: int64
+        sensitive:
+          type: boolean
+        policy_version_id:
+          type:
+          - string
+          - "null"
+    SetServiceStaffRequest:
+      type: object
+      required:
+      - staff_ids
+      properties:
+        staff_ids:
+          type: array
+          items:
+            type: string
+    CreateServiceOptionRequest:
+      type: object
+      required:
+      - name
+      - extra_minutes
+      - extra_price_minor
+      properties:
+        name:
+          type: string
+        extra_minutes:
+          type: integer
+        extra_price_minor:
+          type: integer
+          format: int64
+    UpdateServiceOptionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        extra_minutes:
+          type: integer
+        extra_price_minor:
+          type: integer
+          format: int64
+    PolicyVersion:
+      type: object
+      required:
+      - id
+      - cancellation_cutoff_hours
+      - late_cancel_consequence
+      - reschedule_limit
+      - deposit_type
+      - deposit_value
+      - created_by
+      - created_at
+      - in_use_as_default
+      - override_service_ids
+      properties:
+        id:
+          type: string
+        cancellation_cutoff_hours:
+          type: integer
+        late_cancel_consequence:
+          type: string
+          enum:
+          - none
+          - deposit_forfeited
+          - strike
+        reschedule_limit:
+          type: integer
+        deposit_type:
+          type: string
+          enum:
+          - none
+          - fixed
+          - percent
+        deposit_value:
+          type: integer
+          format: int64
+          description: Minor units for fixed; basis points for percent.
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        in_use_as_default:
+          type: boolean
+        override_service_ids:
+          type: array
+          items:
+            type: string
+    PolicySuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/PolicyVersion"
+    PoliciesPageData:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PolicyVersion"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    PoliciesPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/PoliciesPageData"
+    CreatePolicyRequest:
+      type: object
+      required:
+      - cancellation_cutoff_hours
+      - late_cancel_consequence
+      - reschedule_limit
+      - deposit_type
+      - deposit_value
+      properties:
+        cancellation_cutoff_hours:
+          type: integer
+        late_cancel_consequence:
+          type: string
+        reschedule_limit:
+          type: integer
+        deposit_type:
+          type: string
+        deposit_value:
+          type: integer
+          format: int64

@@ -232,6 +232,8 @@ func (p *Provider) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 		`<input type="hidden" name="nonce" value="` + html.EscapeString(nonce) + `">` +
 		`<input type="hidden" name="code_challenge" value="` + html.EscapeString(challenge) + `">` +
 		`<input type="hidden" name="scope" value="` + html.EscapeString(scope) + `">` +
+		`<p><label>Subject <input name="sub" value="` + html.EscapeString(persona.Subject) + `"></label></p>` +
+		`<p><label>Name <input name="name" value="` + html.EscapeString(persona.Name) + `"></label></p>` +
 		`<button type="submit">Continue</button>` +
 		`</form>` +
 		`<p><a href="` + html.EscapeString(cancelHref) + `">Cancel</a></p>` +
@@ -249,12 +251,20 @@ func (p *Provider) handleAuthorizeApprove(w http.ResponseWriter, r *http.Request
 		http.Error(w, "missing redirect_uri or state", http.StatusBadRequest)
 		return
 	}
+	// The form lets a tester sign in as another account (several users in one E2E run).
+	persona := p.personaForScope(r.FormValue("scope"))
+	if sub := strings.TrimSpace(r.FormValue("sub")); sub != "" {
+		persona.Subject = sub
+	}
+	if name := strings.TrimSpace(r.FormValue("name")); name != "" {
+		persona.Name = name
+	}
 	code := p.issueCode(authCode{
 		clientID:      r.FormValue("client_id"),
 		redirectURI:   redirectURI,
 		nonce:         r.FormValue("nonce"),
 		codeChallenge: r.FormValue("code_challenge"),
-		persona:       p.personaForScope(r.FormValue("scope")),
+		persona:       persona,
 		expiresAt:     time.Now().Add(5 * time.Minute),
 	})
 	redirectWithQuery(w, r, redirectURI, url.Values{"code": {code}, "state": {state}})

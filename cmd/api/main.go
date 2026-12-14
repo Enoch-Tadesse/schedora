@@ -79,6 +79,17 @@ func run() error {
 		APIBaseURL:       cfg.APIBaseURL,
 	})
 
+	providerSvc := usecase.NewProviderService(usecase.ProviderDeps{
+		DB:                     db,
+		Clock:                  clk,
+		Logger:                 logger,
+		Settings:               settings,
+		Cursors:                cursorSigner,
+		Audit:                  repository.NewAuditWriter(clk),
+		WebBaseURL:             cfg.WebBaseURL,
+		VerifiedPhoneAvailable: cfg.Features.VerifiedPhoneRequirement,
+	})
+
 	// Short timeouts and a single dial attempt keep a Redis outage from adding
 	// latency: the rate limiter falls back per OD-05 instead.
 	rdb := redis.NewClient(&redis.Options{
@@ -94,6 +105,7 @@ func run() error {
 		Postgres:     deliveryhttp.PingFunc(pool.Ping),
 		Redis:        deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
 		Auth:         authSvc,
+		Providers:    providerSvc,
 		CookieSecure: cfg.CookieSecure,
 		WebBaseURL:   cfg.WebBaseURL,
 	})
@@ -106,7 +118,7 @@ func run() error {
 			return s.MinSupportedAppVersion, err
 		},
 		Limiter:     limiter,
-		RouteLimits: deliveryhttp.AuthRateLimits(),
+		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,

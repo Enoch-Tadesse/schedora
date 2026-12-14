@@ -56,6 +56,28 @@ type IdentityTombstone struct {
 	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
 }
 
+type MemberInvite struct {
+	ID              pgtype.UUID        `json:"id"`
+	ProviderID      string             `json:"provider_id"`
+	Role            string             `json:"role"`
+	StaffID         pgtype.Text        `json:"staff_id"`
+	TokenHash       []byte             `json:"token_hash"`
+	CreatedByUserID string             `json:"created_by_user_id"`
+	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
+	AcceptedAt      pgtype.Timestamptz `json:"accepted_at"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+}
+
+type Membership struct {
+	ID         string             `json:"id"`
+	ProviderID string             `json:"provider_id"`
+	UserID     string             `json:"user_id"`
+	Role       string             `json:"role"`
+	StaffID    pgtype.Text        `json:"staff_id"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	RemovedAt  pgtype.Timestamptz `json:"removed_at"`
+}
+
 type OidcState struct {
 	StateHash    []byte             `json:"state_hash"`
 	Provider     string             `json:"provider"`
@@ -91,6 +113,86 @@ type PlatformSetting struct {
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 }
 
+type PolicyVersion struct {
+	ID                      string             `json:"id"`
+	ProviderID              string             `json:"provider_id"`
+	CancellationCutoffHours int32              `json:"cancellation_cutoff_hours"`
+	LateCancelConsequence   string             `json:"late_cancel_consequence"`
+	RescheduleLimit         int16              `json:"reschedule_limit"`
+	DepositType             string             `json:"deposit_type"`
+	DepositValue            int64              `json:"deposit_value"`
+	CreatedByUserID         string             `json:"created_by_user_id"`
+	CreatedAt               pgtype.Timestamptz `json:"created_at"`
+}
+
+type Provider struct {
+	ID                           string             `json:"id"`
+	Slug                         string             `json:"slug"`
+	Name                         string             `json:"name"`
+	Category                     string             `json:"category"`
+	Description                  pgtype.Text        `json:"description"`
+	BusinessPhoneE164            string             `json:"business_phone_e164"`
+	Location                     interface{}        `json:"location"`
+	Landmark                     string             `json:"landmark"`
+	SubCity                      string             `json:"sub_city"`
+	Woreda                       pgtype.Text        `json:"woreda"`
+	Region                       string             `json:"region"`
+	TimeZone                     string             `json:"time_zone"`
+	Status                       string             `json:"status"`
+	BookingMode                  string             `json:"booking_mode"`
+	ResponseWindowMinutes        int32              `json:"response_window_minutes"`
+	ApprovalCutoffMinutes        int32              `json:"approval_cutoff_minutes"`
+	DepositWindowMinutes         int32              `json:"deposit_window_minutes"`
+	MinNoticeMinutes             int32              `json:"min_notice_minutes"`
+	MaxAdvanceDays               int32              `json:"max_advance_days"`
+	GraceMinutes                 int32              `json:"grace_minutes"`
+	MaxFutureBookingsPerCustomer int32              `json:"max_future_bookings_per_customer"`
+	RequireVerifiedPhone         bool               `json:"require_verified_phone"`
+	ClosedOnPublicHolidays       bool               `json:"closed_on_public_holidays"`
+	PaymentInstructions          pgtype.Text        `json:"payment_instructions"`
+	BaselineNoShowRate           pgtype.Numeric     `json:"baseline_no_show_rate"`
+	ScheduleVersion              int64              `json:"schedule_version"`
+	DefaultPolicyVersionID       pgtype.Text        `json:"default_policy_version_id"`
+	ReliabilityScore             pgtype.Numeric     `json:"reliability_score"`
+	ReviewCount                  int32              `json:"review_count"`
+	RatingSum                    int32              `json:"rating_sum"`
+	SuspendedAt                  pgtype.Timestamptz `json:"suspended_at"`
+	VerifiedAt                   pgtype.Timestamptz `json:"verified_at"`
+	CreatedAt                    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt                    pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt                    pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type Service struct {
+	ID                  string             `json:"id"`
+	ProviderID          string             `json:"provider_id"`
+	Name                string             `json:"name"`
+	Description         pgtype.Text        `json:"description"`
+	ArrivalNotes        pgtype.Text        `json:"arrival_notes"`
+	DurationMinutes     int32              `json:"duration_minutes"`
+	BufferBeforeMinutes int32              `json:"buffer_before_minutes"`
+	BufferAfterMinutes  int32              `json:"buffer_after_minutes"`
+	PriceMinor          int64              `json:"price_minor"`
+	Currency            string             `json:"currency"`
+	Sensitive           bool               `json:"sensitive"`
+	PolicyVersionID     pgtype.Text        `json:"policy_version_id"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt           pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type ServiceOption struct {
+	ID              string             `json:"id"`
+	ProviderID      string             `json:"provider_id"`
+	ServiceID       string             `json:"service_id"`
+	Name            string             `json:"name"`
+	ExtraMinutes    int32              `json:"extra_minutes"`
+	ExtraPriceMinor int64              `json:"extra_price_minor"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type Session struct {
 	ID                pgtype.UUID        `json:"id"`
 	UserID            string             `json:"user_id"`
@@ -103,6 +205,25 @@ type Session struct {
 	LastUsedAt        pgtype.Timestamptz `json:"last_used_at"`
 	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
 	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
+}
+
+type Staff struct {
+	ID              string             `json:"id"`
+	ProviderID      string             `json:"provider_id"`
+	DisplayName     string             `json:"display_name"`
+	ScheduleVersion int64              `json:"schedule_version"`
+	IcsKeyHash      []byte             `json:"ics_key_hash"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+}
+
+type StaffService struct {
+	ID         pgtype.UUID        `json:"id"`
+	ProviderID string             `json:"provider_id"`
+	StaffID    string             `json:"staff_id"`
+	ServiceID  string             `json:"service_id"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 }
 
 type TotpRecoveryCode struct {

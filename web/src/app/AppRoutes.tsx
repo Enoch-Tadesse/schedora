@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 
 import { QueryView } from "../components/QueryView";
 import { Skeleton } from "../components/Skeleton";
@@ -13,6 +13,14 @@ import { TotpSetupPage } from "../features/auth/TotpSetupPage";
 import { TotpVerifyPage } from "../features/auth/TotpVerifyPage";
 import { ME_QUERY_KEY, useMe, useMemberships } from "../features/auth/useAuth";
 import { HomePage } from "../features/home/HomePage";
+import AcceptInvitePage from "../features/provider/AcceptInvitePage";
+import BusinessSettingsPage from "../features/provider/BusinessSettingsPage";
+import PoliciesPage from "../features/provider/PoliciesPage";
+import RegisterBusinessPage from "../features/provider/RegisterBusinessPage";
+import ServiceEditorPage from "../features/provider/ServiceEditorPage";
+import ServicesPage from "../features/provider/ServicesPage";
+import StaffDetailPage from "../features/provider/StaffDetailPage";
+import TeamPage from "../features/provider/TeamPage";
 import { registerAuthHandlers } from "../lib/api";
 import { AppShell } from "./AppShell";
 import { areaForPath, areaHome } from "./areas";
@@ -23,12 +31,13 @@ function signInPath(location: { pathname: string; search: string }): string {
 }
 
 /**
- * Provider area guard (placeholder until S04): signed in with at least one live
+ * Provider area guard: signed in with at least one live
  * membership. Anyone else gets GLB-06, never a "forbidden" page (NFR-019).
  * Owner two-step verification is enforced by the API (401 MFA_REQUIRED).
  */
 function RequireProvider() {
   const location = useLocation();
+  const outlet = useOutletContext();
   const me = useMe();
   const memberships = useMemberships(Boolean(me.data));
   if (me.isPending) {
@@ -40,7 +49,7 @@ function RequireProvider() {
   // A failed membership read is GLB-07 or GLB-03, never a misleading GLB-06.
   return (
     <QueryView query={memberships} home={areaHome.customer}>
-      {(items) => (items.length === 0 ? <NotFoundPage home={areaHome.customer} /> : <Outlet />)}
+      {(items) => (items.length === 0 ? <NotFoundPage home={areaHome.customer} /> : <Outlet context={outlet} />)}
     </QueryView>
   );
 }
@@ -82,10 +91,8 @@ const plannedCustomer: Array<[string, string]> = [
   ["/inbox", "Inbox"],
   ["/family", "Family"],
   ["/invites/guardian/:token", "Accept guardian invite"],
-  ["/invites/member/:token", "Accept member invite"],
   ["/m/:token", "Manage booking"],
   ["/m/:token/reschedule", "Reschedule"],
-  ["/business/new", "Register your business"],
 ];
 
 const plannedProvider: Array<[string, string]> = [
@@ -95,16 +102,10 @@ const plannedProvider: Array<[string, string]> = [
   ["requests", "Requests"],
   ["schedules", "Schedules"],
   ["schedules/review", "Review changes"],
-  ["services", "Services"],
-  ["services/:serviceId", "Service editor"],
-  ["policies", "Policies"],
-  ["team", "Team"],
-  ["team/staff/:staffId", "Staff detail"],
   ["ledger", "Ledger"],
   ["insights", "Insights"],
   ["reviews", "Reviews"],
   ["notifications/failed", "Failed notifications"],
-  ["settings", "Business settings"],
   ["link", "Booking link and QR"],
   ["activity", "Activity log"],
 ];
@@ -169,12 +170,20 @@ export function AppRoutes() {
         <Route path="verify" element={<TotpVerifyPage showNotice={showMessage} />} />
         <Route path="account" element={<AccountPage showNotice={showMessage} />} />
         <Route path="account/devices" element={<DevicesPage showNotice={showMessage} />} />
+        <Route path="business/new" element={<RegisterBusinessPage />} />
+        <Route path="invites/member/:token" element={<AcceptInvitePage />} />
         {plannedCustomer.map(([path, name]) => (
           <Route key={path} path={path} element={<PlannedScreen name={name} />} />
         ))}
 
         <Route path="business" element={<RequireProvider />}>
           <Route index element={<Navigate to="calendar" replace />} />
+          <Route path="services" element={<ServicesPage />} />
+          <Route path="services/:serviceId" element={<ServiceEditorPage />} />
+          <Route path="policies" element={<PoliciesPage />} />
+          <Route path="team" element={<TeamPage />} />
+          <Route path="team/staff/:staffId" element={<StaffDetailPage />} />
+          <Route path="settings" element={<BusinessSettingsPage />} />
           {plannedProvider.map(([path, name]) => (
             <Route key={path} path={path} element={<PlannedScreen name={name} />} />
           ))}
