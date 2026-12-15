@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"time"
+
 	// Embedded zone database: provider zones must load in minimal images.
 	_ "time/tzdata"
 
