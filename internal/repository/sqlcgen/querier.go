@@ -23,8 +23,13 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) error
 	DeleteExpiredIdempotencyKeys(ctx context.Context, now pgtype.Timestamptz) (int64, error)
 	DeleteIdentityByID(ctx context.Context, arg DeleteIdentityByIDParams) (string, error)
+	// Drops rows of deleted services and of providers that are no longer bookable.
+	DeleteNextOpenSlotsForDeletedServices(ctx context.Context) (int64, error)
 	DeleteStaffServicesForService(ctx context.Context, arg DeleteStaffServicesForServiceParams) error
 	DeleteUnusedRecoveryCodes(ctx context.Context, userID string) error
+	// Schedules, time off, holidays and next open slots (TSP §3.2, §5.3, S05).
+	GetAvailabilityProvider(ctx context.Context, id string) (GetAvailabilityProviderRow, error)
+	GetAvailabilityService(ctx context.Context, arg GetAvailabilityServiceParams) (GetAvailabilityServiceRow, error)
 	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) (GetIdempotencyKeyRow, error)
 	// The membership resolver (S04-T03): the caller's live row for one provider
 	// whose provider is not deleted.
@@ -32,12 +37,16 @@ type Querier interface {
 	GetMemberForUpdate(ctx context.Context, arg GetMemberForUpdateParams) (GetMemberForUpdateRow, error)
 	GetMemberInviteForUpdate(ctx context.Context, id pgtype.UUID) (GetMemberInviteForUpdateRow, error)
 	GetMemberInviteView(ctx context.Context, id pgtype.UUID) (GetMemberInviteViewRow, error)
+	GetNextOpenSlot(ctx context.Context, arg GetNextOpenSlotParams) (NextOpenSlot, error)
+	GetPolicyDepositType(ctx context.Context, arg GetPolicyDepositTypeParams) (string, error)
 	GetPolicyVersion(ctx context.Context, arg GetPolicyVersionParams) (PolicyVersion, error)
 	GetProvider(ctx context.Context, id string) (GetProviderRow, error)
+	GetProviderTimeZone(ctx context.Context, id string) (string, error)
 	GetServiceForUpdate(ctx context.Context, arg GetServiceForUpdateParams) (Service, error)
 	GetServiceOptionForUpdate(ctx context.Context, arg GetServiceOptionForUpdateParams) (GetServiceOptionForUpdateRow, error)
 	GetSessionByID(ctx context.Context, id pgtype.UUID) (Session, error)
 	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
+	GetStaffInProvider(ctx context.Context, arg GetStaffInProviderParams) (string, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
 	HasPriorSession(ctx context.Context, userID string) (bool, error)
 	HasRecentDeviceSession(ctx context.Context, arg HasRecentDeviceSessionParams) (bool, error)
@@ -53,6 +62,7 @@ type Querier interface {
 	InsertServiceOption(ctx context.Context, arg InsertServiceOptionParams) error
 	InsertStaff(ctx context.Context, arg InsertStaffParams) error
 	InsertStaffService(ctx context.Context, arg InsertStaffServiceParams) error
+	ListEligibleLiveStaff(ctx context.Context, arg ListEligibleLiveStaffParams) ([]string, error)
 	ListEligibleStaffForService(ctx context.Context, arg ListEligibleStaffForServiceParams) ([]string, error)
 	ListIdentitiesByUser(ctx context.Context, userID string) ([]Identity, error)
 	ListLiveStaffIDs(ctx context.Context, providerID string) ([]string, error)
@@ -62,12 +72,25 @@ type Querier interface {
 	ListPolicyOverrides(ctx context.Context, providerID string) ([]ListPolicyOverridesRow, error)
 	ListPolicyVersionsAfter(ctx context.Context, arg ListPolicyVersionsAfterParams) ([]PolicyVersion, error)
 	ListPolicyVersionsFirst(ctx context.Context, arg ListPolicyVersionsFirstParams) ([]PolicyVersion, error)
+	ListPublicHolidays(ctx context.Context, arg ListPublicHolidaysParams) ([]ListPublicHolidaysRow, error)
+	ListScheduleBreaks(ctx context.Context, arg ListScheduleBreaksParams) ([]ListScheduleBreaksRow, error)
+	// Opening hours (staff_id NULL) and the rules of the given staff that are in
+	// effect on any date of [from_date, to_date].
+	ListScheduleRules(ctx context.Context, arg ListScheduleRulesParams) ([]ListScheduleRulesRow, error)
+	ListServiceOptionMinutes(ctx context.Context, arg ListServiceOptionMinutesParams) ([]ListServiceOptionMinutesRow, error)
 	ListServiceOptions(ctx context.Context, providerID string) ([]ListServiceOptionsRow, error)
 	ListServices(ctx context.Context, arg ListServicesParams) ([]Service, error)
+	// The services of a provider whose next open slot is refreshed; an empty
+	// service_ids array means all of them.
+	ListServicesForSlotRefresh(ctx context.Context, arg ListServicesForSlotRefreshParams) ([]string, error)
 	ListSessionsAfter(ctx context.Context, arg ListSessionsAfterParams) ([]ListSessionsAfterRow, error)
 	ListSessionsFirst(ctx context.Context, arg ListSessionsFirstParams) ([]ListSessionsFirstRow, error)
+	// Every non-deleted service of a verified provider (hourly sweep).
+	ListSlotSweepPairs(ctx context.Context) ([]ListSlotSweepPairsRow, error)
 	ListStaff(ctx context.Context, providerID string) ([]ListStaffRow, error)
 	ListStaffServiceIDs(ctx context.Context, providerID string) ([]ListStaffServiceIDsRow, error)
+	// Provider-wide time off and that of the given staff overlapping a UTC range.
+	ListTimeOff(ctx context.Context, arg ListTimeOffParams) ([]ListTimeOffRow, error)
 	ListUnusedRecoveryCodes(ctx context.Context, userID string) ([]ListUnusedRecoveryCodesRow, error)
 	// Locks the provider's live memberships of one role, so two concurrent
 	// removals cannot both pass the last-owner check.
@@ -102,6 +125,7 @@ type Querier interface {
 	UpdateUserLinkedGoogle(ctx context.Context, arg UpdateUserLinkedGoogleParams) error
 	UpdateUserLinkedTelegram(ctx context.Context, arg UpdateUserLinkedTelegramParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
+	UpsertNextOpenSlot(ctx context.Context, arg UpsertNextOpenSlotParams) error
 	VerifyAndEnrollUserTOTP(ctx context.Context, arg VerifyAndEnrollUserTOTPParams) (pgtype.Timestamptz, error)
 }
 

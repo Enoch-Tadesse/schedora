@@ -254,6 +254,11 @@ func (s *ProviderService) UpdateProvider(ctx context.Context, c Caller, provider
 			if err := s.audit(ctx, tx, c, m, "provider.updated", "provider", providerID, before, after); err != nil {
 				return err
 			}
+			// Booking rules and payment instructions move every service's
+			// next open slot; cached slots do not depend on them.
+			if err := emitAvailabilityChanged(ctx, tx, s.d.Outbox, providerID, nil, nil); err != nil {
+				return err
+			}
 		}
 		out, err = loadProvider(ctx, q, providerID)
 		return err

@@ -555,6 +555,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/providers/{provider_id}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bookable slots for a service, by local date
+         * @description Public. Slots come from a 30 second Redis cache keyed by staff cache
+         *     version, falling back to PostgreSQL when Redis is unavailable (TSP
+         *     section 5.3). Rate limit 120 per minute per IP, 10 per minute while
+         *     Redis is down.
+         */
+        get: operations["getAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Opening hours and provider-wide time off, including holiday closures */
+        get: operations["getProviderSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/staff/{staff_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A staff calendar's rules, breaks and time off (owner, receptionist or the staff member) */
+        get: operations["getStaffSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public-holidays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public holidays of a Gregorian year */
+        get: operations["listPublicHolidays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1044,6 +1118,88 @@ export interface components {
             /** Format: int64 */
             deposit_value: number;
         };
+        AvailabilitySlot: {
+            /**
+             * Format: date-time
+             * @description Appointment start (UTC).
+             */
+            start: string;
+            /**
+             * Format: date-time
+             * @description Appointment end (UTC).
+             */
+            end: string;
+            /** @description Staff free for this slot, in ascending ID order. */
+            staff_ids: string[];
+        };
+        AvailabilityDay: {
+            local_date: string;
+            slots: components["schemas"]["AvailabilitySlot"][];
+        };
+        AvailabilityData: {
+            time_zone: string;
+            days: components["schemas"]["AvailabilityDay"][];
+        };
+        AvailabilitySuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["AvailabilityData"];
+        };
+        ScheduleRule: {
+            id: string;
+            /** @description 0 is Monday. */
+            weekday: number;
+            /** @description HH:MM local time. */
+            start_local: string;
+            /** @description HH:MM; earlier than start_local means the interval ends the next day. */
+            end_local: string;
+            effective_from: string;
+            effective_to: string | null;
+        };
+        ScheduleBreak: {
+            id: string;
+            rule_id: string;
+            start_local: string;
+            end_local: string;
+        };
+        TimeOff: {
+            id: string;
+            /** @description NULL for provider-wide time off. */
+            staff_id: string | null;
+            /** @enum {string} */
+            kind: "day_off" | "leave" | "manual_block" | "holiday";
+            during: components["schemas"]["TimeRange"];
+            /** @description Shown to owners only; null for other roles. */
+            reason: string | null;
+            holiday_id: string | null;
+        };
+        Schedule: {
+            time_zone: string;
+            from_date: string;
+            to_date: string;
+            rules: components["schemas"]["ScheduleRule"][];
+            breaks: components["schemas"]["ScheduleBreak"][];
+            time_off: components["schemas"]["TimeOff"][];
+        };
+        ScheduleSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Schedule"];
+        };
+        PublicHoliday: {
+            id: string;
+            name: string;
+            local_date: string;
+            tentative: boolean;
+        };
+        PublicHolidaysData: {
+            items: components["schemas"]["PublicHoliday"][];
+        };
+        PublicHolidaysSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["PublicHolidaysData"];
+        };
     };
     responses: {
         /** @description Body, query or path failed validation */
@@ -1123,6 +1279,10 @@ export interface components {
         };
     };
     parameters: {
+        /** @description First local date, YYYY-MM-DD; defaults to today in the provider's zone. */
+        ScheduleFromDate: string;
+        /** @description Last local date, YYYY-MM-DD; defaults to 27 days after from_date; at most 91 days after it. */
+        ScheduleToDate: string;
         /** @description External identity provider. */
         Idp: "telegram" | "google";
         /** @description Generated once per user action and reused on retries (TSP 5.6). */
@@ -2240,6 +2400,124 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getAvailability: {
+        parameters: {
+            query: {
+                service_id: string;
+                /** @description Comma-separated option IDs of the service. */
+                option_ids?: string;
+                /** @description Omit for any eligible staff member. */
+                staff_id?: string;
+                /** @description First local date in the provider's zone, YYYY-MM-DD. */
+                from_date: string;
+                days?: number;
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Slots per local date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilitySuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getProviderSchedule: {
+        parameters: {
+            query?: {
+                /** @description First local date, YYYY-MM-DD; defaults to today in the provider's zone. */
+                from_date?: components["parameters"]["ScheduleFromDate"];
+                /** @description Last local date, YYYY-MM-DD; defaults to 27 days after from_date; at most 91 days after it. */
+                to_date?: components["parameters"]["ScheduleToDate"];
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Provider schedule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getStaffSchedule: {
+        parameters: {
+            query?: {
+                /** @description First local date, YYYY-MM-DD; defaults to today in the provider's zone. */
+                from_date?: components["parameters"]["ScheduleFromDate"];
+                /** @description Last local date, YYYY-MM-DD; defaults to 27 days after from_date; at most 91 days after it. */
+                to_date?: components["parameters"]["ScheduleToDate"];
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Staff schedule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listPublicHolidays: {
+        parameters: {
+            query: {
+                year: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Holidays in date order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicHolidaysSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
         };
     };
 }

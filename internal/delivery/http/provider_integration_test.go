@@ -38,8 +38,12 @@ import (
 // database. Callers are minted as access tokens directly: the session flow is
 // covered by the auth tests.
 type providerHarness struct {
+	tdb       *testutil.TestDB
 	ownerPool *pgxpool.Pool
 	db        *repository.DB
+	providers *usecase.ProviderService
+	logger    *slog.Logger
+	metrics   *metrics.App
 	jwt       *auth.JWTManager
 	clock     *clock.Fixed
 	apiSrv    *httptest.Server
@@ -92,9 +96,10 @@ func newProviderHarness(t *testing.T) *providerHarness {
 		WebBaseURL: "https://schedora.test",
 	})
 	srv := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
-		Logger:    logger,
-		Postgres:  deliveryhttp.PingFunc(appPool.Ping),
-		Providers: providers,
+		Logger:       logger,
+		Postgres:     deliveryhttp.PingFunc(appPool.Ping),
+		Providers:    providers,
+		Availability: usecase.NewAvailabilityService(usecase.AvailabilityDeps{DB: db, Clock: clk, Logger: logger}),
 	})
 	router := deliveryhttp.NewRouter(srv, deliveryhttp.RouterOptions{
 		Logger:  logger,
@@ -105,7 +110,10 @@ func newProviderHarness(t *testing.T) *providerHarness {
 	apiSrv := httptest.NewServer(router)
 	t.Cleanup(apiSrv.Close)
 
-	return &providerHarness{ownerPool: ownerPool, db: db, jwt: jwtMgr, clock: clk, apiSrv: apiSrv}
+	return &providerHarness{
+		tdb: tdb, ownerPool: ownerPool, db: db, providers: providers, logger: logger, metrics: m,
+		jwt: jwtMgr, clock: clk, apiSrv: apiSrv,
+	}
 }
 
 // newUser inserts a user; enrolled marks TOTP as set up.

@@ -136,6 +136,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      redis:
+        condition: service_healthy
       fakepush:
         condition: service_healthy
 

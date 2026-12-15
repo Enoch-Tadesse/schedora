@@ -30,6 +30,8 @@ type ProviderDeps struct {
 	Settings SettingsGetter
 	Cursors  *cursor.Signer
 	Audit    *repository.AuditWriter
+	// Outbox records availability changes (cache.bump, next_open_slots.refresh).
+	Outbox *repository.OutboxWriter
 	// WebBaseURL builds invite links, e.g. https://schedora.et.
 	WebBaseURL string
 	// VerifiedPhoneAvailable is the decision-30 feature flag.
@@ -50,6 +52,9 @@ func NewProviderService(d ProviderDeps) *ProviderService {
 	}
 	if d.Audit == nil {
 		d.Audit = repository.NewAuditWriter(d.Clock)
+	}
+	if d.Outbox == nil {
+		d.Outbox = repository.NewOutboxWriter(d.Clock)
 	}
 	return &ProviderService{d: d}
 }
@@ -201,4 +206,17 @@ func (s *ProviderService) audit(ctx context.Context, tx pgx.Tx, c Caller, m Memb
 		RequestID:   c.RequestID,
 	})
 	return err
+}
+
+// serviceAvailabilityChanged emits availability events for a service whose
+// duration, buffers, options or staff changed: every eligible staff member's
+// cache version moves, plus extraStaff (staff who just lost the service).
+func (s *ProviderService) serviceAvailabilityChanged(ctx context.Context, tx pgx.Tx, providerID, serviceID string, extraStaff ...string) error {
+	staff, err := repository.Queries(tx).ListEligibleStaffForService(ctx, sqlcgen.ListEligibleStaffForServiceParams{
+		ProviderID: providerID, ServiceID: serviceID,
+	})
+	if err != nil {
+		return err
+	}
+	return emitAvailabilityChanged(ctx, tx, s.d.Outbox, providerID, append(staff, extraStaff...), []string{serviceID})
 }

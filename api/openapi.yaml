@@ -1062,8 +1062,167 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/availability:
+    get:
+      operationId: getAvailability
+      summary: Bookable slots for a service, by local date
+      description: |
+        Public. Slots come from a 30 second Redis cache keyed by staff cache
+        version, falling back to PostgreSQL when Redis is unavailable (TSP
+        section 5.3). Rate limit 120 per minute per IP, 10 per minute while
+        Redis is down.
+      tags:
+      - availability
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: service_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: option_ids
+        in: query
+        required: false
+        description: Comma-separated option IDs of the service.
+        schema:
+          type: string
+      - name: staff_id
+        in: query
+        required: false
+        description: Omit for any eligible staff member.
+        schema:
+          type: string
+      - name: from_date
+        in: query
+        required: true
+        description: First local date in the provider's zone, YYYY-MM-DD.
+        schema:
+          type: string
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 14
+          default: 7
+      responses:
+        "200":
+          description: Slots per local date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilitySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/providers/{provider_id}/schedule:
+    get:
+      operationId: getProviderSchedule
+      summary: Opening hours and provider-wide time off, including holiday closures
+      tags:
+      - schedules
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ScheduleFromDate"
+      - $ref: "#/components/parameters/ScheduleToDate"
+      responses:
+        "200":
+          description: Provider schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/staff/{staff_id}/schedule:
+    get:
+      operationId: getStaffSchedule
+      summary: A staff calendar's rules, breaks and time off (owner, receptionist or the staff member)
+      tags:
+      - schedules
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/ScheduleFromDate"
+      - $ref: "#/components/parameters/ScheduleToDate"
+      responses:
+        "200":
+          description: Staff schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/public-holidays:
+    get:
+      operationId: listPublicHolidays
+      summary: Public holidays of a Gregorian year
+      tags:
+      - schedules
+      parameters:
+      - name: year
+        in: query
+        required: true
+        schema:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+      responses:
+        "200":
+          description: Holidays in date order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicHolidaysSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
 components:
   parameters:
+    ScheduleFromDate:
+      name: from_date
+      in: query
+      required: false
+      description: First local date, YYYY-MM-DD; defaults to today in the provider's zone.
+      schema:
+        type: string
+    ScheduleToDate:
+      name: to_date
+      in: query
+      required: false
+      description: Last local date, YYYY-MM-DD; defaults to 27 days after from_date; at most 91 days after it.
+      schema:
+        type: string
     Idp:
       name: idp
       in: path
@@ -2533,3 +2692,216 @@ components:
         deposit_value:
           type: integer
           format: int64
+    AvailabilitySlot:
+      type: object
+      required:
+      - start
+      - end
+      - staff_ids
+      properties:
+        start:
+          type: string
+          format: date-time
+          description: Appointment start (UTC).
+        end:
+          type: string
+          format: date-time
+          description: Appointment end (UTC).
+        staff_ids:
+          type: array
+          description: Staff free for this slot, in ascending ID order.
+          items:
+            type: string
+    AvailabilityDay:
+      type: object
+      required:
+      - local_date
+      - slots
+      properties:
+        local_date:
+          type: string
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvailabilitySlot"
+    AvailabilityData:
+      type: object
+      required:
+      - time_zone
+      - days
+      properties:
+        time_zone:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/AvailabilityDay"
+    AvailabilitySuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AvailabilityData"
+    ScheduleRule:
+      type: object
+      required:
+      - id
+      - weekday
+      - start_local
+      - end_local
+      - effective_from
+      - effective_to
+      properties:
+        id:
+          type: string
+        weekday:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 is Monday.
+        start_local:
+          type: string
+          description: HH:MM local time.
+        end_local:
+          type: string
+          description: HH:MM; earlier than start_local means the interval ends the next day.
+        effective_from:
+          type: string
+        effective_to:
+          type:
+          - string
+          - "null"
+    ScheduleBreak:
+      type: object
+      required:
+      - id
+      - rule_id
+      - start_local
+      - end_local
+      properties:
+        id:
+          type: string
+        rule_id:
+          type: string
+        start_local:
+          type: string
+        end_local:
+          type: string
+    TimeOff:
+      type: object
+      required:
+      - id
+      - staff_id
+      - kind
+      - during
+      - reason
+      - holiday_id
+      properties:
+        id:
+          type: string
+        staff_id:
+          type:
+          - string
+          - "null"
+          description: NULL for provider-wide time off.
+        kind:
+          type: string
+          enum:
+          - day_off
+          - leave
+          - manual_block
+          - holiday
+        during:
+          $ref: "#/components/schemas/TimeRange"
+        reason:
+          type:
+          - string
+          - "null"
+          description: Shown to owners only; null for other roles.
+        holiday_id:
+          type:
+          - string
+          - "null"
+    Schedule:
+      type: object
+      required:
+      - time_zone
+      - from_date
+      - to_date
+      - rules
+      - breaks
+      - time_off
+      properties:
+        time_zone:
+          type: string
+        from_date:
+          type: string
+        to_date:
+          type: string
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleRule"
+        breaks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleBreak"
+        time_off:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeOff"
+    ScheduleSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Schedule"
+    PublicHoliday:
+      type: object
+      required:
+      - id
+      - name
+      - local_date
+      - tentative
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        local_date:
+          type: string
+        tentative:
+          type: boolean
+    PublicHolidaysData:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicHoliday"
+    PublicHolidaysSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/PublicHolidaysData"
