@@ -171,6 +171,9 @@ func (s *ProviderService) CreateService(ctx context.Context, c Caller, providerI
 		if err := s.audit(ctx, tx, c, m, "service.created", "service", serviceID, nil, serviceAudit(next)); err != nil {
 			return err
 		}
+		if err := s.serviceAvailabilityChanged(ctx, tx, providerID, serviceID); err != nil {
+			return err
+		}
 		out, err = s.serviceView(ctx, q, providerID, serviceID)
 		return err
 	})
@@ -222,6 +225,9 @@ func (s *ProviderService) UpdateService(ctx context.Context, c Caller, providerI
 		before, after := diffMaps(serviceAudit(cur), serviceAudit(next))
 		if len(after) > 0 {
 			if err := s.audit(ctx, tx, c, m, "service.updated", "service", serviceID, before, after); err != nil {
+				return err
+			}
+			if err := s.serviceAvailabilityChanged(ctx, tx, providerID, serviceID); err != nil {
 				return err
 			}
 		}
@@ -314,6 +320,9 @@ func (s *ProviderService) DeleteService(ctx context.Context, c Caller, providerI
 		if n == 0 {
 			return errs.New(errs.NotFound)
 		}
+		if err := s.serviceAvailabilityChanged(ctx, tx, providerID, serviceID); err != nil {
+			return err
+		}
 		return s.audit(ctx, tx, c, m, "service.deleted", "service", serviceID, nil, nil)
 	})
 }
@@ -371,6 +380,9 @@ func (s *ProviderService) SetServiceStaff(ctx context.Context, c Caller, provide
 				map[string]any{"staff_ids": before}, map[string]any{"staff_ids": want}); err != nil {
 				return err
 			}
+			if err := s.serviceAvailabilityChanged(ctx, tx, providerID, serviceID, before...); err != nil {
+				return err
+			}
 		}
 		out, err = s.serviceView(ctx, q, providerID, serviceID)
 		return err
@@ -425,6 +437,9 @@ func (s *ProviderService) CreateOption(ctx context.Context, c Caller, providerID
 			ExtraPriceMinor: opt.ExtraPriceMinor,
 			Now:             repository.Timestamptz(now),
 		}); err != nil {
+			return err
+		}
+		if err := s.serviceAvailabilityChanged(ctx, tx, providerID, serviceID); err != nil {
 			return err
 		}
 		return s.audit(ctx, tx, c, m, "option.created", "service_option", optionID, nil, map[string]any{
@@ -488,6 +503,9 @@ func (s *ProviderService) UpdateOption(ctx context.Context, c Caller, providerID
 			if err := s.audit(ctx, tx, c, m, "option.updated", "service_option", optionID, before, after); err != nil {
 				return err
 			}
+			if err := s.serviceAvailabilityChanged(ctx, tx, providerID, serviceID); err != nil {
+				return err
+			}
 		}
 		out = OptionView{
 			ID: optionID, Name: opt.Name, ExtraMinutes: opt.ExtraMinutes,
@@ -510,6 +528,9 @@ func (s *ProviderService) DeleteOption(ctx context.Context, c Caller, providerID
 		}
 		if n == 0 {
 			return errs.New(errs.NotFound)
+		}
+		if err := s.serviceAvailabilityChanged(ctx, tx, providerID, serviceID); err != nil {
+			return err
 		}
 		return s.audit(ctx, tx, c, m, "option.deleted", "service_option", optionID, nil, nil)
 	})
@@ -678,6 +699,11 @@ func (s *ProviderService) SetDefaultPolicy(ctx context.Context, c Caller, provid
 		if err := s.audit(ctx, tx, c, m, "policy.default_set", "provider", providerID,
 			map[string]any{"default_policy_version_id": cur.DefaultPolicyVersionID},
 			map[string]any{"default_policy_version_id": policyID}); err != nil {
+			return err
+		}
+		// The default policy decides deposits, so the approval cutoff and
+		// bookability of every service using it.
+		if err := emitAvailabilityChanged(ctx, tx, s.d.Outbox, providerID, nil, nil); err != nil {
 			return err
 		}
 		out, err = loadProvider(ctx, q, providerID)

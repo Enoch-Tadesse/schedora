@@ -78,6 +78,14 @@ type Membership struct {
 	RemovedAt  pgtype.Timestamptz `json:"removed_at"`
 }
 
+type NextOpenSlot struct {
+	ProviderID string             `json:"provider_id"`
+	ServiceID  string             `json:"service_id"`
+	SlotStart  pgtype.Timestamptz `json:"slot_start"`
+	StaffID    pgtype.Text        `json:"staff_id"`
+	ComputedAt pgtype.Timestamptz `json:"computed_at"`
+}
+
 type OidcState struct {
 	StateHash    []byte             `json:"state_hash"`
 	Provider     string             `json:"provider"`
@@ -163,6 +171,35 @@ type Provider struct {
 	DeletedAt                    pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type PublicHoliday struct {
+	ID                string             `json:"id"`
+	Name              string             `json:"name"`
+	LocalDate         pgtype.Date        `json:"local_date"`
+	Tentative         bool               `json:"tentative"`
+	ConfirmedAt       pgtype.Timestamptz `json:"confirmed_at"`
+	PreviousLocalDate pgtype.Date        `json:"previous_local_date"`
+}
+
+type ScheduleBreak struct {
+	ID         string      `json:"id"`
+	ProviderID string      `json:"provider_id"`
+	StaffID    string      `json:"staff_id"`
+	RuleID     string      `json:"rule_id"`
+	StartLocal pgtype.Time `json:"start_local"`
+	EndLocal   pgtype.Time `json:"end_local"`
+}
+
+type ScheduleRule struct {
+	ID            string      `json:"id"`
+	ProviderID    string      `json:"provider_id"`
+	StaffID       pgtype.Text `json:"staff_id"`
+	Weekday       int16       `json:"weekday"`
+	StartLocal    pgtype.Time `json:"start_local"`
+	EndLocal      pgtype.Time `json:"end_local"`
+	EffectiveFrom pgtype.Date `json:"effective_from"`
+	EffectiveTo   pgtype.Date `json:"effective_to"`
+}
+
 type Service struct {
 	ID                  string             `json:"id"`
 	ProviderID          string             `json:"provider_id"`
@@ -224,6 +261,19 @@ type StaffService struct {
 	StaffID    string             `json:"staff_id"`
 	ServiceID  string             `json:"service_id"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+type TimeOff struct {
+	ID              string                           `json:"id"`
+	ProviderID      string                           `json:"provider_id"`
+	StaffID         pgtype.Text                      `json:"staff_id"`
+	Kind            string                           `json:"kind"`
+	HolidayID       pgtype.Text                      `json:"holiday_id"`
+	During          pgtype.Range[pgtype.Timestamptz] `json:"during"`
+	Reason          pgtype.Text                      `json:"reason"`
+	CreatedByUserID string                           `json:"created_by_user_id"`
+	CreatedAt       pgtype.Timestamptz               `json:"created_at"`
+	DeletedAt       pgtype.Timestamptz               `json:"deleted_at"`
 }
 
 type TotpRecoveryCode struct {

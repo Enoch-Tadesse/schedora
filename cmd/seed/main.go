@@ -14,6 +14,9 @@ import (
 	"os"
 	"time"
 
+	// Embedded zone database: provider zones must load in minimal images.
+	_ "time/tzdata"
+
 	"github.com/jackc/pgx/v5"
 
 	"github.com/schedora/schedora/internal/platform"
@@ -80,10 +83,18 @@ func run() error {
 	if err := seedProvider(ctx, tx, ownerID); err != nil {
 		return err
 	}
+	if err := seedSchedules(ctx, tx, ownerID); err != nil {
+		return err
+	}
+	year := time.Now().In(addisAbaba()).Year()
+	if err := seedHolidays(ctx, tx, year); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit: %w", err)
 	}
 	fmt.Printf("seeded provider %s (%s), owner %s signs in as Telegram %s\n", providerID, providerSlug, ownerID, ownerSubject)
+	fmt.Printf("seeded schedules for Hana and Dawit and the %d public holidays (movable ones tentative)\n", year)
 	return nil
 }
 

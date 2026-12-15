@@ -14,6 +14,21 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AvailabilitySuccessEnvelopeSuccess.
+const (
+	AvailabilitySuccessEnvelopeSuccessTrue AvailabilitySuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the AvailabilitySuccessEnvelopeSuccess enum.
+func (e AvailabilitySuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case AvailabilitySuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EmptySuccessEnvelopeSuccess.
 const (
 	EmptySuccessEnvelopeSuccessTrue EmptySuccessEnvelopeSuccess = true
@@ -611,6 +626,21 @@ func (e ProviderSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for PublicHolidaysSuccessEnvelopeSuccess.
+const (
+	PublicHolidaysSuccessEnvelopeSuccessTrue PublicHolidaysSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the PublicHolidaysSuccessEnvelopeSuccess enum.
+func (e PublicHolidaysSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case PublicHolidaysSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ReadyDataChecksPostgres.
 const (
 	ReadyDataChecksPostgresOk ReadyDataChecksPostgres = "ok"
@@ -695,6 +725,21 @@ const (
 func (e RefreshSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case RefreshSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScheduleSuccessEnvelopeSuccess.
+const (
+	ScheduleSuccessEnvelopeSuccessTrue ScheduleSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ScheduleSuccessEnvelopeSuccess enum.
+func (e ScheduleSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ScheduleSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -869,6 +914,30 @@ const (
 func (e TOTPVerifySuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case TOTPVerifySuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TimeOffKind.
+const (
+	DayOff      TimeOffKind = "day_off"
+	Holiday     TimeOffKind = "holiday"
+	Leave       TimeOffKind = "leave"
+	ManualBlock TimeOffKind = "manual_block"
+)
+
+// Valid indicates whether the value is a known member of the TimeOffKind enum.
+func (e TimeOffKind) Valid() bool {
+	switch e {
+	case DayOff:
+		return true
+	case Holiday:
+		return true
+	case Leave:
+		return true
+	case ManualBlock:
 		return true
 	default:
 		return false
@@ -1391,6 +1460,39 @@ func (e UpdateStaffParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// AvailabilityData defines model for AvailabilityData.
+type AvailabilityData struct {
+	Days     []AvailabilityDay `json:"days"`
+	TimeZone string            `json:"time_zone"`
+}
+
+// AvailabilityDay defines model for AvailabilityDay.
+type AvailabilityDay struct {
+	LocalDate string             `json:"local_date"`
+	Slots     []AvailabilitySlot `json:"slots"`
+}
+
+// AvailabilitySlot defines model for AvailabilitySlot.
+type AvailabilitySlot struct {
+	// End Appointment end (UTC).
+	End time.Time `json:"end"`
+
+	// StaffIds Staff free for this slot, in ascending ID order.
+	StaffIds []string `json:"staff_ids"`
+
+	// Start Appointment start (UTC).
+	Start time.Time `json:"start"`
+}
+
+// AvailabilitySuccessEnvelope defines model for AvailabilitySuccessEnvelope.
+type AvailabilitySuccessEnvelope struct {
+	Data    AvailabilityData                   `json:"data"`
+	Success AvailabilitySuccessEnvelopeSuccess `json:"success"`
+}
+
+// AvailabilitySuccessEnvelopeSuccess defines model for AvailabilitySuccessEnvelope.Success.
+type AvailabilitySuccessEnvelopeSuccess bool
+
 // CreateMemberInviteRequest defines model for CreateMemberInviteRequest.
 type CreateMemberInviteRequest struct {
 	Role    string  `json:"role"`
@@ -1724,6 +1826,28 @@ type ProviderSuccessEnvelope struct {
 // ProviderSuccessEnvelopeSuccess defines model for ProviderSuccessEnvelope.Success.
 type ProviderSuccessEnvelopeSuccess bool
 
+// PublicHoliday defines model for PublicHoliday.
+type PublicHoliday struct {
+	Id        string `json:"id"`
+	LocalDate string `json:"local_date"`
+	Name      string `json:"name"`
+	Tentative bool   `json:"tentative"`
+}
+
+// PublicHolidaysData defines model for PublicHolidaysData.
+type PublicHolidaysData struct {
+	Items []PublicHoliday `json:"items"`
+}
+
+// PublicHolidaysSuccessEnvelope defines model for PublicHolidaysSuccessEnvelope.
+type PublicHolidaysSuccessEnvelope struct {
+	Data    PublicHolidaysData                   `json:"data"`
+	Success PublicHolidaysSuccessEnvelopeSuccess `json:"success"`
+}
+
+// PublicHolidaysSuccessEnvelopeSuccess defines model for PublicHolidaysSuccessEnvelope.Success.
+type PublicHolidaysSuccessEnvelopeSuccess bool
+
 // ReadyData defines model for ReadyData.
 type ReadyData struct {
 	Checks struct {
@@ -1778,6 +1902,49 @@ type RefreshSuccessEnvelope struct {
 
 // RefreshSuccessEnvelopeSuccess defines model for RefreshSuccessEnvelope.Success.
 type RefreshSuccessEnvelopeSuccess bool
+
+// Schedule defines model for Schedule.
+type Schedule struct {
+	Breaks   []ScheduleBreak `json:"breaks"`
+	FromDate string          `json:"from_date"`
+	Rules    []ScheduleRule  `json:"rules"`
+	TimeOff  []TimeOff       `json:"time_off"`
+	TimeZone string          `json:"time_zone"`
+	ToDate   string          `json:"to_date"`
+}
+
+// ScheduleBreak defines model for ScheduleBreak.
+type ScheduleBreak struct {
+	EndLocal   string `json:"end_local"`
+	Id         string `json:"id"`
+	RuleId     string `json:"rule_id"`
+	StartLocal string `json:"start_local"`
+}
+
+// ScheduleRule defines model for ScheduleRule.
+type ScheduleRule struct {
+	EffectiveFrom string  `json:"effective_from"`
+	EffectiveTo   *string `json:"effective_to"`
+
+	// EndLocal HH:MM; earlier than start_local means the interval ends the next day.
+	EndLocal string `json:"end_local"`
+	Id       string `json:"id"`
+
+	// StartLocal HH:MM local time.
+	StartLocal string `json:"start_local"`
+
+	// Weekday 0 is Monday.
+	Weekday int `json:"weekday"`
+}
+
+// ScheduleSuccessEnvelope defines model for ScheduleSuccessEnvelope.
+type ScheduleSuccessEnvelope struct {
+	Data    Schedule                       `json:"data"`
+	Success ScheduleSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ScheduleSuccessEnvelopeSuccess defines model for ScheduleSuccessEnvelope.Success.
+type ScheduleSuccessEnvelopeSuccess bool
 
 // Service defines model for Service.
 type Service struct {
@@ -1977,6 +2144,24 @@ type TOTPVerifySuccessEnvelope struct {
 // TOTPVerifySuccessEnvelopeSuccess defines model for TOTPVerifySuccessEnvelope.Success.
 type TOTPVerifySuccessEnvelopeSuccess bool
 
+// TimeOff defines model for TimeOff.
+type TimeOff struct {
+	// During Half-open range [start, end) in UTC.
+	During    TimeRange   `json:"during"`
+	HolidayId *string     `json:"holiday_id"`
+	Id        string      `json:"id"`
+	Kind      TimeOffKind `json:"kind"`
+
+	// Reason Shown to owners only; null for other roles.
+	Reason *string `json:"reason"`
+
+	// StaffId NULL for provider-wide time off.
+	StaffId *string `json:"staff_id"`
+}
+
+// TimeOffKind defines model for TimeOff.Kind.
+type TimeOffKind string
+
 // TimeRange Half-open range [start, end) in UTC.
 type TimeRange struct {
 	End   time.Time `json:"end"`
@@ -2083,6 +2268,12 @@ type RequestID = string
 
 // SchedoraClient defines model for SchedoraClient.
 type SchedoraClient string
+
+// ScheduleFromDate defines model for ScheduleFromDate.
+type ScheduleFromDate = string
+
+// ScheduleToDate defines model for ScheduleToDate.
+type ScheduleToDate = string
 
 // Conflict defines model for Conflict.
 type Conflict = ErrorEnvelope
@@ -2250,6 +2441,21 @@ type UpdateProviderParams struct {
 // UpdateProviderParamsXSchedoraClient defines parameters for UpdateProvider.
 type UpdateProviderParamsXSchedoraClient string
 
+// GetAvailabilityParams defines parameters for GetAvailability.
+type GetAvailabilityParams struct {
+	ServiceId string `form:"service_id" json:"service_id"`
+
+	// OptionIds Comma-separated option IDs of the service.
+	OptionIds *string `form:"option_ids,omitempty" json:"option_ids,omitempty"`
+
+	// StaffId Omit for any eligible staff member.
+	StaffId *string `form:"staff_id,omitempty" json:"staff_id,omitempty"`
+
+	// FromDate First local date in the provider's zone, YYYY-MM-DD.
+	FromDate string `form:"from_date" json:"from_date"`
+	Days     *int   `form:"days,omitempty" json:"days,omitempty"`
+}
+
 // SetDefaultPolicyParams defines parameters for SetDefaultPolicy.
 type SetDefaultPolicyParams struct {
 	// XSchedoraClient Required on every state-changing request (CSRF check).
@@ -2292,6 +2498,15 @@ type CreatePolicyParams struct {
 
 // CreatePolicyParamsXSchedoraClient defines parameters for CreatePolicy.
 type CreatePolicyParamsXSchedoraClient string
+
+// GetProviderScheduleParams defines parameters for GetProviderSchedule.
+type GetProviderScheduleParams struct {
+	// FromDate First local date, YYYY-MM-DD; defaults to today in the provider's zone.
+	FromDate *ScheduleFromDate `form:"from_date,omitempty" json:"from_date,omitempty"`
+
+	// ToDate Last local date, YYYY-MM-DD; defaults to 27 days after from_date; at most 91 days after it.
+	ToDate *ScheduleToDate `form:"to_date,omitempty" json:"to_date,omitempty"`
+}
 
 // ListServicesParams defines parameters for ListServices.
 type ListServicesParams struct {
@@ -2378,6 +2593,20 @@ type UpdateStaffParams struct {
 
 // UpdateStaffParamsXSchedoraClient defines parameters for UpdateStaff.
 type UpdateStaffParamsXSchedoraClient string
+
+// GetStaffScheduleParams defines parameters for GetStaffSchedule.
+type GetStaffScheduleParams struct {
+	// FromDate First local date, YYYY-MM-DD; defaults to today in the provider's zone.
+	FromDate *ScheduleFromDate `form:"from_date,omitempty" json:"from_date,omitempty"`
+
+	// ToDate Last local date, YYYY-MM-DD; defaults to 27 days after from_date; at most 91 days after it.
+	ToDate *ScheduleToDate `form:"to_date,omitempty" json:"to_date,omitempty"`
+}
+
+// ListPublicHolidaysParams defines parameters for ListPublicHolidays.
+type ListPublicHolidaysParams struct {
+	Year int `form:"year" json:"year"`
+}
 
 // RecoverTOTPJSONRequestBody defines body for RecoverTOTP for application/json ContentType.
 type RecoverTOTPJSONRequestBody = TOTPRecoverRequest
@@ -2492,6 +2721,9 @@ type ServerInterface interface {
 	// UpdateProvider Change profile and booking rules
 	// (PATCH /v1/providers/{provider_id})
 	UpdateProvider(w http.ResponseWriter, r *http.Request, providerId string, params UpdateProviderParams)
+	// GetAvailability Bookable slots for a service, by local date
+	// (GET /v1/providers/{provider_id}/availability)
+	GetAvailability(w http.ResponseWriter, r *http.Request, providerId string, params GetAvailabilityParams)
 	// SetDefaultPolicy Make a policy version the business default
 	// (PUT /v1/providers/{provider_id}/default-policy)
 	SetDefaultPolicy(w http.ResponseWriter, r *http.Request, providerId string, params SetDefaultPolicyParams)
@@ -2510,6 +2742,9 @@ type ServerInterface interface {
 	// CreatePolicy Create an immutable policy version
 	// (POST /v1/providers/{provider_id}/policies)
 	CreatePolicy(w http.ResponseWriter, r *http.Request, providerId string, params CreatePolicyParams)
+	// GetProviderSchedule Opening hours and provider-wide time off, including holiday closures
+	// (GET /v1/providers/{provider_id}/schedule)
+	GetProviderSchedule(w http.ResponseWriter, r *http.Request, providerId string, params GetProviderScheduleParams)
 	// ListServices List services with options, eligible staff and bookability
 	// (GET /v1/providers/{provider_id}/services)
 	ListServices(w http.ResponseWriter, r *http.Request, providerId string, params ListServicesParams)
@@ -2543,6 +2778,12 @@ type ServerInterface interface {
 	// UpdateStaff Rename a staff calendar
 	// (PATCH /v1/providers/{provider_id}/staff/{staff_id})
 	UpdateStaff(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params UpdateStaffParams)
+	// GetStaffSchedule A staff calendar's rules, breaks and time off (owner, receptionist or the staff member)
+	// (GET /v1/providers/{provider_id}/staff/{staff_id}/schedule)
+	GetStaffSchedule(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params GetStaffScheduleParams)
+	// ListPublicHolidays Public holidays of a Gregorian year
+	// (GET /v1/public-holidays)
+	ListPublicHolidays(w http.ResponseWriter, r *http.Request, params ListPublicHolidaysParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -2680,6 +2921,12 @@ func (_ Unimplemented) UpdateProvider(w http.ResponseWriter, r *http.Request, pr
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAvailability Bookable slots for a service, by local date
+// (GET /v1/providers/{provider_id}/availability)
+func (_ Unimplemented) GetAvailability(w http.ResponseWriter, r *http.Request, providerId string, params GetAvailabilityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // SetDefaultPolicy Make a policy version the business default
 // (PUT /v1/providers/{provider_id}/default-policy)
 func (_ Unimplemented) SetDefaultPolicy(w http.ResponseWriter, r *http.Request, providerId string, params SetDefaultPolicyParams) {
@@ -2713,6 +2960,12 @@ func (_ Unimplemented) ListPolicies(w http.ResponseWriter, r *http.Request, prov
 // CreatePolicy Create an immutable policy version
 // (POST /v1/providers/{provider_id}/policies)
 func (_ Unimplemented) CreatePolicy(w http.ResponseWriter, r *http.Request, providerId string, params CreatePolicyParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProviderSchedule Opening hours and provider-wide time off, including holiday closures
+// (GET /v1/providers/{provider_id}/schedule)
+func (_ Unimplemented) GetProviderSchedule(w http.ResponseWriter, r *http.Request, providerId string, params GetProviderScheduleParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -2779,6 +3032,18 @@ func (_ Unimplemented) CreateStaff(w http.ResponseWriter, r *http.Request, provi
 // UpdateStaff Rename a staff calendar
 // (PATCH /v1/providers/{provider_id}/staff/{staff_id})
 func (_ Unimplemented) UpdateStaff(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params UpdateStaffParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStaffSchedule A staff calendar's rules, breaks and time off (owner, receptionist or the staff member)
+// (GET /v1/providers/{provider_id}/staff/{staff_id}/schedule)
+func (_ Unimplemented) GetStaffSchedule(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params GetStaffScheduleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListPublicHolidays Public holidays of a Gregorian year
+// (GET /v1/public-holidays)
+func (_ Unimplemented) ListPublicHolidays(w http.ResponseWriter, r *http.Request, params ListPublicHolidaysParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3673,6 +3938,100 @@ func (siw *ServerInterfaceWrapper) UpdateProvider(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetAvailability operation middleware
+func (siw *ServerInterfaceWrapper) GetAvailability(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAvailabilityParams
+
+	// ------------- Required query parameter "service_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "service_id", r.URL.Query(), &params.ServiceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "service_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "option_ids" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "option_ids", r.URL.Query(), &params.OptionIds, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "option_ids"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "option_ids", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "staff_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "staff_id", r.URL.Query(), &params.StaffId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "staff_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staff_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "from_date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from_date", r.URL.Query(), &params.FromDate, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from_date"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from_date", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "days" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "days", r.URL.Query(), &params.Days, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "days"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "days", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAvailability(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SetDefaultPolicy operation middleware
 func (siw *ServerInterfaceWrapper) SetDefaultPolicy(w http.ResponseWriter, r *http.Request) {
 
@@ -3970,6 +4329,61 @@ func (siw *ServerInterfaceWrapper) CreatePolicy(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreatePolicy(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProviderSchedule operation middleware
+func (siw *ServerInterfaceWrapper) GetProviderSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProviderScheduleParams
+
+	// ------------- Optional query parameter "from_date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from_date", r.URL.Query(), &params.FromDate, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from_date"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from_date", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to_date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to_date", r.URL.Query(), &params.ToDate, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to_date"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to_date", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProviderSchedule(w, r, providerId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4614,6 +5028,103 @@ func (siw *ServerInterfaceWrapper) UpdateStaff(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// GetStaffSchedule operation middleware
+func (siw *ServerInterfaceWrapper) GetStaffSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "staff_id" -------------
+	var staffId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staff_id", chi.URLParam(r, "staff_id"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staff_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetStaffScheduleParams
+
+	// ------------- Optional query parameter "from_date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "from_date", r.URL.Query(), &params.FromDate, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from_date"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from_date", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "to_date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "to_date", r.URL.Query(), &params.ToDate, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to_date"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to_date", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStaffSchedule(w, r, providerId, staffId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListPublicHolidays operation middleware
+func (siw *ServerInterfaceWrapper) ListPublicHolidays(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPublicHolidaysParams
+
+	// ------------- Required query parameter "year" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "year", r.URL.Query(), &params.Year, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "year"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPublicHolidays(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -4844,6 +5355,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/providers/{provider_id}/policies", wrapper.CreatePolicy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/availability", wrapper.GetAvailability)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/schedule", wrapper.GetProviderSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/staff/{staff_id}/schedule", wrapper.GetStaffSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/public-holidays", wrapper.ListPublicHolidays)
 	})
 
 	return r

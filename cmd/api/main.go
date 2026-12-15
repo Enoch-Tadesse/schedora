@@ -12,11 +12,15 @@ import (
 	"syscall"
 	"time"
 
+	// Embedded zone database: provider zones must load in minimal images.
+	_ "time/tzdata"
+
 	"github.com/redis/go-redis/v9"
 
 	deliveryhttp "github.com/schedora/schedora/internal/delivery/http"
 	"github.com/schedora/schedora/internal/platform"
 	"github.com/schedora/schedora/internal/platform/auth"
+	"github.com/schedora/schedora/internal/platform/availcache"
 	"github.com/schedora/schedora/internal/platform/clock"
 	"github.com/schedora/schedora/internal/platform/cursor"
 	"github.com/schedora/schedora/internal/platform/metrics"
@@ -99,6 +103,12 @@ func run() error {
 	})
 	defer func() { _ = rdb.Close() }()
 	limiter := ratelimit.New(rdb, clk, logger, m, "rl:")
+	availabilitySvc := usecase.NewAvailabilityService(usecase.AvailabilityDeps{
+		DB:     db,
+		Clock:  clk,
+		Logger: logger,
+		Cache:  availcache.New(rdb, ""),
+	})
 
 	server := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
 		Logger:       logger,
@@ -106,6 +116,7 @@ func run() error {
 		Redis:        deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
 		Auth:         authSvc,
 		Providers:    providerSvc,
+		Availability: availabilitySvc,
 		CookieSecure: cfg.CookieSecure,
 		WebBaseURL:   cfg.WebBaseURL,
 	})
@@ -117,8 +128,9 @@ func run() error {
 			s, err := settings.Get(ctx)
 			return s.MinSupportedAppVersion, err
 		},
-		Limiter:     limiter,
-		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute),
+		Limiter: limiter,
+		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute).
+			Merge(deliveryhttp.AvailabilityRateLimits()),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,

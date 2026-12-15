@@ -11,7 +11,13 @@ import (
 	"syscall"
 	"time"
 
+	// Embedded zone database: provider zones must load in minimal images.
+	_ "time/tzdata"
+
+	"github.com/redis/go-redis/v9"
+
 	"github.com/schedora/schedora/internal/platform"
+	"github.com/schedora/schedora/internal/platform/availcache"
 	"github.com/schedora/schedora/internal/platform/clock"
 	"github.com/schedora/schedora/internal/platform/metrics"
 	"github.com/schedora/schedora/internal/repository"
@@ -46,8 +52,22 @@ func run() error {
 	defer pool.Close()
 	db := repository.NewDB(pool, clock.System{}, m)
 
+	// Short timeouts keep a Redis outage from stalling the dispatcher; a failed
+	// cache.bump is retried with backoff.
+	rdb := redis.NewClient(&redis.Options{
+		Addr: cfg.RedisAddr, Password: cfg.RedisPassword,
+		DialTimeout: 500 * time.Millisecond, DialerRetries: 1,
+		ReadTimeout: 500 * time.Millisecond, WriteTimeout: 500 * time.Millisecond,
+	})
+	defer func() { _ = rdb.Close() }()
+
 	dispatcher := worker.NewOutboxDispatcher(db, logger, m)
-	// No handlers are registered yet; notification handlers arrive in later stages.
+	worker.RegisterAvailabilityHandlers(dispatcher, availcache.New(rdb, ""), clock.System{})
+	sweep := worker.NewNextOpenSlotSweep(db, logger)
+	go worker.Every(ctx, time.Hour, "next_open_slot_sweep", logger, func(ctx context.Context) error {
+		_, err := sweep.RunOnce(ctx)
+		return err
+	})
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /metrics", m.Registry.Handler())

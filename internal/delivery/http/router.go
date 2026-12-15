@@ -34,6 +34,7 @@ type Server struct {
 	redis        Pinger
 	auth         *usecase.AuthService
 	providers    *usecase.ProviderService
+	availability *usecase.AvailabilityService
 	cookieSecure bool
 	webBaseURL   string
 }
@@ -45,6 +46,7 @@ type ServerDeps struct {
 	Redis        Pinger
 	Auth         *usecase.AuthService
 	Providers    *usecase.ProviderService
+	Availability *usecase.AvailabilityService
 	CookieSecure bool
 	WebBaseURL   string
 }
@@ -61,6 +63,7 @@ func NewServer(d ServerDeps) *Server {
 		redis:        d.Redis,
 		auth:         d.Auth,
 		providers:    d.Providers,
+		availability: d.Availability,
 		cookieSecure: d.CookieSecure,
 		webBaseURL:   d.WebBaseURL,
 	}
