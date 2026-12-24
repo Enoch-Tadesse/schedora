@@ -16,19 +16,34 @@ import (
 
 // Defines values for AttendeeKind.
 const (
-	Dependent AttendeeKind = "dependent"
-	Self      AttendeeKind = "self"
-	WalkIn    AttendeeKind = "walk_in"
+	AttendeeKindDependent AttendeeKind = "dependent"
+	AttendeeKindSelf      AttendeeKind = "self"
+	AttendeeKindWalkIn    AttendeeKind = "walk_in"
 )
 
 // Valid indicates whether the value is a known member of the AttendeeKind enum.
 func (e AttendeeKind) Valid() bool {
 	switch e {
-	case Dependent:
+	case AttendeeKindDependent:
 		return true
-	case Self:
+	case AttendeeKindSelf:
 		return true
-	case WalkIn:
+	case AttendeeKindWalkIn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AttendeeSuccessEnvelopeSuccess.
+const (
+	AttendeeSuccessEnvelopeSuccessTrue AttendeeSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the AttendeeSuccessEnvelopeSuccess enum.
+func (e AttendeeSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case AttendeeSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -67,37 +82,37 @@ func (e AvailabilitySuccessEnvelopeSuccess) Valid() bool {
 
 // Defines values for BookingPaymentStatus.
 const (
-	Awaiting       BookingPaymentStatus = "awaiting"
-	Forfeited      BookingPaymentStatus = "forfeited"
-	NotRequired    BookingPaymentStatus = "not_required"
-	Paid           BookingPaymentStatus = "paid"
-	PartlyRefunded BookingPaymentStatus = "partly_refunded"
-	RefundDue      BookingPaymentStatus = "refund_due"
-	Refunded       BookingPaymentStatus = "refunded"
-	Released       BookingPaymentStatus = "released"
-	Waived         BookingPaymentStatus = "waived"
+	BookingPaymentStatusAwaiting       BookingPaymentStatus = "awaiting"
+	BookingPaymentStatusForfeited      BookingPaymentStatus = "forfeited"
+	BookingPaymentStatusNotRequired    BookingPaymentStatus = "not_required"
+	BookingPaymentStatusPaid           BookingPaymentStatus = "paid"
+	BookingPaymentStatusPartlyRefunded BookingPaymentStatus = "partly_refunded"
+	BookingPaymentStatusRefundDue      BookingPaymentStatus = "refund_due"
+	BookingPaymentStatusRefunded       BookingPaymentStatus = "refunded"
+	BookingPaymentStatusReleased       BookingPaymentStatus = "released"
+	BookingPaymentStatusWaived         BookingPaymentStatus = "waived"
 )
 
 // Valid indicates whether the value is a known member of the BookingPaymentStatus enum.
 func (e BookingPaymentStatus) Valid() bool {
 	switch e {
-	case Awaiting:
+	case BookingPaymentStatusAwaiting:
 		return true
-	case Forfeited:
+	case BookingPaymentStatusForfeited:
 		return true
-	case NotRequired:
+	case BookingPaymentStatusNotRequired:
 		return true
-	case Paid:
+	case BookingPaymentStatusPaid:
 		return true
-	case PartlyRefunded:
+	case BookingPaymentStatusPartlyRefunded:
 		return true
-	case RefundDue:
+	case BookingPaymentStatusRefundDue:
 		return true
-	case Refunded:
+	case BookingPaymentStatusRefunded:
 		return true
-	case Released:
+	case BookingPaymentStatusReleased:
 		return true
-	case Waived:
+	case BookingPaymentStatusWaived:
 		return true
 	default:
 		return false
@@ -106,34 +121,34 @@ func (e BookingPaymentStatus) Valid() bool {
 
 // Defines values for BookingStatus.
 const (
-	Cancelled      BookingStatus = "cancelled"
-	Completed      BookingStatus = "completed"
-	Confirmed      BookingStatus = "confirmed"
-	Declined       BookingStatus = "declined"
-	Expired        BookingStatus = "expired"
-	NoShow         BookingStatus = "no_show"
-	Pending        BookingStatus = "pending"
-	ProviderNoShow BookingStatus = "provider_no_show"
+	BookingStatusCancelled      BookingStatus = "cancelled"
+	BookingStatusCompleted      BookingStatus = "completed"
+	BookingStatusConfirmed      BookingStatus = "confirmed"
+	BookingStatusDeclined       BookingStatus = "declined"
+	BookingStatusExpired        BookingStatus = "expired"
+	BookingStatusNoShow         BookingStatus = "no_show"
+	BookingStatusPending        BookingStatus = "pending"
+	BookingStatusProviderNoShow BookingStatus = "provider_no_show"
 )
 
 // Valid indicates whether the value is a known member of the BookingStatus enum.
 func (e BookingStatus) Valid() bool {
 	switch e {
-	case Cancelled:
+	case BookingStatusCancelled:
 		return true
-	case Completed:
+	case BookingStatusCompleted:
 		return true
-	case Confirmed:
+	case BookingStatusConfirmed:
 		return true
-	case Declined:
+	case BookingStatusDeclined:
 		return true
-	case Expired:
+	case BookingStatusExpired:
 		return true
-	case NoShow:
+	case BookingStatusNoShow:
 		return true
-	case Pending:
+	case BookingStatusPending:
 		return true
-	case ProviderNoShow:
+	case BookingStatusProviderNoShow:
 		return true
 	default:
 		return false
@@ -191,6 +206,117 @@ func (e BookingsPageSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for CalendarBookingCreatedByRole.
+const (
+	CalendarBookingCreatedByRoleCustomer     CalendarBookingCreatedByRole = "customer"
+	CalendarBookingCreatedByRoleOwner        CalendarBookingCreatedByRole = "owner"
+	CalendarBookingCreatedByRoleReceptionist CalendarBookingCreatedByRole = "receptionist"
+)
+
+// Valid indicates whether the value is a known member of the CalendarBookingCreatedByRole enum.
+func (e CalendarBookingCreatedByRole) Valid() bool {
+	switch e {
+	case CalendarBookingCreatedByRoleCustomer:
+		return true
+	case CalendarBookingCreatedByRoleOwner:
+		return true
+	case CalendarBookingCreatedByRoleReceptionist:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CalendarBookingPaymentStatus.
+const (
+	CalendarBookingPaymentStatusAwaiting       CalendarBookingPaymentStatus = "awaiting"
+	CalendarBookingPaymentStatusForfeited      CalendarBookingPaymentStatus = "forfeited"
+	CalendarBookingPaymentStatusNotRequired    CalendarBookingPaymentStatus = "not_required"
+	CalendarBookingPaymentStatusPaid           CalendarBookingPaymentStatus = "paid"
+	CalendarBookingPaymentStatusPartlyRefunded CalendarBookingPaymentStatus = "partly_refunded"
+	CalendarBookingPaymentStatusRefundDue      CalendarBookingPaymentStatus = "refund_due"
+	CalendarBookingPaymentStatusRefunded       CalendarBookingPaymentStatus = "refunded"
+	CalendarBookingPaymentStatusReleased       CalendarBookingPaymentStatus = "released"
+	CalendarBookingPaymentStatusWaived         CalendarBookingPaymentStatus = "waived"
+)
+
+// Valid indicates whether the value is a known member of the CalendarBookingPaymentStatus enum.
+func (e CalendarBookingPaymentStatus) Valid() bool {
+	switch e {
+	case CalendarBookingPaymentStatusAwaiting:
+		return true
+	case CalendarBookingPaymentStatusForfeited:
+		return true
+	case CalendarBookingPaymentStatusNotRequired:
+		return true
+	case CalendarBookingPaymentStatusPaid:
+		return true
+	case CalendarBookingPaymentStatusPartlyRefunded:
+		return true
+	case CalendarBookingPaymentStatusRefundDue:
+		return true
+	case CalendarBookingPaymentStatusRefunded:
+		return true
+	case CalendarBookingPaymentStatusReleased:
+		return true
+	case CalendarBookingPaymentStatusWaived:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CalendarBookingStatus.
+const (
+	CalendarBookingStatusCancelled      CalendarBookingStatus = "cancelled"
+	CalendarBookingStatusCompleted      CalendarBookingStatus = "completed"
+	CalendarBookingStatusConfirmed      CalendarBookingStatus = "confirmed"
+	CalendarBookingStatusDeclined       CalendarBookingStatus = "declined"
+	CalendarBookingStatusExpired        CalendarBookingStatus = "expired"
+	CalendarBookingStatusNoShow         CalendarBookingStatus = "no_show"
+	CalendarBookingStatusPending        CalendarBookingStatus = "pending"
+	CalendarBookingStatusProviderNoShow CalendarBookingStatus = "provider_no_show"
+)
+
+// Valid indicates whether the value is a known member of the CalendarBookingStatus enum.
+func (e CalendarBookingStatus) Valid() bool {
+	switch e {
+	case CalendarBookingStatusCancelled:
+		return true
+	case CalendarBookingStatusCompleted:
+		return true
+	case CalendarBookingStatusConfirmed:
+		return true
+	case CalendarBookingStatusDeclined:
+		return true
+	case CalendarBookingStatusExpired:
+		return true
+	case CalendarBookingStatusNoShow:
+		return true
+	case CalendarBookingStatusPending:
+		return true
+	case CalendarBookingStatusProviderNoShow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CalendarSuccessEnvelopeSuccess.
+const (
+	CalendarSuccessEnvelopeSuccessTrue CalendarSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the CalendarSuccessEnvelopeSuccess enum.
+func (e CalendarSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case CalendarSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CancellationPreviewConsequence.
 const (
 	CancellationPreviewConsequenceDepositForfeited CancellationPreviewConsequence = "deposit_forfeited"
@@ -221,6 +347,72 @@ const (
 func (e CancellationPreviewSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case CancellationPreviewSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClaimCodeSuccessEnvelopeSuccess.
+const (
+	ClaimCodeSuccessEnvelopeSuccessTrue ClaimCodeSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ClaimCodeSuccessEnvelopeSuccess enum.
+func (e ClaimCodeSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ClaimCodeSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeskAttendeeKind.
+const (
+	DeskAttendeeKindDependent DeskAttendeeKind = "dependent"
+	DeskAttendeeKindSelf      DeskAttendeeKind = "self"
+	DeskAttendeeKindWalkIn    DeskAttendeeKind = "walk_in"
+)
+
+// Valid indicates whether the value is a known member of the DeskAttendeeKind enum.
+func (e DeskAttendeeKind) Valid() bool {
+	switch e {
+	case DeskAttendeeKindDependent:
+		return true
+	case DeskAttendeeKindSelf:
+		return true
+	case DeskAttendeeKindWalkIn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeskAttendeesSuccessEnvelopeSuccess.
+const (
+	DeskAttendeesSuccessEnvelopeSuccessTrue DeskAttendeesSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the DeskAttendeesSuccessEnvelopeSuccess enum.
+func (e DeskAttendeesSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case DeskAttendeesSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeskBookingSuccessEnvelopeSuccess.
+const (
+	DeskBookingSuccessEnvelopeSuccessTrue DeskBookingSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the DeskBookingSuccessEnvelopeSuccess enum.
+func (e DeskBookingSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case DeskBookingSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -824,6 +1016,63 @@ func (e ProviderStatus) Valid() bool {
 	}
 }
 
+// Defines values for ProviderBookingAttendeeKind.
+const (
+	ProviderBookingAttendeeKindDependent ProviderBookingAttendeeKind = "dependent"
+	ProviderBookingAttendeeKindSelf      ProviderBookingAttendeeKind = "self"
+	ProviderBookingAttendeeKindWalkIn    ProviderBookingAttendeeKind = "walk_in"
+)
+
+// Valid indicates whether the value is a known member of the ProviderBookingAttendeeKind enum.
+func (e ProviderBookingAttendeeKind) Valid() bool {
+	switch e {
+	case ProviderBookingAttendeeKindDependent:
+		return true
+	case ProviderBookingAttendeeKindSelf:
+		return true
+	case ProviderBookingAttendeeKindWalkIn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderBookingCreatedByRole.
+const (
+	ProviderBookingCreatedByRoleCustomer     ProviderBookingCreatedByRole = "customer"
+	ProviderBookingCreatedByRoleOwner        ProviderBookingCreatedByRole = "owner"
+	ProviderBookingCreatedByRoleReceptionist ProviderBookingCreatedByRole = "receptionist"
+)
+
+// Valid indicates whether the value is a known member of the ProviderBookingCreatedByRole enum.
+func (e ProviderBookingCreatedByRole) Valid() bool {
+	switch e {
+	case ProviderBookingCreatedByRoleCustomer:
+		return true
+	case ProviderBookingCreatedByRoleOwner:
+		return true
+	case ProviderBookingCreatedByRoleReceptionist:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProviderBookingSuccessEnvelopeSuccess.
+const (
+	ProviderBookingSuccessEnvelopeSuccessTrue ProviderBookingSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ProviderBookingSuccessEnvelopeSuccess enum.
+func (e ProviderBookingSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ProviderBookingSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderPageBookingMode.
 const (
 	ProviderPageBookingModeApproval ProviderPageBookingMode = "approval"
@@ -1166,6 +1415,21 @@ func (e SessionsPageSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for StaffFeedLinkSuccessEnvelopeSuccess.
+const (
+	StaffFeedLinkSuccessEnvelopeSuccessTrue StaffFeedLinkSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the StaffFeedLinkSuccessEnvelopeSuccess enum.
+func (e StaffFeedLinkSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case StaffFeedLinkSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StaffListSuccessEnvelopeSuccess.
 const (
 	StaffListSuccessEnvelopeSuccessTrue StaffListSuccessEnvelopeSuccess = true
@@ -1303,16 +1567,16 @@ func (e UserAccountStatus) Valid() bool {
 
 // Defines values for UserPlatformRole.
 const (
-	Admin    UserPlatformRole = "admin"
-	Customer UserPlatformRole = "customer"
+	UserPlatformRoleAdmin    UserPlatformRole = "admin"
+	UserPlatformRoleCustomer UserPlatformRole = "customer"
 )
 
 // Valid indicates whether the value is a known member of the UserPlatformRole enum.
 func (e UserPlatformRole) Valid() bool {
 	switch e {
-	case Admin:
+	case UserPlatformRoleAdmin:
 		return true
-	case Customer:
+	case UserPlatformRoleCustomer:
 		return true
 	default:
 		return false
@@ -1361,6 +1625,21 @@ const (
 func (e SchedoraClient) Valid() bool {
 	switch e {
 	case SchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClaimAttendeeParamsXSchedoraClient.
+const (
+	ClaimAttendeeParamsXSchedoraClientWeb ClaimAttendeeParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ClaimAttendeeParamsXSchedoraClient enum.
+func (e ClaimAttendeeParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case ClaimAttendeeParamsXSchedoraClientWeb:
 		return true
 	default:
 		return false
@@ -1649,6 +1928,36 @@ func (e UpdateProviderParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for CreateClaimCodeParamsXSchedoraClient.
+const (
+	CreateClaimCodeParamsXSchedoraClientWeb CreateClaimCodeParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateClaimCodeParamsXSchedoraClient enum.
+func (e CreateClaimCodeParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateClaimCodeParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateProviderBookingParamsXSchedoraClient.
+const (
+	CreateProviderBookingParamsXSchedoraClientWeb CreateProviderBookingParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateProviderBookingParamsXSchedoraClient enum.
+func (e CreateProviderBookingParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateProviderBookingParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApproveBookingParamsXSchedoraClient.
 const (
 	ApproveBookingParamsXSchedoraClientWeb ApproveBookingParamsXSchedoraClient = "web"
@@ -1889,6 +2198,21 @@ func (e UpdateStaffParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for CreateStaffFeedLinkParamsXSchedoraClient.
+const (
+	CreateStaffFeedLinkParamsXSchedoraClientWeb CreateStaffFeedLinkParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateStaffFeedLinkParamsXSchedoraClient enum.
+func (e CreateStaffFeedLinkParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateStaffFeedLinkParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateQuoteParamsXSchedoraClient.
 const (
 	CreateQuoteParamsXSchedoraClientWeb CreateQuoteParamsXSchedoraClient = "web"
@@ -1918,6 +2242,15 @@ type Attendee struct {
 
 // AttendeeKind defines model for Attendee.Kind.
 type AttendeeKind string
+
+// AttendeeSuccessEnvelope defines model for AttendeeSuccessEnvelope.
+type AttendeeSuccessEnvelope struct {
+	Data    Attendee                       `json:"data"`
+	Success AttendeeSuccessEnvelopeSuccess `json:"success"`
+}
+
+// AttendeeSuccessEnvelopeSuccess defines model for AttendeeSuccessEnvelope.Success.
+type AttendeeSuccessEnvelopeSuccess bool
 
 // AttendeesData defines model for AttendeesData.
 type AttendeesData struct {
@@ -2090,6 +2423,66 @@ type BookingsPageSuccessEnvelope struct {
 // BookingsPageSuccessEnvelopeSuccess defines model for BookingsPageSuccessEnvelope.Success.
 type BookingsPageSuccessEnvelopeSuccess bool
 
+// Calendar defines model for Calendar.
+type Calendar struct {
+	GeneratedAt time.Time         `json:"generated_at"`
+	Items       []CalendarBooking `json:"items"`
+	Staff       []NamedRef        `json:"staff"`
+	TimeOff     []TimeOff         `json:"time_off"`
+	TimeZone    string            `json:"time_zone"`
+
+	// Working When each staff member works; everything else is unavailable.
+	Working []StaffTime `json:"working"`
+}
+
+// CalendarAttendee defines model for CalendarAttendee.
+type CalendarAttendee struct {
+	DisplayName string `json:"display_name"`
+
+	// PhoneE164 Null for the staff role.
+	PhoneE164     *string `json:"phone_e164"`
+	PhoneVerified bool    `json:"phone_verified"`
+}
+
+// CalendarBooking defines model for CalendarBooking.
+type CalendarBooking struct {
+	// Appointment Half-open range [start, end) in UTC.
+	Appointment         TimeRange                    `json:"appointment"`
+	Attendee            CalendarAttendee             `json:"attendee"`
+	CreatedByRole       CalendarBookingCreatedByRole `json:"created_by_role"`
+	CustomerUnreachable bool                         `json:"customer_unreachable"`
+	Id                  string                       `json:"id"`
+	OpenReport          bool                         `json:"open_report"`
+	OverrideReason      *string                      `json:"override_reason"`
+	PaymentStatus       CalendarBookingPaymentStatus `json:"payment_status"`
+	ReminderUndelivered bool                         `json:"reminder_undelivered"`
+	ServiceName         string                       `json:"service_name"`
+
+	// StaffBlocked Half-open range [start, end) in UTC.
+	StaffBlocked TimeRange             `json:"staff_blocked"`
+	StaffId      string                `json:"staff_id"`
+	Status       CalendarBookingStatus `json:"status"`
+	Version      int                   `json:"version"`
+}
+
+// CalendarBookingCreatedByRole defines model for CalendarBooking.CreatedByRole.
+type CalendarBookingCreatedByRole string
+
+// CalendarBookingPaymentStatus defines model for CalendarBooking.PaymentStatus.
+type CalendarBookingPaymentStatus string
+
+// CalendarBookingStatus defines model for CalendarBooking.Status.
+type CalendarBookingStatus string
+
+// CalendarSuccessEnvelope defines model for CalendarSuccessEnvelope.
+type CalendarSuccessEnvelope struct {
+	Data    Calendar                       `json:"data"`
+	Success CalendarSuccessEnvelopeSuccess `json:"success"`
+}
+
+// CalendarSuccessEnvelopeSuccess defines model for CalendarSuccessEnvelope.Success.
+type CalendarSuccessEnvelopeSuccess bool
+
 // CancelBookingRequest defines model for CancelBookingRequest.
 type CancelBookingRequest struct {
 	// AcknowledgeConsequence Must be true when the cancellation is late.
@@ -2122,6 +2515,27 @@ type CancellationPreviewSuccessEnvelope struct {
 // CancellationPreviewSuccessEnvelopeSuccess defines model for CancellationPreviewSuccessEnvelope.Success.
 type CancellationPreviewSuccessEnvelopeSuccess bool
 
+// ClaimAttendeeRequest defines model for ClaimAttendeeRequest.
+type ClaimAttendeeRequest struct {
+	// Code 6 digits.
+	Code string `json:"code"`
+}
+
+// ClaimCode defines model for ClaimCode.
+type ClaimCode struct {
+	Code      string    `json:"code"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// ClaimCodeSuccessEnvelope defines model for ClaimCodeSuccessEnvelope.
+type ClaimCodeSuccessEnvelope struct {
+	Data    ClaimCode                       `json:"data"`
+	Success ClaimCodeSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ClaimCodeSuccessEnvelopeSuccess defines model for ClaimCodeSuccessEnvelope.Success.
+type ClaimCodeSuccessEnvelopeSuccess bool
+
 // CreateBookingRequest defines model for CreateBookingRequest.
 type CreateBookingRequest struct {
 	AcceptedTotalMinor int64     `json:"accepted_total_minor"`
@@ -2147,6 +2561,20 @@ type CreatePolicyRequest struct {
 	DepositValue            int64  `json:"deposit_value"`
 	LateCancelConsequence   string `json:"late_cancel_consequence"`
 	RescheduleLimit         int    `json:"reschedule_limit"`
+}
+
+// CreateProviderBookingRequest defines model for CreateProviderBookingRequest.
+type CreateProviderBookingRequest struct {
+	Attendee  DeskAttendeeChoice `json:"attendee"`
+	OptionIds *[]string          `json:"option_ids,omitempty"`
+
+	// OverrideReason Books outside working hours; recorded in the audit log.
+	OverrideReason *string `json:"override_reason,omitempty"`
+	ServiceId      string  `json:"service_id"`
+
+	// StaffId Leave out for any available staff.
+	StaffId *string   `json:"staff_id,omitempty"`
+	Start   time.Time `json:"start"`
 }
 
 // CreateProviderRequest defines model for CreateProviderRequest.
@@ -2181,6 +2609,57 @@ type CreateServiceRequest struct {
 	PriceMinor          int64   `json:"price_minor"`
 	Sensitive           *bool   `json:"sensitive,omitempty"`
 }
+
+// DeskAttendee defines model for DeskAttendee.
+type DeskAttendee struct {
+	DisplayName   string           `json:"display_name"`
+	Id            string           `json:"id"`
+	Kind          DeskAttendeeKind `json:"kind"`
+	PhoneE164     *string          `json:"phone_e164"`
+	PhoneVerified bool             `json:"phone_verified"`
+}
+
+// DeskAttendeeKind defines model for DeskAttendee.Kind.
+type DeskAttendeeKind string
+
+// DeskAttendeeChoice defines model for DeskAttendeeChoice.
+type DeskAttendeeChoice struct {
+	// AttendeeId Someone the business knows; leave out for a new walk-in.
+	AttendeeId  *string `json:"attendee_id,omitempty"`
+	DisplayName *string `json:"display_name,omitempty"`
+	PhoneE164   *string `json:"phone_e164,omitempty"`
+}
+
+// DeskAttendeesData defines model for DeskAttendeesData.
+type DeskAttendeesData struct {
+	Items []DeskAttendee `json:"items"`
+}
+
+// DeskAttendeesSuccessEnvelope defines model for DeskAttendeesSuccessEnvelope.
+type DeskAttendeesSuccessEnvelope struct {
+	Data    DeskAttendeesData                   `json:"data"`
+	Success DeskAttendeesSuccessEnvelopeSuccess `json:"success"`
+}
+
+// DeskAttendeesSuccessEnvelopeSuccess defines model for DeskAttendeesSuccessEnvelope.Success.
+type DeskAttendeesSuccessEnvelopeSuccess bool
+
+// DeskBooking defines model for DeskBooking.
+type DeskBooking struct {
+	Booking Booking `json:"booking"`
+
+	// DuplicateWarning The new walk-in's phone was already known to this business.
+	DuplicateWarning bool `json:"duplicate_warning"`
+}
+
+// DeskBookingSuccessEnvelope defines model for DeskBookingSuccessEnvelope.
+type DeskBookingSuccessEnvelope struct {
+	Data    DeskBooking                       `json:"data"`
+	Success DeskBookingSuccessEnvelopeSuccess `json:"success"`
+}
+
+// DeskBookingSuccessEnvelopeSuccess defines model for DeskBookingSuccessEnvelope.Success.
+type DeskBookingSuccessEnvelopeSuccess bool
 
 // EmptySuccessEnvelope defines model for EmptySuccessEnvelope.
 type EmptySuccessEnvelope struct {
@@ -2496,6 +2975,36 @@ type ProviderCategory string
 
 // ProviderStatus defines model for Provider.Status.
 type ProviderStatus string
+
+// ProviderBooking defines model for ProviderBooking.
+type ProviderBooking struct {
+	Attendee     CalendarAttendee            `json:"attendee"`
+	AttendeeKind ProviderBookingAttendeeKind `json:"attendee_kind"`
+	Booking      Booking                     `json:"booking"`
+
+	// Claimable A claim code can be issued for the attendee.
+	Claimable     bool                         `json:"claimable"`
+	CreatedByRole ProviderBookingCreatedByRole `json:"created_by_role"`
+
+	// History The latest 20 entries, newest first.
+	History        []HistoryEntry `json:"history"`
+	OverrideReason *string        `json:"override_reason"`
+}
+
+// ProviderBookingAttendeeKind defines model for ProviderBooking.AttendeeKind.
+type ProviderBookingAttendeeKind string
+
+// ProviderBookingCreatedByRole defines model for ProviderBooking.CreatedByRole.
+type ProviderBookingCreatedByRole string
+
+// ProviderBookingSuccessEnvelope defines model for ProviderBookingSuccessEnvelope.
+type ProviderBookingSuccessEnvelope struct {
+	Data    ProviderBooking                       `json:"data"`
+	Success ProviderBookingSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ProviderBookingSuccessEnvelopeSuccess defines model for ProviderBookingSuccessEnvelope.Success.
+type ProviderBookingSuccessEnvelopeSuccess bool
 
 // ProviderPage defines model for ProviderPage.
 type ProviderPage struct {
@@ -2870,6 +3379,20 @@ type Staff struct {
 	ServiceIds      []string `json:"service_ids"`
 }
 
+// StaffFeedLink defines model for StaffFeedLink.
+type StaffFeedLink struct {
+	FeedUrl string `json:"feed_url"`
+}
+
+// StaffFeedLinkSuccessEnvelope defines model for StaffFeedLinkSuccessEnvelope.
+type StaffFeedLinkSuccessEnvelope struct {
+	Data    StaffFeedLink                       `json:"data"`
+	Success StaffFeedLinkSuccessEnvelopeSuccess `json:"success"`
+}
+
+// StaffFeedLinkSuccessEnvelopeSuccess defines model for StaffFeedLinkSuccessEnvelope.Success.
+type StaffFeedLinkSuccessEnvelopeSuccess bool
+
 // StaffListData defines model for StaffListData.
 type StaffListData struct {
 	Items []Staff `json:"items"`
@@ -2897,6 +3420,13 @@ type StaffSuccessEnvelope struct {
 
 // StaffSuccessEnvelopeSuccess defines model for StaffSuccessEnvelope.Success.
 type StaffSuccessEnvelopeSuccess bool
+
+// StaffTime defines model for StaffTime.
+type StaffTime struct {
+	// During Half-open range [start, end) in UTC.
+	During  TimeRange `json:"during"`
+	StaffId string    `json:"staff_id"`
+}
 
 // SuccessEnvelope defines model for SuccessEnvelope.
 type SuccessEnvelope struct {
@@ -3117,6 +3647,15 @@ type Unprocessable = ErrorEnvelope
 // ValidationFailed defines model for ValidationFailed.
 type ValidationFailed = ErrorEnvelope
 
+// ClaimAttendeeParams defines parameters for ClaimAttendee.
+type ClaimAttendeeParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient ClaimAttendeeParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// ClaimAttendeeParamsXSchedoraClient defines parameters for ClaimAttendee.
+type ClaimAttendeeParamsXSchedoraClient string
+
 // LogoutAuthParams defines parameters for LogoutAuth.
 type LogoutAuthParams struct {
 	// XSchedoraClient Required on every state-changing request (CSRF check).
@@ -3302,6 +3841,21 @@ type UpdateProviderParams struct {
 // UpdateProviderParamsXSchedoraClient defines parameters for UpdateProvider.
 type UpdateProviderParamsXSchedoraClient string
 
+// SearchProviderAttendeesParams defines parameters for SearchProviderAttendees.
+type SearchProviderAttendeesParams struct {
+	// Q 2 to 80 characters of a name or phone number.
+	Q string `form:"q" json:"q"`
+}
+
+// CreateClaimCodeParams defines parameters for CreateClaimCode.
+type CreateClaimCodeParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateClaimCodeParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreateClaimCodeParamsXSchedoraClient defines parameters for CreateClaimCode.
+type CreateClaimCodeParamsXSchedoraClient string
+
 // GetAvailabilityParams defines parameters for GetAvailability.
 type GetAvailabilityParams struct {
 	ServiceId string `form:"service_id" json:"service_id"`
@@ -3323,6 +3877,18 @@ type ListBookingRequestsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// CreateProviderBookingParams defines parameters for CreateProviderBooking.
+type CreateProviderBookingParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateProviderBookingParamsXSchedoraClient `json:"X-Schedora-Client"`
+
+	// IdempotencyKey Generated once per user action and reused on retries (TSP 5.6).
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateProviderBookingParamsXSchedoraClient defines parameters for CreateProviderBooking.
+type CreateProviderBookingParamsXSchedoraClient string
 
 // ApproveBookingParams defines parameters for ApproveBooking.
 type ApproveBookingParams struct {
@@ -3359,6 +3925,16 @@ type DeclineBookingParams struct {
 
 // DeclineBookingParamsXSchedoraClient defines parameters for DeclineBooking.
 type DeclineBookingParamsXSchedoraClient string
+
+// GetProviderCalendarParams defines parameters for GetProviderCalendar.
+type GetProviderCalendarParams struct {
+	// From First local date, YYYY-MM-DD, in the provider's zone.
+	From string `form:"from" json:"from"`
+
+	// To Last local date, YYYY-MM-DD, inclusive.
+	To      string  `form:"to" json:"to"`
+	StaffId *string `form:"staff_id,omitempty" json:"staff_id,omitempty"`
+}
 
 // SetDefaultPolicyParams defines parameters for SetDefaultPolicy.
 type SetDefaultPolicyParams struct {
@@ -3498,6 +4074,15 @@ type UpdateStaffParams struct {
 // UpdateStaffParamsXSchedoraClient defines parameters for UpdateStaff.
 type UpdateStaffParamsXSchedoraClient string
 
+// CreateStaffFeedLinkParams defines parameters for CreateStaffFeedLink.
+type CreateStaffFeedLinkParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateStaffFeedLinkParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreateStaffFeedLinkParamsXSchedoraClient defines parameters for CreateStaffFeedLink.
+type CreateStaffFeedLinkParamsXSchedoraClient string
+
 // GetStaffScheduleParams defines parameters for GetStaffSchedule.
 type GetStaffScheduleParams struct {
 	// FromDate First local date, YYYY-MM-DD; defaults to today in the provider's zone.
@@ -3528,6 +4113,15 @@ type CreateQuoteParams struct {
 // CreateQuoteParamsXSchedoraClient defines parameters for CreateQuote.
 type CreateQuoteParamsXSchedoraClient string
 
+// GetStaffFeedParams defines parameters for GetStaffFeed.
+type GetStaffFeedParams struct {
+	// Key Feed key; a missing or wrong key is 404.
+	Key *string `form:"key,omitempty" json:"key,omitempty"`
+}
+
+// ClaimAttendeeJSONRequestBody defines body for ClaimAttendee for application/json ContentType.
+type ClaimAttendeeJSONRequestBody = ClaimAttendeeRequest
+
 // RecoverTOTPJSONRequestBody defines body for RecoverTOTP for application/json ContentType.
 type RecoverTOTPJSONRequestBody = TOTPRecoverRequest
 
@@ -3548,6 +4142,9 @@ type CreateProviderJSONRequestBody = CreateProviderRequest
 
 // UpdateProviderJSONRequestBody defines body for UpdateProvider for application/json ContentType.
 type UpdateProviderJSONRequestBody = UpdateProviderRequest
+
+// CreateProviderBookingJSONRequestBody defines body for CreateProviderBooking for application/json ContentType.
+type CreateProviderBookingJSONRequestBody = CreateProviderBookingRequest
 
 // ApproveBookingJSONRequestBody defines body for ApproveBooking for application/json ContentType.
 type ApproveBookingJSONRequestBody = BookingVersionRequest
@@ -3599,6 +4196,9 @@ type ServerInterface interface {
 	// GetReadyz Readiness check for PostgreSQL and Redis
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
+	// ClaimAttendee Claim a walk-in profile with a code from the front desk
+	// (POST /v1/attendee-claims)
+	ClaimAttendee(w http.ResponseWriter, r *http.Request, params ClaimAttendeeParams)
 	// LogoutAuth Revoke current session and clear session cookies
 	// (POST /v1/auth/logout)
 	LogoutAuth(w http.ResponseWriter, r *http.Request, params LogoutAuthParams)
@@ -3680,12 +4280,24 @@ type ServerInterface interface {
 	// UpdateProvider Change profile and booking rules
 	// (PATCH /v1/providers/{provider_id})
 	UpdateProvider(w http.ResponseWriter, r *http.Request, providerId string, params UpdateProviderParams)
+	// SearchProviderAttendees People this business has booked, by name or phone
+	// (GET /v1/providers/{provider_id}/attendees)
+	SearchProviderAttendees(w http.ResponseWriter, r *http.Request, providerId string, params SearchProviderAttendeesParams)
+	// CreateClaimCode Issue a code that lets a customer claim a walk-in profile
+	// (POST /v1/providers/{provider_id}/attendees/{attendee_id}/claim-codes)
+	CreateClaimCode(w http.ResponseWriter, r *http.Request, providerId string, attendeeId string, params CreateClaimCodeParams)
 	// GetAvailability Bookable slots for a service, by local date
 	// (GET /v1/providers/{provider_id}/availability)
 	GetAvailability(w http.ResponseWriter, r *http.Request, providerId string, params GetAvailabilityParams)
 	// ListBookingRequests Requests waiting for approval, oldest deadline first
 	// (GET /v1/providers/{provider_id}/booking-requests)
 	ListBookingRequests(w http.ResponseWriter, r *http.Request, providerId string, params ListBookingRequestsParams)
+	// CreateProviderBooking Book for a walk-in or a caller
+	// (POST /v1/providers/{provider_id}/bookings)
+	CreateProviderBooking(w http.ResponseWriter, r *http.Request, providerId string, params CreateProviderBookingParams)
+	// GetProviderBooking One booking as the business sees it
+	// (GET /v1/providers/{provider_id}/bookings/{booking_id})
+	GetProviderBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string)
 	// ApproveBooking Accept a booking request
 	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/approve)
 	ApproveBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params ApproveBookingParams)
@@ -3695,6 +4307,9 @@ type ServerInterface interface {
 	// DeclineBooking Refuse a booking request with a reason
 	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/decline)
 	DeclineBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params DeclineBookingParams)
+	// GetProviderCalendar Bookings and working time of the business, at most 31 days
+	// (GET /v1/providers/{provider_id}/calendar)
+	GetProviderCalendar(w http.ResponseWriter, r *http.Request, providerId string, params GetProviderCalendarParams)
 	// SetDefaultPolicy Make a policy version the business default
 	// (PUT /v1/providers/{provider_id}/default-policy)
 	SetDefaultPolicy(w http.ResponseWriter, r *http.Request, providerId string, params SetDefaultPolicyParams)
@@ -3749,6 +4364,9 @@ type ServerInterface interface {
 	// UpdateStaff Rename a staff calendar
 	// (PATCH /v1/providers/{provider_id}/staff/{staff_id})
 	UpdateStaff(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params UpdateStaffParams)
+	// CreateStaffFeedLink Make a new calendar feed link and stop the old one
+	// (POST /v1/providers/{provider_id}/staff/{staff_id}/ics-key)
+	CreateStaffFeedLink(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params CreateStaffFeedLinkParams)
 	// GetStaffSchedule A staff calendar's rules, breaks and time off (owner, receptionist or the staff member)
 	// (GET /v1/providers/{provider_id}/staff/{staff_id}/schedule)
 	GetStaffSchedule(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params GetStaffScheduleParams)
@@ -3764,6 +4382,9 @@ type ServerInterface interface {
 	// CreateQuote Price a booking and run every check except the insert
 	// (POST /v1/quotes)
 	CreateQuote(w http.ResponseWriter, r *http.Request, params CreateQuoteParams)
+	// GetStaffFeed Staff calendar feed
+	// (GET /v1/staff/{staff_id}/calendar.ics)
+	GetStaffFeed(w http.ResponseWriter, r *http.Request, staffId string, params GetStaffFeedParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -3778,6 +4399,12 @@ func (_ Unimplemented) GetHealthz(w http.ResponseWriter, r *http.Request) {
 // GetReadyz Readiness check for PostgreSQL and Redis
 // (GET /readyz)
 func (_ Unimplemented) GetReadyz(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ClaimAttendee Claim a walk-in profile with a code from the front desk
+// (POST /v1/attendee-claims)
+func (_ Unimplemented) ClaimAttendee(w http.ResponseWriter, r *http.Request, params ClaimAttendeeParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3943,6 +4570,18 @@ func (_ Unimplemented) UpdateProvider(w http.ResponseWriter, r *http.Request, pr
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// SearchProviderAttendees People this business has booked, by name or phone
+// (GET /v1/providers/{provider_id}/attendees)
+func (_ Unimplemented) SearchProviderAttendees(w http.ResponseWriter, r *http.Request, providerId string, params SearchProviderAttendeesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateClaimCode Issue a code that lets a customer claim a walk-in profile
+// (POST /v1/providers/{provider_id}/attendees/{attendee_id}/claim-codes)
+func (_ Unimplemented) CreateClaimCode(w http.ResponseWriter, r *http.Request, providerId string, attendeeId string, params CreateClaimCodeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetAvailability Bookable slots for a service, by local date
 // (GET /v1/providers/{provider_id}/availability)
 func (_ Unimplemented) GetAvailability(w http.ResponseWriter, r *http.Request, providerId string, params GetAvailabilityParams) {
@@ -3952,6 +4591,18 @@ func (_ Unimplemented) GetAvailability(w http.ResponseWriter, r *http.Request, p
 // ListBookingRequests Requests waiting for approval, oldest deadline first
 // (GET /v1/providers/{provider_id}/booking-requests)
 func (_ Unimplemented) ListBookingRequests(w http.ResponseWriter, r *http.Request, providerId string, params ListBookingRequestsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProviderBooking Book for a walk-in or a caller
+// (POST /v1/providers/{provider_id}/bookings)
+func (_ Unimplemented) CreateProviderBooking(w http.ResponseWriter, r *http.Request, providerId string, params CreateProviderBookingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProviderBooking One booking as the business sees it
+// (GET /v1/providers/{provider_id}/bookings/{booking_id})
+func (_ Unimplemented) GetProviderBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -3970,6 +4621,12 @@ func (_ Unimplemented) CancelProviderBooking(w http.ResponseWriter, r *http.Requ
 // DeclineBooking Refuse a booking request with a reason
 // (POST /v1/providers/{provider_id}/bookings/{booking_id}/decline)
 func (_ Unimplemented) DeclineBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params DeclineBookingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetProviderCalendar Bookings and working time of the business, at most 31 days
+// (GET /v1/providers/{provider_id}/calendar)
+func (_ Unimplemented) GetProviderCalendar(w http.ResponseWriter, r *http.Request, providerId string, params GetProviderCalendarParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4081,6 +4738,12 @@ func (_ Unimplemented) UpdateStaff(w http.ResponseWriter, r *http.Request, provi
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CreateStaffFeedLink Make a new calendar feed link and stop the old one
+// (POST /v1/providers/{provider_id}/staff/{staff_id}/ics-key)
+func (_ Unimplemented) CreateStaffFeedLink(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params CreateStaffFeedLinkParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetStaffSchedule A staff calendar's rules, breaks and time off (owner, receptionist or the staff member)
 // (GET /v1/providers/{provider_id}/staff/{staff_id}/schedule)
 func (_ Unimplemented) GetStaffSchedule(w http.ResponseWriter, r *http.Request, providerId string, staffId string, params GetStaffScheduleParams) {
@@ -4108,6 +4771,12 @@ func (_ Unimplemented) ListPublicReviews(w http.ResponseWriter, r *http.Request,
 // CreateQuote Price a booking and run every check except the insert
 // (POST /v1/quotes)
 func (_ Unimplemented) CreateQuote(w http.ResponseWriter, r *http.Request, params CreateQuoteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStaffFeed Staff calendar feed
+// (GET /v1/staff/{staff_id}/calendar.ics)
+func (_ Unimplemented) GetStaffFeed(w http.ResponseWriter, r *http.Request, staffId string, params GetStaffFeedParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4139,6 +4808,51 @@ func (siw *ServerInterfaceWrapper) GetReadyz(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReadyz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClaimAttendee operation middleware
+func (siw *ServerInterfaceWrapper) ClaimAttendee(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ClaimAttendeeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient ClaimAttendeeParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClaimAttendee(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5327,6 +6041,111 @@ func (siw *ServerInterfaceWrapper) UpdateProvider(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// SearchProviderAttendees operation middleware
+func (siw *ServerInterfaceWrapper) SearchProviderAttendees(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchProviderAttendeesParams
+
+	// ------------- Required query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchProviderAttendees(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateClaimCode operation middleware
+func (siw *ServerInterfaceWrapper) CreateClaimCode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "attendee_id" -------------
+	var attendeeId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "attendee_id", chi.URLParam(r, "attendee_id"), &attendeeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attendee_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateClaimCodeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateClaimCodeParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateClaimCode(w, r, providerId, attendeeId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAvailability operation middleware
 func (siw *ServerInterfaceWrapper) GetAvailability(w http.ResponseWriter, r *http.Request) {
 
@@ -5467,6 +6286,118 @@ func (siw *ServerInterfaceWrapper) ListBookingRequests(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListBookingRequests(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProviderBooking operation middleware
+func (siw *ServerInterfaceWrapper) CreateProviderBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateProviderBookingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateProviderBookingParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProviderBooking(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProviderBooking operation middleware
+func (siw *ServerInterfaceWrapper) GetProviderBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProviderBooking(w, r, providerId, bookingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5725,6 +6656,74 @@ func (siw *ServerInterfaceWrapper) DeclineBooking(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeclineBooking(w, r, providerId, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProviderCalendar operation middleware
+func (siw *ServerInterfaceWrapper) GetProviderCalendar(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetProviderCalendarParams
+
+	// ------------- Required query parameter "from" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from", r.URL.Query(), &params.From, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "to" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "to", r.URL.Query(), &params.To, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "to"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "staff_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "staff_id", r.URL.Query(), &params.StaffId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "staff_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staff_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProviderCalendar(w, r, providerId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6730,6 +7729,69 @@ func (siw *ServerInterfaceWrapper) UpdateStaff(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// CreateStaffFeedLink operation middleware
+func (siw *ServerInterfaceWrapper) CreateStaffFeedLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "staff_id" -------------
+	var staffId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staff_id", chi.URLParam(r, "staff_id"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staff_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateStaffFeedLinkParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateStaffFeedLinkParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateStaffFeedLink(w, r, providerId, staffId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetStaffSchedule operation middleware
 func (siw *ServerInterfaceWrapper) GetStaffSchedule(w http.ResponseWriter, r *http.Request) {
 
@@ -6944,6 +8006,48 @@ func (siw *ServerInterfaceWrapper) CreateQuote(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CreateQuote(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetStaffFeed operation middleware
+func (siw *ServerInterfaceWrapper) GetStaffFeed(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "staff_id" -------------
+	var staffId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "staff_id", chi.URLParam(r, "staff_id"), &staffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staff_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetStaffFeedParams
+
+	// ------------- Optional query parameter "key" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "key", r.URL.Query(), &params.Key, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "key"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "key", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStaffFeed(w, r, staffId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7237,6 +8341,30 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/providers/{provider_id}/bookings/{booking_id}/cancel", wrapper.CancelProviderBooking)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/calendar", wrapper.GetProviderCalendar)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/attendees", wrapper.SearchProviderAttendees)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/attendees/{attendee_id}/claim-codes", wrapper.CreateClaimCode)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/bookings", wrapper.CreateProviderBooking)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/bookings/{booking_id}", wrapper.GetProviderBooking)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/staff/{staff_id}/ics-key", wrapper.CreateStaffFeedLink)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/staff/{staff_id}/calendar.ics", wrapper.GetStaffFeed)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/attendee-claims", wrapper.ClaimAttendee)
 	})
 
 	return r

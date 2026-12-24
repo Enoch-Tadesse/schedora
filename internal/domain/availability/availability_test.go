@@ -476,6 +476,44 @@ func TestCovers(t *testing.T) {
 	}
 }
 
+func TestWorkingTime(t *testing.T) {
+	addis := mustLoad(t, "Africa/Addis_Ababa")
+	d := date("2026-06-05")
+	cal := Calendar{
+		Location: addis,
+		Opening:  []Rule{rule("open", d, "18:00", "06:00")},
+		Rules:    []Rule{rule("night", d, "20:00", "04:00")},
+		Breaks:   []Break{{RuleID: "night", StartMinute: hm("23:30"), EndMinute: hm("00:30")}},
+		TimeOff:  []Range{{Start: at(addis, "2026-06-06 02:00"), End: at(addis, "2026-06-06 02:30")}},
+	}
+	format := func(rs []Range) []string {
+		out := []string{}
+		for _, r := range rs {
+			out = append(out, r.Start.In(addis).Format("02 15:04")+"-"+r.End.In(addis).Format("02 15:04"))
+		}
+		return out
+	}
+	tests := []struct {
+		name string
+		from string
+		days int
+		want []string
+	}{
+		{"cut at midnight", "2026-06-05", 1, []string{"05 20:00-05 23:30"}},
+		{"the tail belongs to the next date", "2026-06-06", 1, []string{"06 00:30-06 02:00", "06 02:30-06 04:00"}},
+		{"both dates", "2026-06-05", 2, []string{"05 20:00-05 23:30", "06 00:30-06 02:00", "06 02:30-06 04:00"}},
+		{"day off", "2026-06-07", 1, []string{}},
+		{"no days", "2026-06-05", 0, []string{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := format(WorkingTime(cal, date(tc.from), tc.days)); !slices.Equal(got, tc.want) {
+				t.Fatalf("WorkingTime = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestDate(t *testing.T) {
 	d := date("2026-06-01")
 	if d.Weekday() != 0 {

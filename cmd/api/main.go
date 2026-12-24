@@ -116,6 +116,7 @@ func run() error {
 		Logger:                 logger,
 		Settings:               settings,
 		Cursors:                cursorSigner,
+		APIBaseURL:             cfg.APIBaseURL,
 		VerifiedPhoneAvailable: cfg.Features.VerifiedPhoneRequirement,
 	})
 
@@ -128,6 +129,7 @@ func run() error {
 		Availability: availabilitySvc,
 		Bookings:     bookingSvc,
 		Idempotency:  deliveryhttp.NewIdempotencyRunner(repository.NewIdempotencyStore(db), logger),
+		Limiter:      limiter,
 		CookieSecure: cfg.CookieSecure,
 		WebBaseURL:   cfg.WebBaseURL,
 	})

@@ -1640,6 +1640,281 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/calendar:
+    get:
+      operationId: getProviderCalendar
+      summary: Bookings and working time of the business, at most 31 days
+      description: |
+        The staff role reads its own calendar, without phone numbers. Declined,
+        cancelled and expired bookings are left out.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: true
+        description: First local date, YYYY-MM-DD, in the provider's zone.
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: true
+        description: Last local date, YYYY-MM-DD, inclusive.
+        schema:
+          type: string
+      - name: staff_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/attendees:
+    get:
+      operationId: searchProviderAttendees
+      summary: People this business has booked, by name or phone
+      description: |
+        Walk-ins of the business and anyone it booked in the last 12 months; at
+        most 10, an exact phone match first.
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: true
+        description: 2 to 80 characters of a name or phone number.
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Matching people
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeskAttendeesSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/attendees/{attendee_id}/claim-codes:
+    post:
+      operationId: createClaimCode
+      summary: Issue a code that lets a customer claim a walk-in profile
+      description: The code works for 10 minutes and replaces earlier ones.
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: attendee_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          description: Claim code, shown once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimCodeSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/bookings:
+    post:
+      operationId: createProviderBooking
+      summary: Book for a walk-in or a caller
+      description: |
+        Always confirmed, without deposit, minimum notice or customer caps. A
+        time outside working hours needs override_reason.
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProviderBookingRequest"
+      responses:
+        "201":
+          description: Booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeskBookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/providers/{provider_id}/bookings/{booking_id}:
+    get:
+      operationId: getProviderBooking
+      summary: One booking as the business sees it
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Booking with contact and history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderBookingSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/staff/{staff_id}/ics-key:
+    post:
+      operationId: createStaffFeedLink
+      summary: Make a new calendar feed link and stop the old one
+      tags:
+      - schedules
+      x-schedora-access: owner-or-self
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          description: Feed link, shown once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffFeedLinkSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/staff/{staff_id}/calendar.ics:
+    get:
+      operationId: getStaffFeed
+      summary: Staff calendar feed
+      description: |
+        Opened by the key in the link. Active bookings only, never with phone
+        numbers; sensitive services appear as "Appointment (private)".
+      tags:
+      - schedules
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: key
+        in: query
+        required: false
+        description: Feed key; a missing or wrong key is 404.
+        schema:
+          type: string
+      responses:
+        "200":
+          description: iCalendar file
+          content:
+            text/calendar:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/attendee-claims:
+    post:
+      operationId: claimAttendee
+      summary: Claim a walk-in profile with a code from the front desk
+      tags:
+      - attendees
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimAttendeeRequest"
+      responses:
+        "200":
+          description: Claimed attendee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendeeSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
 components:
   parameters:
     ScheduleFromDate:
@@ -4126,3 +4401,360 @@ components:
           - true
         data:
           $ref: "#/components/schemas/HistoryPage"
+    CalendarAttendee:
+      type: object
+      required:
+      - display_name
+      - phone_e164
+      - phone_verified
+      properties:
+        display_name:
+          type: string
+        phone_e164:
+          description: Null for the staff role.
+          type:
+          - string
+          - "null"
+        phone_verified:
+          type: boolean
+    CalendarBooking:
+      type: object
+      required:
+      - id
+      - version
+      - status
+      - staff_id
+      - appointment
+      - staff_blocked
+      - service_name
+      - attendee
+      - payment_status
+      - open_report
+      - reminder_undelivered
+      - customer_unreachable
+      - created_by_role
+      - override_reason
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - completed
+          - no_show
+          - provider_no_show
+          - declined
+          - cancelled
+          - expired
+        staff_id:
+          type: string
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        staff_blocked:
+          $ref: "#/components/schemas/TimeRange"
+        service_name:
+          type: string
+        attendee:
+          $ref: "#/components/schemas/CalendarAttendee"
+        payment_status:
+          type: string
+          enum:
+          - not_required
+          - awaiting
+          - paid
+          - waived
+          - released
+          - forfeited
+          - refund_due
+          - refunded
+          - partly_refunded
+        open_report:
+          type: boolean
+        reminder_undelivered:
+          type: boolean
+        customer_unreachable:
+          type: boolean
+        created_by_role:
+          type: string
+          enum:
+          - customer
+          - owner
+          - receptionist
+        override_reason:
+          type:
+          - string
+          - "null"
+    StaffTime:
+      type: object
+      required:
+      - staff_id
+      - during
+      properties:
+        staff_id:
+          type: string
+        during:
+          $ref: "#/components/schemas/TimeRange"
+    Calendar:
+      type: object
+      required:
+      - time_zone
+      - staff
+      - items
+      - time_off
+      - working
+      - generated_at
+      properties:
+        time_zone:
+          type: string
+        staff:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedRef"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarBooking"
+        time_off:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeOff"
+        working:
+          description: When each staff member works; everything else is unavailable.
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffTime"
+        generated_at:
+          type: string
+          format: date-time
+    CalendarSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Calendar"
+    DeskAttendee:
+      type: object
+      required:
+      - id
+      - kind
+      - display_name
+      - phone_e164
+      - phone_verified
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+          - self
+          - dependent
+          - walk_in
+        display_name:
+          type: string
+        phone_e164:
+          type:
+          - string
+          - "null"
+        phone_verified:
+          type: boolean
+    DeskAttendeesData:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeskAttendee"
+    DeskAttendeesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/DeskAttendeesData"
+    ClaimCode:
+      type: object
+      required:
+      - code
+      - expires_at
+      properties:
+        code:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    ClaimCodeSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ClaimCode"
+    DeskAttendeeChoice:
+      type: object
+      properties:
+        attendee_id:
+          description: Someone the business knows; leave out for a new walk-in.
+          type: string
+        display_name:
+          type: string
+        phone_e164:
+          type: string
+    CreateProviderBookingRequest:
+      type: object
+      required:
+      - attendee
+      - service_id
+      - start
+      properties:
+        attendee:
+          $ref: "#/components/schemas/DeskAttendeeChoice"
+        service_id:
+          type: string
+        option_ids:
+          type: array
+          items:
+            type: string
+        staff_id:
+          description: Leave out for any available staff.
+          type: string
+        start:
+          type: string
+          format: date-time
+        override_reason:
+          description: Books outside working hours; recorded in the audit log.
+          type: string
+    DeskBooking:
+      type: object
+      required:
+      - booking
+      - duplicate_warning
+      properties:
+        booking:
+          $ref: "#/components/schemas/Booking"
+        duplicate_warning:
+          description: The new walk-in's phone was already known to this business.
+          type: boolean
+    DeskBookingSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/DeskBooking"
+    ProviderBooking:
+      type: object
+      required:
+      - booking
+      - attendee
+      - attendee_kind
+      - claimable
+      - created_by_role
+      - override_reason
+      - history
+      properties:
+        booking:
+          $ref: "#/components/schemas/Booking"
+        attendee:
+          $ref: "#/components/schemas/CalendarAttendee"
+        attendee_kind:
+          type: string
+          enum:
+          - self
+          - dependent
+          - walk_in
+        claimable:
+          description: A claim code can be issued for the attendee.
+          type: boolean
+        created_by_role:
+          type: string
+          enum:
+          - customer
+          - owner
+          - receptionist
+        override_reason:
+          type:
+          - string
+          - "null"
+        history:
+          description: The latest 20 entries, newest first.
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryEntry"
+    ProviderBookingSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ProviderBooking"
+    StaffFeedLink:
+      type: object
+      required:
+      - feed_url
+      properties:
+        feed_url:
+          type: string
+    StaffFeedLinkSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/StaffFeedLink"
+    ClaimAttendeeRequest:
+      type: object
+      required:
+      - code
+      properties:
+        code:
+          description: 6 digits.
+          type: string
+    AttendeeSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Attendee"

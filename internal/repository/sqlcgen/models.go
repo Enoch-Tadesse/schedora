@@ -85,6 +85,24 @@ type BookingHistory struct {
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 }
 
+type ClaimCode struct {
+	ID              pgtype.UUID        `json:"id"`
+	AttendeeID      string             `json:"attendee_id"`
+	ProviderID      string             `json:"provider_id"`
+	CodeHash        []byte             `json:"code_hash"`
+	Salt            []byte             `json:"salt"`
+	CreatedByUserID string             `json:"created_by_user_id"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
+	UsedAt          pgtype.Timestamptz `json:"used_at"`
+}
+
+type ClaimMiss struct {
+	ID        pgtype.UUID        `json:"id"`
+	UserID    string             `json:"user_id"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
 type IdempotencyKey struct {
 	ID           pgtype.UUID        `json:"id"`
 	ActorID      string             `json:"actor_id"`

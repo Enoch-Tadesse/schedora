@@ -98,7 +98,7 @@ func newProviderHarness(t *testing.T) *providerHarness {
 	})
 	bookings := usecase.NewBookingService(usecase.BookingDeps{
 		DB: db, Clock: clk, Logger: logger, Settings: repository.NewSettingsReader(db), Cursors: cursorSigner,
-		VerifiedPhoneAvailable: true,
+		APIBaseURL: "https://api.schedora.test", VerifiedPhoneAvailable: true,
 	})
 	srv := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
 		Logger:       logger,
@@ -713,7 +713,9 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 	h.must(t, a.owner, http.MethodGet, "/v1/providers/"+a.providerID+"/members", nil, &membersPage)
 	members := membersPage.Items
 	customer, attendee := h.newCustomer(t, "Customer")
+	walkIn := h.mustDeskBook(t, receptionist, a, deskBody(a, nextTue(t, "11:00"), map[string]any{"attendee": map[string]any{"display_name": "Walk-in"}}))
 	params := map[string]string{
+		"attendee_id":   walkIn.Booking.Attendee.ID,
 		"booking_id":    h.mustBook(t, customer, bookBody(a, attendee, nextTue(t, "10:00"), nil)).ID,
 		"provider_id":   a.providerID,
 		"staff_id":      a.staffID,
@@ -721,6 +723,8 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 		"option_id":     a.optionID,
 		"membership_id": members[len(members)-1].MembershipID,
 	}
+
+	query := map[string]string{"from": tuesday, "to": tuesday, "q": "walk"}
 
 	_, file, _, _ := runtime.Caller(0)
 	spec, err := openapi3.NewLoader().LoadFromFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "api", "openapi.yaml"))
@@ -732,7 +736,7 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 	for path, item := range spec.Paths.Map() {
 		for method, op := range item.Operations() {
 			access, _ := op.Extensions["x-schedora-access"].(string)
-			if access != "member" && access != "owner" && access != "desk" {
+			if access != "member" && access != "owner" && access != "desk" && access != "owner-or-self" {
 				continue
 			}
 			routes++
@@ -742,6 +746,19 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 			}
 			if strings.Contains(url, "{") {
 				t.Fatalf("%s %s: no fixture for a path parameter", method, path)
+			}
+			// Without its required query a request is a 400 for everyone.
+			sep := "?"
+			for _, p := range op.Parameters {
+				if p.Value.In != "query" || !p.Value.Required {
+					continue
+				}
+				v, ok := query[p.Value.Name]
+				if !ok {
+					t.Fatalf("%s %s: no fixture for query parameter %s", method, path, p.Value.Name)
+				}
+				url += sep + p.Value.Name + "=" + v
+				sep = "&"
 			}
 			var body any
 			if method != http.MethodGet && method != http.MethodDelete {
@@ -769,6 +786,10 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 				if access == "desk" {
 					check("staff", staff, http.StatusNotFound)
 					delete(allowed, "staff")
+				}
+				if access == "owner-or-self" {
+					check("receptionist", receptionist, http.StatusNotFound)
+					delete(allowed, "receptionist")
 				}
 				for who, c := range allowed {
 					if status, env := h.doKey(t, c, method, url, id.NewUUID(), body); status == http.StatusNotFound || status == http.StatusUnauthorized {

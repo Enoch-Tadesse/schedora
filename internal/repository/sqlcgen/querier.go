@@ -19,8 +19,13 @@ type Querier interface {
 	// A batch for the expiry job. SKIP LOCKED: a booking being approved or
 	// cancelled right now is left to that request.
 	ClaimOverdueBookings(ctx context.Context, arg ClaimOverdueBookingsParams) ([]ClaimOverdueBookingsRow, error)
+	ClaimWalkIn(ctx context.Context, arg ClaimWalkInParams) error
+	// The customer sees every booking of the profile; the coming ones join the
+	// attendee exclusion constraint.
+	ClaimWalkInBookings(ctx context.Context, arg ClaimWalkInBookingsParams) error
 	ConsumeManageToken(ctx context.Context, arg ConsumeManageTokenParams) error
 	ConsumeOIDCState(ctx context.Context, arg ConsumeOIDCStateParams) (ConsumeOIDCStateRow, error)
+	CountClaimMisses(ctx context.Context, arg CountClaimMissesParams) (int64, error)
 	// Bookings the customer made themselves; pending ones past expires_at are
 	// already expired.
 	CountCustomerBookings(ctx context.Context, arg CountCustomerBookingsParams) (CountCustomerBookingsRow, error)
@@ -37,6 +42,11 @@ type Querier interface {
 	DeleteNextOpenSlotsForDeletedServices(ctx context.Context) (int64, error)
 	DeleteStaffServicesForService(ctx context.Context, arg DeleteStaffServicesForServiceParams) error
 	DeleteUnusedRecoveryCodes(ctx context.Context, userID string) error
+	// A new code replaces the earlier ones.
+	EndClaimCodes(ctx context.Context, arg EndClaimCodesParams) error
+	// The customer's own appointment, under their self or another claimed profile,
+	// at the time of one of the claimed profile's coming bookings.
+	FindClaimConflict(ctx context.Context, arg FindClaimConflictParams) (string, error)
 	// The customer's own booking behind an ATTENDEE_OVERLAP, for its link.
 	FindOverlappingAttendeeBooking(ctx context.Context, arg FindOverlappingAttendeeBookingParams) (string, error)
 	// Schedules, time off, holidays and next open slots (TSP §3.2, §5.3, S05).
@@ -48,6 +58,10 @@ type Querier interface {
 	GetBookingProvider(ctx context.Context, id string) (GetBookingProviderRow, error)
 	GetBookingService(ctx context.Context, arg GetBookingServiceParams) (GetBookingServiceRow, error)
 	GetCustomerStanding(ctx context.Context, arg GetCustomerStandingParams) (GetCustomerStandingRow, error)
+	// Someone the desk may book again, with the account that sees the booking.
+	GetDeskAttendee(ctx context.Context, arg GetDeskAttendeeParams) (GetDeskAttendeeRow, error)
+	// What the business sees of a booking besides the Booking itself.
+	GetDeskBooking(ctx context.Context, arg GetDeskBookingParams) (GetDeskBookingRow, error)
 	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) (GetIdempotencyKeyRow, error)
 	// The membership resolver (S04-T03): the caller's live row for one provider
 	// whose provider is not deleted.
@@ -73,6 +87,8 @@ type Querier interface {
 	InsertBooking(ctx context.Context, arg InsertBookingParams) error
 	InsertBookingHistory(ctx context.Context, arg InsertBookingHistoryParams) error
 	InsertCarriedOverStrike(ctx context.Context, arg InsertCarriedOverStrikeParams) error
+	InsertClaimCode(ctx context.Context, arg InsertClaimCodeParams) error
+	InsertClaimMiss(ctx context.Context, arg InsertClaimMissParams) error
 	InsertLedgerEntry(ctx context.Context, arg InsertLedgerEntryParams) error
 	InsertManageToken(ctx context.Context, arg InsertManageTokenParams) error
 	InsertMemberInvite(ctx context.Context, arg InsertMemberInviteParams) error
@@ -88,6 +104,7 @@ type Querier interface {
 	InsertServiceOption(ctx context.Context, arg InsertServiceOptionParams) error
 	InsertStaff(ctx context.Context, arg InsertStaffParams) error
 	InsertStaffService(ctx context.Context, arg InsertStaffServiceParams) error
+	InsertWalkIn(ctx context.Context, arg InsertWalkInParams) error
 	// Requests waiting for the business's answer, oldest deadline first (PRV-08).
 	// The approval test is booking.AwaitingApproval.
 	ListApprovalRequests(ctx context.Context, arg ListApprovalRequestsParams) ([]ListApprovalRequestsRow, error)
@@ -95,8 +112,14 @@ type Querier interface {
 	ListBookableAttendees(ctx context.Context, userID string) ([]ListBookableAttendeesRow, error)
 	ListBookingHistory(ctx context.Context, arg ListBookingHistoryParams) ([]ListBookingHistoryRow, error)
 	ListBookingOptions(ctx context.Context, arg ListBookingOptionsParams) ([]ListBookingOptionsRow, error)
+	// The front desk: calendar, walk-ins, claim codes and feeds (TSP §4.17, S07).
+	// Bookings that hold or held time in the range. Declined, cancelled and
+	// expired ones, overdue requests included, are left out.
+	ListCalendarBookings(ctx context.Context, arg ListCalendarBookingsParams) ([]ListCalendarBookingsRow, error)
 	ListEligibleLiveStaff(ctx context.Context, arg ListEligibleLiveStaffParams) ([]string, error)
 	ListEligibleStaffForService(ctx context.Context, arg ListEligibleStaffForServiceParams) ([]string, error)
+	// Active bookings of one staff calendar for its ICS feed.
+	ListFeedBookings(ctx context.Context, arg ListFeedBookingsParams) ([]ListFeedBookingsRow, error)
 	ListIdentitiesByUser(ctx context.Context, userID string) ([]Identity, error)
 	ListLiveStaffIDs(ctx context.Context, providerID string) ([]string, error)
 	ListMembers(ctx context.Context, providerID string) ([]ListMembersRow, error)
@@ -151,6 +174,7 @@ type Querier interface {
 	LockProvider(ctx context.Context, id string) (string, error)
 	// Staff rows are locked in ascending ID order (CLAUDE.md lock order).
 	LockStaffRows(ctx context.Context, arg LockStaffRowsParams) ([]string, error)
+	LockUnclaimedWalkIn(ctx context.Context, arg LockUnclaimedWalkInParams) (string, error)
 	MarkMemberInviteAccepted(ctx context.Context, arg MarkMemberInviteAcceptedParams) error
 	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
 	MarkOutboxProcessed(ctx context.Context, arg MarkOutboxProcessedParams) error
@@ -159,15 +183,22 @@ type Querier interface {
 	// Every status change goes through this statement (TSP §5.5).
 	MoveBooking(ctx context.Context, arg MoveBookingParams) (int32, error)
 	OutboxLagSeconds(ctx context.Context, now pgtype.Timestamptz) (float64, error)
+	// The duplicate warning of TSP §3.2.
+	ProviderKnowsPhone(ctx context.Context, arg ProviderKnowsPhoneParams) (bool, error)
 	// Any-staff order: fewest active bookings that day, then ID (FR-010).
 	RankEligibleStaff(ctx context.Context, arg RankEligibleStaffParams) ([]string, error)
 	RemoveMembership(ctx context.Context, arg RemoveMembershipParams) error
 	RevokeSessionByID(ctx context.Context, arg RevokeSessionByIDParams) (pgtype.UUID, error)
 	RotateSessionToken(ctx context.Context, arg RotateSessionTokenParams) (RotateSessionTokenRow, error)
+	// Walk-ins of this business and people it booked in the last 12 months.
+	SearchProviderAttendees(ctx context.Context, arg SearchProviderAttendeesParams) ([]SearchProviderAttendeesRow, error)
 	SetProviderDefaultPolicy(ctx context.Context, arg SetProviderDefaultPolicyParams) error
 	SetProviderStatus(ctx context.Context, arg SetProviderStatusParams) error
 	SetSessionMFAVerified(ctx context.Context, arg SetSessionMFAVerifiedParams) error
+	SetStaffFeedKey(ctx context.Context, arg SetStaffFeedKeyParams) (int64, error)
 	SetUserTOTPSecret(ctx context.Context, arg SetUserTOTPSecretParams) error
+	// FOR SHARE: a claim cannot pass by while the desk books for the profile.
+	ShareWalkIn(ctx context.Context, arg ShareWalkInParams) (string, error)
 	SoftDeleteService(ctx context.Context, arg SoftDeleteServiceParams) (int64, error)
 	SoftDeleteServiceOption(ctx context.Context, arg SoftDeleteServiceOptionParams) (int64, error)
 	// Returns the body as stored (jsonb normalizes it), so the first response and
@@ -185,6 +216,7 @@ type Querier interface {
 	UpdateUserLinkedTelegram(ctx context.Context, arg UpdateUserLinkedTelegramParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 	UpsertNextOpenSlot(ctx context.Context, arg UpsertNextOpenSlotParams) error
+	UseClaimCode(ctx context.Context, arg UseClaimCodeParams) (int64, error)
 	VerifyAndEnrollUserTOTP(ctx context.Context, arg VerifyAndEnrollUserTOTPParams) (pgtype.Timestamptz, error)
 }
 

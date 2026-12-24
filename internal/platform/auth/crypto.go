@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
 
 	domainauth "github.com/schedora/schedora/internal/domain/auth"
 )
@@ -57,6 +58,20 @@ func GenerateRecoveryCodes(n int) (plain []string, hashes [][]byte, salts [][]by
 		hashes[i] = HashSaltedCode(salt, code)
 	}
 	return plain, hashes, salts, nil
+}
+
+// GenerateClaimCode returns a random 6-digit code with its salt and hash.
+func GenerateClaimCode() (code string, salt, hash []byte, err error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
+	if err != nil {
+		return "", nil, nil, fmt.Errorf("generate claim code: %w", err)
+	}
+	salt = make([]byte, 16)
+	if _, err := rand.Read(salt); err != nil {
+		return "", nil, nil, fmt.Errorf("generate claim code salt: %w", err)
+	}
+	code = fmt.Sprintf("%06d", n.Int64())
+	return code, salt, HashSaltedCode(salt, code), nil
 }
 
 // HashSaltedCode computes SHA-256(salt || normalizedCode).

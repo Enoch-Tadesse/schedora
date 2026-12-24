@@ -354,6 +354,14 @@ func (s *ProviderService) RemoveMember(ctx context.Context, c Caller, providerID
 		}); err != nil {
 			return err
 		}
+		// The calendar stays, but the feed link the member may still hold stops.
+		if target.StaffID.Valid {
+			if _, err := q.SetStaffFeedKey(ctx, sqlcgen.SetStaffFeedKeyParams{
+				ID: target.StaffID.String, ProviderID: providerID, Now: repository.Timestamptz(now),
+			}); err != nil {
+				return err
+			}
+		}
 		return s.audit(ctx, tx, c, m, "member.removed", "membership", membershipID,
 			map[string]any{"role": target.Role, "user_id": target.UserID, "staff_id": ptrText(target.StaffID)}, nil)
 	})

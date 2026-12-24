@@ -858,6 +858,161 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/providers/{provider_id}/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bookings and working time of the business, at most 31 days
+         * @description The staff role reads its own calendar, without phone numbers. Declined,
+         *     cancelled and expired bookings are left out.
+         */
+        get: operations["getProviderCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/attendees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People this business has booked, by name or phone
+         * @description Walk-ins of the business and anyone it booked in the last 12 months; at
+         *     most 10, an exact phone match first.
+         */
+        get: operations["searchProviderAttendees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/attendees/{attendee_id}/claim-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a code that lets a customer claim a walk-in profile
+         * @description The code works for 10 minutes and replaces earlier ones.
+         */
+        post: operations["createClaimCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book for a walk-in or a caller
+         * @description Always confirmed, without deposit, minimum notice or customer caps. A
+         *     time outside working hours needs override_reason.
+         */
+        post: operations["createProviderBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One booking as the business sees it */
+        get: operations["getProviderBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/staff/{staff_id}/ics-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a new calendar feed link and stop the old one */
+        post: operations["createStaffFeedLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/staff/{staff_id}/calendar.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff calendar feed
+         * @description Opened by the key in the link. Active bookings only, never with phone
+         *     numbers; sensitive services appear as "Appointment (private)".
+         */
+        get: operations["getStaffFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attendee-claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Claim a walk-in profile with a code from the front desk */
+        post: operations["claimAttendee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1710,6 +1865,138 @@ export interface components {
             /** @enum {boolean} */
             success: true;
             data: components["schemas"]["HistoryPage"];
+        };
+        CalendarAttendee: {
+            display_name: string;
+            /** @description Null for the staff role. */
+            phone_e164: string | null;
+            phone_verified: boolean;
+        };
+        CalendarBooking: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "pending" | "confirmed" | "completed" | "no_show" | "provider_no_show" | "declined" | "cancelled" | "expired";
+            staff_id: string;
+            appointment: components["schemas"]["TimeRange"];
+            staff_blocked: components["schemas"]["TimeRange"];
+            service_name: string;
+            attendee: components["schemas"]["CalendarAttendee"];
+            /** @enum {string} */
+            payment_status: "not_required" | "awaiting" | "paid" | "waived" | "released" | "forfeited" | "refund_due" | "refunded" | "partly_refunded";
+            open_report: boolean;
+            reminder_undelivered: boolean;
+            customer_unreachable: boolean;
+            /** @enum {string} */
+            created_by_role: "customer" | "owner" | "receptionist";
+            override_reason: string | null;
+        };
+        StaffTime: {
+            staff_id: string;
+            during: components["schemas"]["TimeRange"];
+        };
+        Calendar: {
+            time_zone: string;
+            staff: components["schemas"]["NamedRef"][];
+            items: components["schemas"]["CalendarBooking"][];
+            time_off: components["schemas"]["TimeOff"][];
+            /** @description When each staff member works; everything else is unavailable. */
+            working: components["schemas"]["StaffTime"][];
+            /** Format: date-time */
+            generated_at: string;
+        };
+        CalendarSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Calendar"];
+        };
+        DeskAttendee: {
+            id: string;
+            /** @enum {string} */
+            kind: "self" | "dependent" | "walk_in";
+            display_name: string;
+            phone_e164: string | null;
+            phone_verified: boolean;
+        };
+        DeskAttendeesData: {
+            items: components["schemas"]["DeskAttendee"][];
+        };
+        DeskAttendeesSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["DeskAttendeesData"];
+        };
+        ClaimCode: {
+            code: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        ClaimCodeSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ClaimCode"];
+        };
+        DeskAttendeeChoice: {
+            /** @description Someone the business knows; leave out for a new walk-in. */
+            attendee_id?: string;
+            display_name?: string;
+            phone_e164?: string;
+        };
+        CreateProviderBookingRequest: {
+            attendee: components["schemas"]["DeskAttendeeChoice"];
+            service_id: string;
+            option_ids?: string[];
+            /** @description Leave out for any available staff. */
+            staff_id?: string;
+            /** Format: date-time */
+            start: string;
+            /** @description Books outside working hours; recorded in the audit log. */
+            override_reason?: string;
+        };
+        DeskBooking: {
+            booking: components["schemas"]["Booking"];
+            /** @description The new walk-in's phone was already known to this business. */
+            duplicate_warning: boolean;
+        };
+        DeskBookingSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["DeskBooking"];
+        };
+        ProviderBooking: {
+            booking: components["schemas"]["Booking"];
+            attendee: components["schemas"]["CalendarAttendee"];
+            /** @enum {string} */
+            attendee_kind: "self" | "dependent" | "walk_in";
+            /** @description A claim code can be issued for the attendee. */
+            claimable: boolean;
+            /** @enum {string} */
+            created_by_role: "customer" | "owner" | "receptionist";
+            override_reason: string | null;
+            /** @description The latest 20 entries, newest first. */
+            history: components["schemas"]["HistoryEntry"][];
+        };
+        ProviderBookingSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ProviderBooking"];
+        };
+        StaffFeedLink: {
+            feed_url: string;
+        };
+        StaffFeedLinkSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["StaffFeedLink"];
+        };
+        ClaimAttendeeRequest: {
+            /** @description 6 digits. */
+            code: string;
+        };
+        AttendeeSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Attendee"];
         };
     };
     responses: {
@@ -3452,6 +3739,241 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    getProviderCalendar: {
+        parameters: {
+            query: {
+                /** @description First local date, YYYY-MM-DD, in the provider's zone. */
+                from: string;
+                /** @description Last local date, YYYY-MM-DD, inclusive. */
+                to: string;
+                staff_id?: string;
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    searchProviderAttendees: {
+        parameters: {
+            query: {
+                /** @description 2 to 80 characters of a name or phone number. */
+                q: string;
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching people */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskAttendeesSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createClaimCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                attendee_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Claim code, shown once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimCodeSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createProviderBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProviderBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Booked */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeskBookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getProviderBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Booking with contact and history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderBookingSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createStaffFeedLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Feed link, shown once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffFeedLinkSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getStaffFeed: {
+        parameters: {
+            query?: {
+                /** @description Feed key; a missing or wrong key is 404. */
+                key?: string;
+            };
+            header?: never;
+            path: {
+                staff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description iCalendar file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    claimAttendee: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClaimAttendeeRequest"];
+            };
+        };
+        responses: {
+            /** @description Claimed attendee */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendeeSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
         };
     };
 }

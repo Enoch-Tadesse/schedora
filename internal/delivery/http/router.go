@@ -39,6 +39,7 @@ type Server struct {
 	availability *usecase.AvailabilityService
 	bookings     *usecase.BookingService
 	idempotency  *IdempotencyRunner
+	limiter      Limiter
 	cookieSecure bool
 	webBaseURL   string
 }
@@ -53,6 +54,8 @@ type ServerDeps struct {
 	Availability *usecase.AvailabilityService
 	Bookings     *usecase.BookingService
 	Idempotency  *IdempotencyRunner
+	// Limiter counts what only a handler can attribute; nil means no limit.
+	Limiter      Limiter
 	CookieSecure bool
 	WebBaseURL   string
 }
@@ -72,6 +75,7 @@ func NewServer(d ServerDeps) *Server {
 		availability: d.Availability,
 		bookings:     d.Bookings,
 		idempotency:  d.Idempotency,
+		limiter:      d.Limiter,
 		cookieSecure: d.CookieSecure,
 		webBaseURL:   d.WebBaseURL,
 	}

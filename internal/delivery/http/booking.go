@@ -30,8 +30,12 @@ func BookingRateLimits() RouteLimits {
 		Subject: accountSubject,
 	}
 	return RouteLimits{
-		"POST /v1/bookings":                       write,
-		"POST /v1/bookings/{booking_id}/cancel":   write,
+		"POST /v1/bookings":                     write,
+		"POST /v1/bookings/{booking_id}/cancel": write,
+		"POST /v1/attendee-claims": {
+			Limit:   ratelimit.Limit{Name: "attendee_claim", Capacity: 20, Window: time.Hour},
+			Subject: accountSubject,
+		},
 		"GET /v1/public/providers/{slug}":         public,
 		"GET /v1/public/providers/{slug}/reviews": public,
 	}
@@ -102,6 +106,20 @@ func (s *Server) ListAttendees(w http.ResponseWriter, r *http.Request) {
 	}
 	out, err := s.bookings.ListAttendees(r.Context(), c.UserID)
 	s.respond(w, r, http.StatusOK, map[string]any{"items": out}, err)
+}
+
+// ClaimAttendee handles POST /v1/attendee-claims.
+func (s *Server) ClaimAttendee(w http.ResponseWriter, r *http.Request, _ ClaimAttendeeParams) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	var b ClaimAttendeeRequest
+	if !s.decodeJSON(w, r, &b) {
+		return
+	}
+	out, err := s.bookings.Claim(r.Context(), c.UserID, b.Code)
+	s.respond(w, r, http.StatusOK, out, err)
 }
 
 // CreateQuote handles POST /v1/quotes.

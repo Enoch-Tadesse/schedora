@@ -331,28 +331,38 @@ func (s *BookingService) ListHistory(ctx context.Context, customerID, bookingID,
 			return err
 		}
 		for _, r := range rows {
-			name := b.Provider.Name
-			switch r.ActorRole {
-			case "customer", "manage_link":
-				name = b.Attendee.DisplayName
-				if r.ActorUserID.String == customerID {
-					name = me.DisplayName
-				}
-			case "system", "admin":
-				name = "Schedora"
+			name := actorName(b, r.ActorRole)
+			if r.ActorRole == "customer" && r.ActorUserID.String == customerID {
+				name = me.DisplayName
 			}
-			entry := HistoryEntryView{
-				ID: r.ID, Action: r.Action, ActorRole: r.ActorRole, ActorDisplayName: name,
-				Reason: nonEmpty(r.Reason.String), After: r.After, CreatedAt: r.CreatedAt.Time.UTC(),
-			}
-			if len(r.Before) > 0 {
-				entry.Before = r.Before
-			}
-			out.Items = append(out.Items, entry)
+			out.Items = append(out.Items, historyView(r, name))
 		}
 		return nil
 	})
 	return out, err
+}
+
+// actorName names who acted without naming people at the business.
+func actorName(b BookingView, role string) string {
+	switch role {
+	case "customer", "manage_link":
+		return b.Attendee.DisplayName
+	case "system", "admin":
+		return "Schedora"
+	default:
+		return b.Provider.Name
+	}
+}
+
+func historyView(r sqlcgen.ListBookingHistoryRow, actor string) HistoryEntryView {
+	v := HistoryEntryView{
+		ID: r.ID, Action: r.Action, ActorRole: r.ActorRole, ActorDisplayName: actor,
+		Reason: nonEmpty(r.Reason.String), After: r.After, CreatedAt: r.CreatedAt.Time.UTC(),
+	}
+	if len(r.Before) > 0 {
+		v.Before = r.Before
+	}
+	return v
 }
 
 // AttendeeView is the TSP §4.3 Attendee: a person the customer can book for.
@@ -373,6 +383,14 @@ type GuardianView struct {
 	DisplayName string `json:"display_name"`
 }
 
+func attendeeView(r sqlcgen.ListBookableAttendeesRow) AttendeeView {
+	return AttendeeView{
+		ID: r.ID, Kind: r.Kind, DisplayName: r.DisplayName, Relationship: nonEmpty(r.Relationship.String),
+		PhoneE164: nonEmpty(r.PhoneE164.String), PhoneVerified: r.PhoneVerified,
+		Guardians: []GuardianView{}, CreatedAt: r.CreatedAt.Time.UTC(),
+	}
+}
+
 // ListAttendees returns the people the customer can book for, self first.
 func (s *BookingService) ListAttendees(ctx context.Context, customerID string) ([]AttendeeView, error) {
 	out := []AttendeeView{}
@@ -382,11 +400,7 @@ func (s *BookingService) ListAttendees(ctx context.Context, customerID string) (
 			return err
 		}
 		for _, r := range rows {
-			out = append(out, AttendeeView{
-				ID: r.ID, Kind: r.Kind, DisplayName: r.DisplayName, Relationship: nonEmpty(r.Relationship.String),
-				PhoneE164: nonEmpty(r.PhoneE164.String), PhoneVerified: r.PhoneVerified,
-				Guardians: []GuardianView{}, CreatedAt: r.CreatedAt.Time.UTC(),
-			})
+			out = append(out, attendeeView(r))
 		}
 		return nil
 	})

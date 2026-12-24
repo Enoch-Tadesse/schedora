@@ -46,6 +46,9 @@ type BookingDeps struct {
 	Settings SettingsGetter
 	Cursors  *cursor.Signer
 	Outbox   *repository.OutboxWriter
+	Audit    *repository.AuditWriter
+	// APIBaseURL builds staff calendar feed links.
+	APIBaseURL string
 	// VerifiedPhoneAvailable is the decision-30 feature flag: while it is off,
 	// VERIFIED_PHONE_REQUIRED is never raised.
 	VerifiedPhoneAvailable bool
@@ -63,6 +66,9 @@ func NewBookingService(d BookingDeps) *BookingService {
 	}
 	if d.Outbox == nil {
 		d.Outbox = repository.NewOutboxWriter(d.Clock)
+	}
+	if d.Audit == nil {
+		d.Audit = repository.NewAuditWriter(d.Clock)
 	}
 	return &BookingService{d: d}
 }
@@ -121,12 +127,36 @@ type bookingPlan struct {
 	price       booking.Price
 	terms       booking.Terms
 	attendee    sqlcgen.GetBookableAttendeeRow
+	by          creator
 	duration    int // service plus options, minutes
 	appointment availability.Range
 	blocked     availability.Range
 	window      availability.Window
 	now         time.Time
 	candidates  []string
+}
+
+// creator is who makes a booking and on what terms.
+type creator struct {
+	role      booking.Actor
+	accountID string // the customer account that sees it; empty for walk-ins
+	// desk marks a booking made at the front desk (TSP §4.17): always confirmed,
+	// no deposit, no minimum notice, no customer caps. Its transaction already
+	// runs in the provider scope.
+	desk bool
+	// overrideReason lets the desk book outside working hours. It applies only
+	// once allowOverride is set, after every working calendar was tried.
+	overrideReason string
+	allowOverride  bool
+	overridden     bool
+}
+
+// inCalendar runs fn with the business's calendar in reach.
+func (p *bookingPlan) inCalendar(ctx context.Context, tx pgx.Tx, userID, providerID string, fn func() error) error {
+	if p.by.desk {
+		return fn()
+	}
+	return repository.InProviderScope(ctx, tx, userID, providerID, fn)
 }
 
 func (r *BookingRequest) normalize() error {
@@ -156,37 +186,14 @@ func (r *BookingRequest) normalize() error {
 // advance. accepted is nil for a quote.
 func (s *BookingService) plan(ctx context.Context, tx pgx.Tx, customerID string, r BookingRequest, accepted *AcceptedTerms, lim BookingLimits) (bookingPlan, error) {
 	q := repository.Queries(tx)
-	p := bookingPlan{now: s.d.Clock.Now()}
-	var err error
-
-	if p.prov, err = q.GetBookingProvider(ctx, r.ProviderID); err != nil {
-		return p, notFoundOr(err)
-	}
-	switch p.prov.Status {
-	case "verified":
-	case "suspended":
-		return p, errs.New(errs.ProviderNotBookable)
-	default:
-		// Visible to its own members only; nobody books it yet.
-		return p, errs.New(errs.NotFound)
-	}
-	if p.loc, err = loadZone(p.prov.TimeZone); err != nil {
+	p := bookingPlan{now: s.d.Clock.Now(), by: creator{role: booking.ActorCustomer, accountID: customerID}}
+	if err := p.loadOffer(ctx, tx, customerID, r); err != nil {
 		return p, err
 	}
-	if p.svc, err = q.GetBookingService(ctx, sqlcgen.GetBookingServiceParams{ID: r.ServiceID, ProviderID: r.ProviderID}); err != nil {
-		return p, notFoundOr(err)
-	}
+	var err error
 	if p.attendee, err = q.GetBookableAttendee(ctx, sqlcgen.GetBookableAttendeeParams{ID: r.AttendeeID, UserID: customerID}); err != nil {
 		return p, notFoundOr(err)
 	}
-	if err := p.loadOptions(ctx, q, r); err != nil {
-		return p, err
-	}
-	p.setTimes(r.Start)
-	if err := p.loadCandidates(ctx, tx, customerID, r); err != nil {
-		return p, err
-	}
-	p.price = booking.ComputePrice(p.svc.PriceMinor, optionPrices(p.options), p.policy)
 	p.terms = booking.Terms{
 		ApprovalMode:    p.prov.BookingMode == provider.BookingModeApproval,
 		DepositRequired: p.price.DepositMinor > 0,
@@ -219,6 +226,39 @@ func (s *BookingService) plan(ctx context.Context, tx pgx.Tx, customerID string,
 		return p, errs.New(errs.BeyondMaxAdvance)
 	}
 	return p, nil
+}
+
+// loadOffer reads what is on offer, whoever books it: the provider, service,
+// options, staff, policy and price.
+func (p *bookingPlan) loadOffer(ctx context.Context, tx pgx.Tx, userID string, r BookingRequest) error {
+	q := repository.Queries(tx)
+	var err error
+	if p.prov, err = q.GetBookingProvider(ctx, r.ProviderID); err != nil {
+		return notFoundOr(err)
+	}
+	switch {
+	case p.prov.Status == "verified":
+	case p.prov.Status == "suspended", p.by.desk:
+		return errs.New(errs.ProviderNotBookable)
+	default:
+		// Visible to its own members only; nobody books it yet.
+		return errs.New(errs.NotFound)
+	}
+	if p.loc, err = loadZone(p.prov.TimeZone); err != nil {
+		return err
+	}
+	if p.svc, err = q.GetBookingService(ctx, sqlcgen.GetBookingServiceParams{ID: r.ServiceID, ProviderID: r.ProviderID}); err != nil {
+		return notFoundOr(err)
+	}
+	if err := p.loadOptions(ctx, q, r); err != nil {
+		return err
+	}
+	p.setTimes(r.Start)
+	if err := p.loadCandidates(ctx, tx, userID, r); err != nil {
+		return err
+	}
+	p.price = booking.ComputePrice(p.svc.PriceMinor, optionPrices(p.options), p.policy)
+	return nil
 }
 
 func (p *bookingPlan) loadOptions(ctx context.Context, q *sqlcgen.Queries, r BookingRequest) error {
@@ -290,7 +330,7 @@ func (p *bookingPlan) loadCandidates(ctx context.Context, tx pgx.Tx, customerID 
 	var ranked []string
 	// The ranking counts every booking of the day; the customer scope would
 	// only see the customer's own.
-	err := repository.InProviderScope(ctx, tx, customerID, r.ProviderID, func() (err error) {
+	err := p.inCalendar(ctx, tx, customerID, r.ProviderID, func() (err error) {
 		ranked, err = q.RankEligibleStaff(ctx, sqlcgen.RankEligibleStaffParams{
 			ProviderID: r.ProviderID, ServiceID: r.ServiceID, Now: repository.Timestamptz(p.now),
 			DayStart: repository.Timestamptz(dayStart), DayEnd: repository.Timestamptz(dayEnd),
@@ -303,7 +343,7 @@ func (p *bookingPlan) loadCandidates(ctx context.Context, tx pgx.Tx, customerID 
 	if reasons := provider.Bookability(provider.ServiceFacts{
 		EligibleStaffCount:  len(ranked),
 		EffectivePolicy:     effective,
-		PaymentInstructions: p.prov.PaymentInstructions.Valid,
+		PaymentInstructions: p.prov.PaymentInstructions.Valid || p.by.desk, // the desk asks for no deposit
 	}); len(reasons) > 0 {
 		return errs.New(errs.ServiceNotBookable)
 	}

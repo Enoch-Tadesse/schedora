@@ -524,14 +524,14 @@ INSERT INTO bookings (
     id, provider_id, staff_id, service_id, attendee_id, booking_account_id,
     created_by_user_id, created_by_role, status, appointment_during, staff_blocked_during,
     overlap_key, expires_at, policy_version_id, snapshot, operational,
-    deposit_required, payment_status, created_at, updated_at
+    deposit_required, payment_status, override_reason, created_at, updated_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9,
     tstzrange($10::timestamptz, $11::timestamptz, '[)'),
     tstzrange($12::timestamptz, $13::timestamptz, '[)'),
     $14, $15, $16, $17, $18,
-    $19, $20, $21, $21
+    $19, $20, $21, $22, $22
 )
 `
 
@@ -556,6 +556,7 @@ type InsertBookingParams struct {
 	Operational      []byte             `json:"operational"`
 	DepositRequired  bool               `json:"deposit_required"`
 	PaymentStatus    string             `json:"payment_status"`
+	OverrideReason   pgtype.Text        `json:"override_reason"`
 	Now              pgtype.Timestamptz `json:"now"`
 }
 
@@ -581,6 +582,7 @@ func (q *Queries) InsertBooking(ctx context.Context, arg InsertBookingParams) er
 		arg.Operational,
 		arg.DepositRequired,
 		arg.PaymentStatus,
+		arg.OverrideReason,
 		arg.Now,
 	)
 	return err

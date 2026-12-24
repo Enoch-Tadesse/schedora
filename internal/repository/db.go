@@ -149,8 +149,22 @@ func (db *DB) runOnce(ctx context.Context, scope Scope, fn TxFunc) (err error) {
 			_ = tx.Rollback(context.WithoutCancel(ctx))
 		}
 	}()
-	// set_config(..., true) is SET LOCAL with bind parameters.
-	if _, err = tx.Exec(ctx, `SELECT
+	if err = applyScope(ctx, tx, scope); err != nil {
+		return err
+	}
+	if err = fn(ctx, tx); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	return nil
+}
+
+// applyScope sets the RLS variables; set_config(..., true) is SET LOCAL with
+// bind parameters.
+func applyScope(ctx context.Context, tx pgx.Tx, scope Scope) error {
+	if _, err := tx.Exec(ctx, `SELECT
 		set_config('app.scope', $1, true),
 		set_config('app.user_id', $2, true),
 		set_config('app.provider_id', $3, true),
@@ -159,12 +173,6 @@ func (db *DB) runOnce(ctx context.Context, scope Scope, fn TxFunc) (err error) {
 		string(scope.Kind), scope.UserID, scope.ProviderID, scope.StaffID, scope.BookingID,
 	); err != nil {
 		return fmt.Errorf("set scope: %w", err)
-	}
-	if err = fn(ctx, tx); err != nil {
-		return err
-	}
-	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit: %w", err)
 	}
 	return nil
 }

@@ -3,11 +3,14 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/schedora/schedora/internal/domain/errs"
+	"github.com/schedora/schedora/internal/platform/ratelimit"
 	"github.com/schedora/schedora/internal/repository"
 	"github.com/schedora/schedora/internal/usecase"
 )
@@ -30,14 +33,27 @@ func (s *Server) ListBookingRequests(w http.ResponseWriter, r *http.Request, pro
 
 // deskWrite runs an idempotent write for an owner or receptionist.
 func deskWrite[T any](s *Server, w http.ResponseWriter, r *http.Request, providerID string, fn func(ctx context.Context, tx pgx.Tx, c usecase.Caller, body T) (usecase.BookingView, error)) {
-	c, ok := s.bookingCaller(w, r)
+	c, ok := s.deskCaller(w, r, providerID)
 	if !ok {
 		return
 	}
+	serveDesk(s, w, r, c, providerID, http.StatusOK, fn)
+}
+
+// deskCaller lets owners and receptionists of the business through.
+func (s *Server) deskCaller(w http.ResponseWriter, r *http.Request, providerID string) (usecase.Caller, bool) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return c, false
+	}
 	if err := s.bookings.CheckDesk(r.Context(), c, providerID); err != nil {
 		WriteError(w, r, s.logger, err)
-		return
+		return c, false
 	}
+	return c, true
+}
+
+func serveDesk[T, V any](s *Server, w http.ResponseWriter, r *http.Request, c usecase.Caller, providerID string, status int, fn func(ctx context.Context, tx pgx.Tx, c usecase.Caller, body T) (V, error)) {
 	scope := repository.Scope{Kind: repository.ScopeProvider, UserID: c.UserID, ProviderID: providerID}
 	s.idempotency.Serve(w, r, c.UserID, scope, func(ctx context.Context, tx pgx.Tx, raw []byte) (int, any, error) {
 		var body T
@@ -45,7 +61,7 @@ func deskWrite[T any](s *Server, w http.ResponseWriter, r *http.Request, provide
 			return 0, nil, errs.New(errs.ValidationFailed).Wrap(err)
 		}
 		out, err := fn(ctx, tx, c, body)
-		return http.StatusOK, out, err
+		return status, out, err
 	})
 }
 
@@ -68,4 +84,98 @@ func (s *Server) CancelProviderBooking(w http.ResponseWriter, r *http.Request, p
 	deskWrite(s, w, r, providerID, func(ctx context.Context, tx pgx.Tx, c usecase.Caller, b BookingReasonRequest) (usecase.BookingView, error) {
 		return s.bookings.CancelByProvider(ctx, tx, c, providerID, bookingID, b.ExpectedVersion, b.Reason)
 	})
+}
+
+// walkInLimit is counted per business, after the membership check: a stranger
+// must not be able to use it up (TSP §6.3).
+var walkInLimit = ratelimit.Limit{Name: "walk_in_create", Capacity: 120, Window: time.Minute}
+
+// CreateProviderBooking handles POST /v1/providers/{provider_id}/bookings.
+func (s *Server) CreateProviderBooking(w http.ResponseWriter, r *http.Request, providerID string, _ CreateProviderBookingParams) {
+	c, ok := s.deskCaller(w, r, providerID)
+	if !ok {
+		return
+	}
+	if s.limiter != nil && !allow(w, r, s.limiter, walkInLimit, providerID, s.logger) {
+		return
+	}
+	limits, err := s.bookings.Limits(r.Context())
+	if err != nil {
+		WriteError(w, r, s.logger, err)
+		return
+	}
+	serveDesk(s, w, r, c, providerID, http.StatusCreated, func(ctx context.Context, tx pgx.Tx, c usecase.Caller, b CreateProviderBookingRequest) (usecase.DeskBookingView, error) {
+		return s.bookings.CreateByDesk(ctx, tx, c, providerID, usecase.DeskBookingRequest{
+			ServiceID: b.ServiceId, OptionIDs: derefStrings(b.OptionIds), StaffID: derefString(b.StaffId), Start: b.Start,
+			AttendeeID: derefString(b.Attendee.AttendeeId), DisplayName: derefString(b.Attendee.DisplayName),
+			Phone: derefString(b.Attendee.PhoneE164), OverrideReason: derefString(b.OverrideReason),
+		}, limits)
+	})
+}
+
+// GetProviderCalendar handles GET /v1/providers/{provider_id}/calendar.
+func (s *Server) GetProviderCalendar(w http.ResponseWriter, r *http.Request, providerID string, params GetProviderCalendarParams) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.bookings.Calendar(r.Context(), c, providerID, params.From, params.To, derefString(params.StaffId))
+	s.respond(w, r, http.StatusOK, out, err)
+}
+
+// GetProviderBooking handles GET /v1/providers/{provider_id}/bookings/{booking_id}.
+func (s *Server) GetProviderBooking(w http.ResponseWriter, r *http.Request, providerID, bookingID string) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.bookings.ProviderBooking(r.Context(), c, providerID, bookingID)
+	s.respond(w, r, http.StatusOK, out, err)
+}
+
+// SearchProviderAttendees handles GET /v1/providers/{provider_id}/attendees.
+func (s *Server) SearchProviderAttendees(w http.ResponseWriter, r *http.Request, providerID string, params SearchProviderAttendeesParams) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.bookings.SearchAttendees(r.Context(), c, providerID, params.Q)
+	s.respond(w, r, http.StatusOK, map[string]any{"items": out}, err)
+}
+
+// CreateClaimCode handles POST /v1/providers/{provider_id}/attendees/{attendee_id}/claim-codes.
+func (s *Server) CreateClaimCode(w http.ResponseWriter, r *http.Request, providerID, attendeeID string, _ CreateClaimCodeParams) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.bookings.CreateClaimCode(r.Context(), c, providerID, attendeeID)
+	s.respond(w, r, http.StatusCreated, out, err)
+}
+
+// CreateStaffFeedLink handles POST /v1/providers/{provider_id}/staff/{staff_id}/ics-key.
+func (s *Server) CreateStaffFeedLink(w http.ResponseWriter, r *http.Request, providerID, staffID string, _ CreateStaffFeedLinkParams) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	link, err := s.bookings.RotateFeedKey(r.Context(), c, providerID, staffID)
+	s.respond(w, r, http.StatusCreated, StaffFeedLink{FeedUrl: link}, err)
+}
+
+// GetStaffFeed handles GET /v1/staff/{staff_id}/calendar.ics.
+func (s *Server) GetStaffFeed(w http.ResponseWriter, r *http.Request, staffID string, params GetStaffFeedParams) {
+	if s.bookings == nil {
+		WriteError(w, r, s.logger, errs.New(errs.ServiceUnavailable))
+		return
+	}
+	feed, err := s.bookings.StaffFeed(r.Context(), staffID, derefString(params.Key))
+	if err != nil {
+		WriteError(w, r, s.logger, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	w.Header().Set("Content-Disposition", `inline; filename="schedora.ics"`)
+	w.Header().Set("Cache-Control", "private, max-age=300")
+	_, _ = io.WriteString(w, feed)
 }

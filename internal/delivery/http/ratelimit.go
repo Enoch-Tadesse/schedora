@@ -58,23 +58,30 @@ func RateLimit(limiter Limiter, limits RouteLimits, logger *slog.Logger) func(ht
 			if rl.Subject != nil {
 				subject = rl.Subject(r)
 			}
-			d, err := limiter.Allow(r.Context(), rl.Limit, subject)
-			if err != nil {
-				WriteError(w, r, logger, errs.New(errs.ServiceUnavailable).Wrap(err))
-				return
+			if allow(w, r, limiter, rl.Limit, subject, logger) {
+				next.ServeHTTP(w, r)
 			}
-			if d.Enforced {
-				w.Header().Set("X-RateLimit-Limit", strconv.Itoa(d.Limit))
-				w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(max(d.Remaining, 0)))
-			}
-			if !d.Allowed {
-				w.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds(d.RetryAfter)))
-				WriteError(w, r, logger, errs.New(errs.RateLimited))
-				return
-			}
-			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// allow counts one request against limit and answers it when it is refused.
+func allow(w http.ResponseWriter, r *http.Request, limiter Limiter, limit ratelimit.Limit, subject string, logger *slog.Logger) bool {
+	d, err := limiter.Allow(r.Context(), limit, subject)
+	if err != nil {
+		WriteError(w, r, logger, errs.New(errs.ServiceUnavailable).Wrap(err))
+		return false
+	}
+	if d.Enforced {
+		w.Header().Set("X-RateLimit-Limit", strconv.Itoa(d.Limit))
+		w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(max(d.Remaining, 0)))
+	}
+	if !d.Allowed {
+		w.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds(d.RetryAfter)))
+		WriteError(w, r, logger, errs.New(errs.RateLimited))
+		return false
+	}
+	return true
 }
 
 func retryAfterSeconds(d time.Duration) int {

@@ -169,16 +169,20 @@ func (s *ProviderService) schedule(ctx context.Context, q *sqlcgen.Queries, m Me
 		return ScheduleView{}, err
 	}
 	for _, t := range timeOff {
-		v := TimeOffView{
-			ID: t.ID, StaffID: ptrText(t.StaffID), Kind: t.Kind, HolidayID: ptrText(t.HolidayID),
-			During: RangeView{Start: t.StartAt.Time.UTC(), End: t.EndAt.Time.UTC()},
-		}
-		if m.IsOwner() {
-			v.Reason = ptrText(t.Reason)
-		}
-		out.TimeOff = append(out.TimeOff, v)
+		out.TimeOff = append(out.TimeOff, timeOffView(t, m))
 	}
 	return out, nil
+}
+
+func timeOffView(t sqlcgen.ListTimeOffRow, m Member) TimeOffView {
+	v := TimeOffView{
+		ID: t.ID, StaffID: ptrText(t.StaffID), Kind: t.Kind, HolidayID: ptrText(t.HolidayID),
+		During: RangeView{Start: t.StartAt.Time.UTC(), End: t.EndAt.Time.UTC()},
+	}
+	if m.IsOwner() {
+		v.Reason = ptrText(t.Reason)
+	}
+	return v
 }
 
 // scheduleRange applies the defaults and limits of a schedule read.

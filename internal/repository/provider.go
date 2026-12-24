@@ -44,22 +44,64 @@ func LookupMemberInvite(ctx context.Context, tx pgx.Tx, tokenHash []byte) (Membe
 // holds and inserts the row, none of which the customer scope may touch.
 // When fn fails the caller rolls back, which also restores the settings.
 func InProviderScope(ctx context.Context, tx pgx.Tx, userID, providerID string, fn func() error) error {
-	set := func(kind ScopeKind, provider string) error {
-		if _, err := tx.Exec(ctx,
-			`SELECT set_config('app.scope', $1, true), set_config('app.user_id', $2, true),
-			        set_config('app.provider_id', $3, true), set_config('app.staff_id', '', true)`,
-			string(kind), userID, provider); err != nil {
-			return fmt.Errorf("switch scope to %s: %w", kind, err)
-		}
-		return nil
-	}
-	if err := set(ScopeProvider, providerID); err != nil {
+	return switchScope(ctx, tx, Scope{Kind: ScopeProvider, UserID: userID, ProviderID: providerID},
+		Scope{Kind: ScopeCustomer, UserID: userID}, fn)
+}
+
+// InCustomerScope is the reverse: the front desk's booking for a customer ends
+// that customer's own lapsed requests, which may be at other businesses. It
+// restores the scope back afterwards.
+func InCustomerScope(ctx context.Context, tx pgx.Tx, customerID string, back Scope, fn func() error) error {
+	return switchScope(ctx, tx, Scope{Kind: ScopeCustomer, UserID: customerID}, back, fn)
+}
+
+func switchScope(ctx context.Context, tx pgx.Tx, to, back Scope, fn func() error) error {
+	if err := applyScope(ctx, tx, to); err != nil {
 		return err
 	}
 	if err := fn(); err != nil {
 		return err
 	}
-	return set(ScopeCustomer, "")
+	return applyScope(ctx, tx, back)
+}
+
+// ClaimCodeRef is what a typed claim code resolves to.
+type ClaimCodeRef struct {
+	ClaimID    pgtype.UUID
+	AttendeeID string
+	ProviderID string
+}
+
+// LookupClaimCode finds the live code a customer typed. A wrong or expired
+// code, or the same digits live at two businesses, returns ErrNotFound.
+func LookupClaimCode(ctx context.Context, tx pgx.Tx, code string, now time.Time) (ClaimCodeRef, error) {
+	rows, err := tx.Query(ctx, `SELECT claim_id, attendee_id, provider_id FROM claim_code_lookup($1, $2)`, code, now.UTC())
+	if err != nil {
+		return ClaimCodeRef{}, MapError(err)
+	}
+	refs, err := pgx.CollectRows(rows, pgx.RowToStructByPos[ClaimCodeRef])
+	if err != nil {
+		return ClaimCodeRef{}, MapError(err)
+	}
+	if len(refs) != 1 {
+		return ClaimCodeRef{}, MapError(pgx.ErrNoRows)
+	}
+	return refs[0], nil
+}
+
+// ClaimCodeLive reports whether the digits are in use, so that no two live
+// codes are the same.
+func ClaimCodeLive(ctx context.Context, tx pgx.Tx, code string, now time.Time) (bool, error) {
+	var live bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM claim_code_lookup($1, $2))`, code, now.UTC()).Scan(&live)
+	return live, MapError(err)
+}
+
+// CheckStaffFeedKey reports whether keyHash opens the staff calendar's feed. A
+// wrong key returns ErrNotFound.
+func CheckStaffFeedKey(ctx context.Context, tx pgx.Tx, staffID string, keyHash []byte) error {
+	var got string
+	return MapError(tx.QueryRow(ctx, `SELECT staff_id FROM staff_feed_lookup($1, $2)`, staffID, keyHash).Scan(&got))
 }
 
 // BusyRange is one stretch of blocked staff time.

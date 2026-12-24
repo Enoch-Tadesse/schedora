@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/schedora/schedora/internal/domain/booking"
 	"github.com/schedora/schedora/internal/domain/errs"
@@ -54,32 +55,46 @@ func (s *BookingService) Create(ctx context.Context, tx pgx.Tx, c Caller, r Book
 		return BookingView{}, err
 	}
 
-	bookingID := id.New(id.Booking)
-	var staffID string
-	sawBusy := false
-	for _, sid := range p.candidates {
-		res, err := s.tryStaff(ctx, tx, c, &p, bookingID, sid)
-		if err != nil {
-			return BookingView{}, err
-		}
-		if res == candidateBooked {
-			staffID = sid
-			break
-		}
-		sawBusy = sawBusy || res != candidateNotWorking
-	}
-	switch {
-	case staffID != "":
-	case sawBusy:
-		return BookingView{}, errs.New(errs.SlotUnavailable)
-	default:
-		return BookingView{}, errs.New(errs.OutsideWorkingHours)
-	}
-
-	if err := s.recordCreated(ctx, tx, c, &p, bookingID, staffID, lim); err != nil {
+	bookingID, err := s.place(ctx, tx, c, &p, lim)
+	if err != nil {
 		return BookingView{}, err
 	}
 	return s.getBooking(ctx, q, bookingID)
+}
+
+// place books the first staff member who is free and records the booking. An
+// after-hours reason counts only when no working calendar has room.
+func (s *BookingService) place(ctx context.Context, tx pgx.Tx, c Caller, p *bookingPlan, lim BookingLimits) (string, error) {
+	bookingID := id.New(id.Booking)
+	sawBusy := false
+	try := func() (string, error) {
+		for _, sid := range p.candidates {
+			res, err := s.tryStaff(ctx, tx, c, p, bookingID, sid)
+			if err != nil {
+				return "", err
+			}
+			if res == candidateBooked {
+				return sid, nil
+			}
+			sawBusy = sawBusy || res != candidateNotWorking
+		}
+		return "", nil
+	}
+	staffID, err := try()
+	if err == nil && staffID == "" && p.by.overrideReason != "" {
+		p.by.allowOverride = true
+		staffID, err = try()
+	}
+	switch {
+	case err != nil:
+		return "", err
+	case staffID != "":
+		return bookingID, s.recordCreated(ctx, tx, c, p, bookingID, staffID, lim)
+	case sawBusy:
+		return "", errs.New(errs.SlotUnavailable)
+	default:
+		return "", errs.New(errs.OutsideWorkingHours)
+	}
 }
 
 // tryStaff attempts the insert for one staff member inside a savepoint. The
@@ -107,6 +122,9 @@ func (s *BookingService) tryStaff(ctx context.Context, tx pgx.Tx, c Caller, p *b
 	switch {
 	case exclusion && constraint == constraintStaffOverlap:
 		return candidateBusy, nil
+	case exclusion && constraint == constraintAttendeeOverlap && p.by.desk:
+		// The other booking may be at another business: say no more.
+		return 0, errs.New(errs.AttendeeOverlap)
 	case exclusion && constraint == constraintAttendeeOverlap:
 		other, err := repository.Queries(tx).FindOverlappingAttendeeBooking(ctx, p.attendeeOverlapParams(c.UserID))
 		if err != nil && !isNotFound(err) {
@@ -124,7 +142,8 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 	q := repository.Queries(tx)
 	var staffName string
 	res := candidateBooked
-	err := repository.InProviderScope(ctx, tx, c.UserID, p.prov.ID, func() error {
+	p.by.overridden = false
+	err := p.inCalendar(ctx, tx, c.UserID, p.prov.ID, func() error {
 		row, err := q.LockBookingStaff(ctx, sqlcgen.LockBookingStaffParams{ID: staffID, ProviderID: p.prov.ID})
 		if isNotFound(err) {
 			res = candidateGone
@@ -149,7 +168,10 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 			return err
 		}
 		if !covered[staffID] {
-			res = candidateNotWorking
+			p.by.overridden = p.by.allowOverride
+			if !p.by.overridden {
+				res = candidateNotWorking
+			}
 		}
 		return nil
 	})
@@ -157,22 +179,8 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 		return res, err
 	}
 
-	// The attendee's own lapsed requests, at any provider, hold no time either.
-	if p.attendee.OverlapKey.Valid {
-		rows, err := q.LockOverdueAttendeeBookings(ctx, sqlcgen.LockOverdueAttendeeBookingsParams{
-			OverlapKey: p.attendee.OverlapKey.String, Now: repository.Timestamptz(p.now),
-			RangeStart: repository.Timestamptz(p.appointment.Start), RangeEnd: repository.Timestamptz(p.appointment.End),
-		})
-		if err != nil {
-			return 0, err
-		}
-		overdue := make([]sqlcgen.LockOverdueStaffBookingsRow, len(rows))
-		for i, r := range rows {
-			overdue[i] = sqlcgen.LockOverdueStaffBookingsRow(r)
-		}
-		if err := expireBookings(ctx, tx, s.d.Outbox, overdue, "lazy_expired", c.RequestID, p.now); err != nil {
-			return 0, err
-		}
+	if err := s.expireAttendeeHolds(ctx, tx, c, p); err != nil {
+		return 0, err
 	}
 
 	snapshot, err := json.Marshal(p.snapshot())
@@ -187,10 +195,15 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 	if p.terms.DepositRequired {
 		payment = booking.PaymentAwaiting
 	}
-	err = repository.InProviderScope(ctx, tx, c.UserID, p.prov.ID, func() error {
+	var override pgtype.Text
+	if p.by.overridden {
+		override = pgText(p.by.overrideReason)
+	}
+	err = p.inCalendar(ctx, tx, c.UserID, p.prov.ID, func() error {
 		return q.InsertBooking(ctx, sqlcgen.InsertBookingParams{
 			ID: bookingID, ProviderID: p.prov.ID, StaffID: staffID, ServiceID: p.svc.ID, AttendeeID: p.attendee.ID,
-			BookingAccountID: pgText(c.UserID), CreatedByUserID: c.UserID, CreatedByRole: "customer",
+			BookingAccountID: repository.OptionalText(p.by.accountID), CreatedByUserID: c.UserID,
+			CreatedByRole: string(p.by.role), OverrideReason: override,
 			Status:  string(p.terms.InitialStatus()),
 			StartAt: repository.Timestamptz(p.appointment.Start), EndAt: repository.Timestamptz(p.appointment.End),
 			BlockedStart: repository.Timestamptz(p.blocked.Start), BlockedEnd: repository.Timestamptz(p.blocked.End),
@@ -203,6 +216,34 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 		return 0, err
 	}
 	return candidateBooked, nil
+}
+
+// expireAttendeeHolds ends the attendee's own lapsed requests at this time, at
+// any provider: they hold no time either.
+func (s *BookingService) expireAttendeeHolds(ctx context.Context, tx pgx.Tx, c Caller, p *bookingPlan) error {
+	if !p.attendee.OverlapKey.Valid || p.by.accountID == "" {
+		return nil
+	}
+	expire := func() error {
+		rows, err := repository.Queries(tx).LockOverdueAttendeeBookings(ctx, sqlcgen.LockOverdueAttendeeBookingsParams{
+			OverlapKey: p.attendee.OverlapKey.String, Now: repository.Timestamptz(p.now),
+			RangeStart: repository.Timestamptz(p.appointment.Start), RangeEnd: repository.Timestamptz(p.appointment.End),
+		})
+		if err != nil {
+			return err
+		}
+		overdue := make([]sqlcgen.LockOverdueStaffBookingsRow, len(rows))
+		for i, r := range rows {
+			overdue[i] = sqlcgen.LockOverdueStaffBookingsRow(r)
+		}
+		return expireBookings(ctx, tx, s.d.Outbox, overdue, "lazy_expired", c.RequestID, p.now)
+	}
+	if !p.by.desk {
+		return expire()
+	}
+	return repository.InCustomerScope(ctx, tx, p.by.accountID, repository.Scope{
+		Kind: repository.ScopeProvider, UserID: c.UserID, ProviderID: p.prov.ID,
+	}, expire)
 }
 
 // recordCreated writes everything that goes with a new booking: history, the
@@ -220,8 +261,17 @@ func (s *BookingService) recordCreated(ctx context.Context, tx pgx.Tx, c Caller,
 	if exp := p.expiresAt(); exp != nil {
 		after["expires_at"] = exp.UTC()
 	}
+	if p.by.overridden {
+		after["override_reason"] = p.by.overrideReason
+		if _, err := s.d.Audit.Write(ctx, tx, repository.AuditEntry{
+			ActorUserID: c.UserID, ActorRole: string(p.by.role), ProviderID: p.prov.ID, Action: "booking.after_hours",
+			TargetType: "booking", TargetID: bookingID, After: after, RequestID: c.RequestID,
+		}); err != nil {
+			return err
+		}
+	}
 	if err := writeHistory(ctx, q, historyEntry{
-		bookingID: bookingID, providerID: p.prov.ID, actorUserID: c.UserID, actorRole: "customer",
+		bookingID: bookingID, providerID: p.prov.ID, actorUserID: c.UserID, actorRole: string(p.by.role),
 		action: "created", after: after, requestID: c.RequestID,
 	}, p.now); err != nil {
 		return err

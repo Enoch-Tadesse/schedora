@@ -180,14 +180,14 @@ INSERT INTO bookings (
     id, provider_id, staff_id, service_id, attendee_id, booking_account_id,
     created_by_user_id, created_by_role, status, appointment_during, staff_blocked_during,
     overlap_key, expires_at, policy_version_id, snapshot, operational,
-    deposit_required, payment_status, created_at, updated_at
+    deposit_required, payment_status, override_reason, created_at, updated_at
 ) VALUES (
     @id, @provider_id, @staff_id, @service_id, @attendee_id, sqlc.narg('booking_account_id'),
     @created_by_user_id, @created_by_role, @status,
     tstzrange(@start_at::timestamptz, @end_at::timestamptz, '[)'),
     tstzrange(@blocked_start::timestamptz, @blocked_end::timestamptz, '[)'),
     sqlc.narg('overlap_key'), sqlc.narg('expires_at'), @policy_version_id, @snapshot, @operational,
-    @deposit_required, @payment_status, @now, @now
+    @deposit_required, @payment_status, sqlc.narg('override_reason'), @now, @now
 );
 
 -- name: InsertBookingHistory :exec
