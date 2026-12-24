@@ -28,6 +28,17 @@ func GenerateOpaqueToken() (token string, hash []byte, err error) {
 	return token, HashToken(token), nil
 }
 
+// NextOpaqueToken derives the token that replaces current when the request
+// with this idempotency key succeeds, and its hash. A replayed request can
+// return the same token again although only hashes are stored; without the
+// current token nobody can derive it.
+func NextOpaqueToken(current, idempotencyKey string) (token string, hash []byte) {
+	mac := hmac.New(sha256.New, []byte(current))
+	_, _ = mac.Write([]byte("next-token:" + idempotencyKey))
+	token = base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+	return token, HashToken(token)
+}
+
 // HashToken computes the SHA-256 digest of an opaque token string.
 func HashToken(token string) []byte {
 	sum := sha256.Sum256([]byte(token))

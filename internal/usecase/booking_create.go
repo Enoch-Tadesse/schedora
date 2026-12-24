@@ -154,21 +154,11 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 			return err
 		}
 		staffName = row.DisplayName
-		overdue, err := q.LockOverdueStaffBookings(ctx, sqlcgen.LockOverdueStaffBookingsParams{
-			StaffID: staffID, Now: repository.Timestamptz(p.now),
-			RangeStart: repository.Timestamptz(p.blocked.Start), RangeEnd: repository.Timestamptz(p.blocked.End),
-		})
+		covered, err := s.clearStaffTime(ctx, tx, c, p, staffID)
 		if err != nil {
 			return err
 		}
-		if err := expireBookings(ctx, tx, s.d.Outbox, overdue, "lazy_expired", c.RequestID, p.now); err != nil {
-			return err
-		}
-		covered, err := p.workingTimeCovers(ctx, q, []string{staffID})
-		if err != nil {
-			return err
-		}
-		if !covered[staffID] {
+		if !covered {
 			p.by.overridden = p.by.allowOverride
 			if !p.by.overridden {
 				res = candidateNotWorking
@@ -217,6 +207,24 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 		return 0, err
 	}
 	return candidateBooked, nil
+}
+
+// clearStaffTime ends lapsed requests that still hold the wanted time of a
+// locked staff member and reports whether working time covers it.
+func (s *BookingService) clearStaffTime(ctx context.Context, tx pgx.Tx, c Caller, p *bookingPlan, staffID string) (bool, error) {
+	q := repository.Queries(tx)
+	overdue, err := q.LockOverdueStaffBookings(ctx, sqlcgen.LockOverdueStaffBookingsParams{
+		StaffID: staffID, Now: repository.Timestamptz(p.now),
+		RangeStart: repository.Timestamptz(p.blocked.Start), RangeEnd: repository.Timestamptz(p.blocked.End),
+	})
+	if err != nil {
+		return false, err
+	}
+	if err := expireBookings(ctx, tx, s.d.Outbox, overdue, "lazy_expired", c.RequestID, p.now); err != nil {
+		return false, err
+	}
+	covered, err := p.workingTimeCovers(ctx, q, []string{staffID})
+	return covered[staffID], err
 }
 
 // expireAttendeeHolds ends the attendee's own lapsed requests at this time, at
@@ -288,7 +296,27 @@ func (s *BookingService) recordCreated(ctx context.Context, tx pgx.Tx, c Caller,
 			return err
 		}
 	}
-	for _, r := range booking.PlanReminders(p.appointment.Start, p.now, lim.Quiet, p.loc) {
+	if err := scheduleReminders(ctx, q, bookingID, p, lim.Quiet); err != nil {
+		return err
+	}
+	// Only the hash is kept, so a reminder that carries the link (S12) issues
+	// a fresh token in place of this one.
+	_, hash, err := auth.GenerateOpaqueToken()
+	if err != nil {
+		return err
+	}
+	if err := insertManageToken(ctx, q, bookingID, hash, p); err != nil {
+		return err
+	}
+	if err := emitBooking(ctx, tx, s.d.Outbox, EventBookingCreated, bookingID, p.prov.ID, status, 1); err != nil {
+		return err
+	}
+	// The staff member's time changed for every service they do.
+	return emitAvailabilityChanged(ctx, tx, s.d.Outbox, p.prov.ID, []string{staffID}, nil)
+}
+
+func scheduleReminders(ctx context.Context, q *sqlcgen.Queries, bookingID string, p *bookingPlan, quiet booking.QuietHours) error {
+	for _, r := range booking.PlanReminders(p.appointment.Start, p.now, quiet, p.loc) {
 		state := "scheduled"
 		if r.Skipped {
 			state = "skipped"
@@ -300,21 +328,14 @@ func (s *BookingService) recordCreated(ctx context.Context, tx pgx.Tx, c Caller,
 			return err
 		}
 	}
-	// Only the hash is kept, so a reminder that carries the link (S12) issues
-	// a fresh token in place of this one.
-	_, hash, err := auth.GenerateOpaqueToken()
-	if err != nil {
-		return err
-	}
-	if err := q.InsertManageToken(ctx, sqlcgen.InsertManageTokenParams{
-		ID: repository.MustUUIDBytes(id.NewUUIDBytes()), BookingID: bookingID, TokenHash: hash, Now: now,
-		ExpiresAt: repository.Timestamptz(p.appointment.Start),
-	}); err != nil {
-		return err
-	}
-	if err := emitBooking(ctx, tx, s.d.Outbox, EventBookingCreated, bookingID, p.prov.ID, status, 1); err != nil {
-		return err
-	}
-	// The staff member's time changed for every service they do.
-	return emitAvailabilityChanged(ctx, tx, s.d.Outbox, p.prov.ID, []string{staffID}, nil)
+	return nil
+}
+
+// insertManageToken stores the live token of a booking. It works until the
+// appointment starts.
+func insertManageToken(ctx context.Context, q *sqlcgen.Queries, bookingID string, hash []byte, p *bookingPlan) error {
+	return q.InsertManageToken(ctx, sqlcgen.InsertManageTokenParams{
+		ID: repository.MustUUIDBytes(id.NewUUIDBytes()), BookingID: bookingID, TokenHash: hash,
+		Now: repository.Timestamptz(p.now), ExpiresAt: repository.Timestamptz(p.appointment.Start),
+	})
 }

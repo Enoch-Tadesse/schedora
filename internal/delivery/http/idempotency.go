@@ -34,6 +34,12 @@ func NewIdempotencyRunner(store *repository.IdempotencyStore, logger *slog.Logge
 // or replayed response. actorID is the caller's user ID (or "mlt:" plus the
 // manage-token ID); scope is the caller's RLS scope.
 func (ir *IdempotencyRunner) Serve(w http.ResponseWriter, r *http.Request, actorID string, scope repository.Scope, h IdempotentHandler) {
+	ir.ServeThen(w, r, actorID, scope, h, nil)
+}
+
+// ServeThen is Serve with a last step for a 2xx answer, new or replayed: finish
+// adds what must not be stored with the key, such as a live link.
+func (ir *IdempotencyRunner) ServeThen(w http.ResponseWriter, r *http.Request, actorID string, scope repository.Scope, h IdempotentHandler, finish func(body []byte) ([]byte, error)) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		if IsBodyTooLarge(err) {
@@ -75,6 +81,12 @@ func (ir *IdempotencyRunner) Serve(w http.ResponseWriter, r *http.Request, actor
 	if err != nil {
 		WriteError(w, r, ir.logger, err)
 		return
+	}
+	if finish != nil && resp.Status < 300 {
+		if resp.Body, err = finish(resp.Body); err != nil {
+			WriteError(w, r, ir.logger, err)
+			return
+		}
 	}
 	if replayed {
 		w.Header().Set("Idempotent-Replayed", "true")

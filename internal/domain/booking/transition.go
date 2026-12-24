@@ -16,6 +16,9 @@ const (
 	ActorStaff        Actor = "staff"
 	ActorAdmin        Actor = "admin"
 	ActorSystem       Actor = "system"
+	// ActorManageLink is whoever holds a manage link. History records it; the
+	// rules are the customer's.
+	ActorManageLink Actor = "manage_link"
 )
 
 type move struct{ from, to Status }

@@ -55,6 +55,8 @@ type Querier interface {
 	GetAvailabilityService(ctx context.Context, arg GetAvailabilityServiceParams) (GetAvailabilityServiceRow, error)
 	GetBookableAttendee(ctx context.Context, arg GetBookableAttendeeParams) (GetBookableAttendeeRow, error)
 	GetBooking(ctx context.Context, id string) (GetBookingRow, error)
+	// Where a booking is, read before its provider and staff rows are locked.
+	GetBookingPlace(ctx context.Context, id string) (GetBookingPlaceRow, error)
 	GetBookingPolicy(ctx context.Context, arg GetBookingPolicyParams) (GetBookingPolicyRow, error)
 	GetBookingProvider(ctx context.Context, id string) (GetBookingProviderRow, error)
 	GetBookingService(ctx context.Context, arg GetBookingServiceParams) (GetBookingServiceRow, error)
@@ -67,6 +69,9 @@ type Querier interface {
 	// The membership resolver (S04-T03): the caller's live row for one provider
 	// whose provider is not deleted.
 	GetLiveMembership(ctx context.Context, arg GetLiveMembershipParams) (GetLiveMembershipRow, error)
+	GetManageToken(ctx context.Context, id pgtype.UUID) (GetManageTokenRow, error)
+	// What a manage link shows. No phone number, payment detail or ID (TSP §4.7).
+	GetManagedBooking(ctx context.Context, id string) (GetManagedBookingRow, error)
 	GetMemberForUpdate(ctx context.Context, arg GetMemberForUpdateParams) (GetMemberForUpdateRow, error)
 	GetMemberInviteForUpdate(ctx context.Context, id pgtype.UUID) (GetMemberInviteForUpdateRow, error)
 	GetMemberInviteView(ctx context.Context, id pgtype.UUID) (GetMemberInviteViewRow, error)
@@ -100,6 +105,8 @@ type Querier interface {
 	InsertPolicyVersion(ctx context.Context, arg InsertPolicyVersionParams) error
 	InsertProvider(ctx context.Context, arg InsertProviderParams) error
 	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
+	// A booking moved back to an earlier time revives that time's cancelled
+	// reminder; one already sent for the same time is not sent again.
 	InsertReminder(ctx context.Context, arg InsertReminderParams) error
 	InsertService(ctx context.Context, arg InsertServiceParams) error
 	InsertServiceOption(ctx context.Context, arg InsertServiceOptionParams) error
@@ -189,6 +196,7 @@ type Querier interface {
 	// Any-staff order: fewest active bookings that day, then ID (FR-010).
 	RankEligibleStaff(ctx context.Context, arg RankEligibleStaffParams) ([]string, error)
 	RemoveMembership(ctx context.Context, arg RemoveMembershipParams) error
+	RescheduleBooking(ctx context.Context, arg RescheduleBookingParams) (int32, error)
 	RevokeSessionByID(ctx context.Context, arg RevokeSessionByIDParams) (pgtype.UUID, error)
 	RotateSessionToken(ctx context.Context, arg RotateSessionTokenParams) (RotateSessionTokenRow, error)
 	// Walk-ins of this business and people it booked in the last 12 months.

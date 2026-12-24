@@ -117,6 +117,7 @@ func run() error {
 		Settings:               settings,
 		Cursors:                cursorSigner,
 		APIBaseURL:             cfg.APIBaseURL,
+		WebBaseURL:             cfg.WebBaseURL,
 		VerifiedPhoneAvailable: cfg.Features.VerifiedPhoneRequirement,
 	})
 

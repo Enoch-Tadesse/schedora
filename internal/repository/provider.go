@@ -55,6 +55,31 @@ func InCustomerScope(ctx context.Context, tx pgx.Tx, customerID string, back Sco
 	return switchScope(ctx, tx, Scope{Kind: ScopeCustomer, UserID: customerID}, back, fn)
 }
 
+// InScope runs fn in the scope to, then returns to the scope back.
+func InScope(ctx context.Context, tx pgx.Tx, to, back Scope, fn func() error) error {
+	return switchScope(ctx, tx, to, back, fn)
+}
+
+// ManageTokenRef is what a manage link resolves to.
+type ManageTokenRef struct {
+	TokenID    pgtype.UUID
+	BookingID  string
+	ProviderID string
+	// AccountID is the customer account of the booking, if it has one.
+	AccountID pgtype.Text
+}
+
+// LookupManageToken resolves the hash of a manage-link token before any scope
+// is set. Used and expired tokens resolve too.
+func LookupManageToken(ctx context.Context, tx pgx.Tx, hash []byte) (ManageTokenRef, error) {
+	rows, err := tx.Query(ctx, `SELECT token_id, booking_id, provider_id, booking_account_id FROM manage_token_lookup($1)`, hash)
+	if err != nil {
+		return ManageTokenRef{}, MapError(err)
+	}
+	ref, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[ManageTokenRef])
+	return ref, MapError(err)
+}
+
 func switchScope(ctx context.Context, tx pgx.Tx, to, back Scope, fn func() error) error {
 	if err := applyScope(ctx, tx, to); err != nil {
 		return err

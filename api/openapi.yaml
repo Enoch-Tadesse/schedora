@@ -1483,6 +1483,48 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
+  /v1/bookings/{booking_id}/reschedule:
+    post:
+      operationId: rescheduleBooking
+      summary: Move the customer's own confirmed booking
+      description: |
+        Before the cancellation cutoff and within the policy's limit. On any
+        refusal the old time stays booked.
+      tags:
+      - bookings
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleBookingRequest"
+      responses:
+        "200":
+          description: Moved booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /v1/providers/{provider_id}/booking-requests:
     get:
       operationId: listBookingRequests
@@ -1626,6 +1668,52 @@ paths:
       responses:
         "200":
           description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/reschedule:
+    post:
+      operationId: rescheduleProviderBooking
+      summary: Move a confirmed booking for the business
+      description: |
+        Does not use the customer's reschedules, and lets them cancel for free
+        until the new start.
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleProviderBookingRequest"
+      responses:
+        "200":
+          description: Moved booking
           content:
             application/json:
               schema:
@@ -1884,6 +1972,190 @@ paths:
                 type: string
         "404":
           $ref: "#/components/responses/NotFound"
+  /v1/manage/{token}:
+    get:
+      operationId: getManagedBooking
+      summary: The booking behind a manage link
+      description: |
+        No sign-in; the token is the credential. Looking does not use it up. A
+        used or expired token is 410, an unknown one 404.
+      tags:
+      - manage links
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Limited booking view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingSuccessEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/manage/{token}/availability:
+    get:
+      operationId: getManagedAvailability
+      summary: Times the booking could move to
+      tags:
+      - manage links
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from_date
+        in: query
+        required: true
+        description: First local date in the provider's zone, YYYY-MM-DD.
+        schema:
+          type: string
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 14
+      - name: staff
+        in: query
+        required: false
+        description: The current staff member, or anyone who does the service.
+        schema:
+          type: string
+          enum:
+          - current
+          - any
+          default: current
+      responses:
+        "200":
+          description: Bookable slots by local date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilitySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/manage/{token}/cancellation-preview:
+    get:
+      operationId: previewManagedCancellation
+      summary: What cancelling through the link would cost
+      tags:
+      - manage links
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Consequence of cancelling now
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CancellationPreviewSuccessEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/manage/{token}/cancel:
+    post:
+      operationId: cancelManagedBooking
+      summary: Cancel through a manage link
+      tags:
+      - manage links
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelManagedBookingRequest"
+      responses:
+        "200":
+          description: Cancelled booking; the link is used up
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/manage/{token}/reschedule:
+    post:
+      operationId: rescheduleManagedBooking
+      summary: Move the booking through a manage link
+      description: The link is used up; the answer carries the new one.
+      tags:
+      - manage links
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleBookingRequest"
+      responses:
+        "200":
+          description: Moved booking with new_manage_url
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /v1/attendee-claims:
     post:
       operationId: claimAttendee
@@ -2024,6 +2296,12 @@ components:
             $ref: "#/components/schemas/ErrorEnvelope"
     NotFound:
       description: Resource does not exist or is hidden from the caller
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Gone:
+      description: MANAGE_LINK_EXPIRED
       content:
         application/json:
           schema:
@@ -4113,6 +4391,7 @@ components:
       type: object
       required:
       - cancellation_cutoff_at
+      - free_cancel_until
       - late_consequence
       - reschedule_limit
       - reschedules_left
@@ -4120,6 +4399,12 @@ components:
         cancellation_cutoff_at:
           type: string
           format: date-time
+        free_cancel_until:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Set after the business moved the booking; cancelling is free until then whatever the cutoff says.
         late_consequence:
           type: string
           enum:
@@ -4292,6 +4577,137 @@ components:
         acknowledge_consequence:
           type: boolean
           description: Must be true when the cancellation is late.
+    CancelManagedBookingRequest:
+      type: object
+      required:
+      - expected_version
+      - acknowledge_consequence
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        acknowledge_consequence:
+          type: boolean
+          description: Must be true when the cancellation is late.
+    RescheduleBookingRequest:
+      type: object
+      required:
+      - expected_version
+      - start
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        start:
+          type: string
+          format: date-time
+        staff_id:
+          type: string
+          description: Omit to keep the current staff member.
+    RescheduleProviderBookingRequest:
+      type: object
+      required:
+      - expected_version
+      - start
+      - reason
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        start:
+          type: string
+          format: date-time
+        staff_id:
+          type: string
+          description: Omit to keep the current staff member.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Shown to the customer.
+        override_reason:
+          type: string
+          maxLength: 300
+          description: Why the booking may be outside working hours. Not shown to the customer.
+    ManagedBooking:
+      type: object
+      required:
+      - version
+      - status
+      - attendee_first_name
+      - service_name
+      - appointment
+      - time_zone
+      - provider_name
+      - landmark
+      - location
+      - cancellation_cutoff_at
+      - free_cancel_until
+      - reschedules_left
+      properties:
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - completed
+          - no_show
+          - provider_no_show
+          - declined
+          - cancelled
+          - expired
+        attendee_first_name:
+          type: string
+        service_name:
+          type: string
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        time_zone:
+          type: string
+        provider_name:
+          type: string
+        landmark:
+          type: string
+        location:
+          type: object
+          required:
+          - lat
+          - lng
+          properties:
+            lat:
+              type: number
+              format: double
+            lng:
+              type: number
+              format: double
+        cancellation_cutoff_at:
+          type: string
+          format: date-time
+        free_cancel_until:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Set after the business moved the booking.
+        reschedules_left:
+          type: integer
+        new_manage_url:
+          type: string
+          description: After a reschedule, the link that replaces this one.
+    ManagedBookingSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ManagedBooking"
     BookingVersionRequest:
       type: object
       required:

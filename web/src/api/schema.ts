@@ -790,6 +790,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bookings/{booking_id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move the customer's own confirmed booking
+         * @description Before the cancellation cutoff and within the policy's limit. On any
+         *     refusal the old time stays booked.
+         */
+        post: operations["rescheduleBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/providers/{provider_id}/booking-requests": {
         parameters: {
             query?: never;
@@ -852,6 +873,27 @@ export interface paths {
         put?: never;
         /** Cancel a confirmed booking before it starts */
         post: operations["cancelProviderBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/bookings/{booking_id}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a confirmed booking for the business
+         * @description Does not use the customer's reschedules, and lets them cancel for free
+         *     until the new start.
+         */
+        post: operations["rescheduleProviderBooking"];
         delete?: never;
         options?: never;
         head?: never;
@@ -990,6 +1032,98 @@ export interface paths {
         get: operations["getStaffFeed"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/manage/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The booking behind a manage link
+         * @description No sign-in; the token is the credential. Looking does not use it up. A
+         *     used or expired token is 410, an unknown one 404.
+         */
+        get: operations["getManagedBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/manage/{token}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Times the booking could move to */
+        get: operations["getManagedAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/manage/{token}/cancellation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What cancelling through the link would cost */
+        get: operations["previewManagedCancellation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/manage/{token}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel through a manage link */
+        post: operations["cancelManagedBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/manage/{token}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move the booking through a manage link
+         * @description The link is used up; the answer carries the new one.
+         */
+        post: operations["rescheduleManagedBooking"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1762,6 +1896,11 @@ export interface components {
         BookingPolicy: {
             /** Format: date-time */
             cancellation_cutoff_at: string;
+            /**
+             * Format: date-time
+             * @description Set after the business moved the booking; cancelling is free until then whatever the cutoff says.
+             */
+            free_cancel_until: string | null;
             /** @enum {string} */
             late_consequence: "none" | "deposit_forfeited" | "strike";
             reschedule_limit: number;
@@ -1824,6 +1963,61 @@ export interface components {
             reason?: string;
             /** @description Must be true when the cancellation is late. */
             acknowledge_consequence: boolean;
+        };
+        CancelManagedBookingRequest: {
+            expected_version: number;
+            /** @description Must be true when the cancellation is late. */
+            acknowledge_consequence: boolean;
+        };
+        RescheduleBookingRequest: {
+            expected_version: number;
+            /** Format: date-time */
+            start: string;
+            /** @description Omit to keep the current staff member. */
+            staff_id?: string;
+        };
+        RescheduleProviderBookingRequest: {
+            expected_version: number;
+            /** Format: date-time */
+            start: string;
+            /** @description Omit to keep the current staff member. */
+            staff_id?: string;
+            /** @description Shown to the customer. */
+            reason: string;
+            /** @description Why the booking may be outside working hours. Not shown to the customer. */
+            override_reason?: string;
+        };
+        ManagedBooking: {
+            version: number;
+            /** @enum {string} */
+            status: "pending" | "confirmed" | "completed" | "no_show" | "provider_no_show" | "declined" | "cancelled" | "expired";
+            attendee_first_name: string;
+            service_name: string;
+            appointment: components["schemas"]["TimeRange"];
+            time_zone: string;
+            provider_name: string;
+            landmark: string;
+            location: {
+                /** Format: double */
+                lat: number;
+                /** Format: double */
+                lng: number;
+            };
+            /** Format: date-time */
+            cancellation_cutoff_at: string;
+            /**
+             * Format: date-time
+             * @description Set after the business moved the booking.
+             */
+            free_cancel_until: string | null;
+            reschedules_left: number;
+            /** @description After a reschedule, the link that replaces this one. */
+            new_manage_url?: string;
+        };
+        ManagedBookingSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ManagedBooking"];
         };
         BookingVersionRequest: {
             expected_version: number;
@@ -2020,6 +2214,15 @@ export interface components {
         };
         /** @description Resource does not exist or is hidden from the caller */
         NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description MANAGE_LINK_EXPIRED */
+        Gone: {
             headers: {
                 [name: string]: unknown;
             };
@@ -3601,6 +3804,43 @@ export interface operations {
             429: components["responses"]["RateLimited"];
         };
     };
+    rescheduleBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Moved booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
     listBookingRequests: {
         parameters: {
             query?: {
@@ -3726,6 +3966,43 @@ export interface operations {
         };
         responses: {
             /** @description Changed booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    rescheduleProviderBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                provider_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleProviderBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Moved booking */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3942,6 +4219,163 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    getManagedBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Limited booking view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedBookingSuccessEnvelope"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getManagedAvailability: {
+        parameters: {
+            query: {
+                /** @description First local date in the provider's zone, YYYY-MM-DD. */
+                from_date: string;
+                days?: number;
+                /** @description The current staff member, or anyone who does the service. */
+                staff?: "current" | "any";
+            };
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bookable slots by local date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvailabilitySuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    previewManagedCancellation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consequence of cancelling now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationPreviewSuccessEnvelope"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    cancelManagedBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelManagedBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Cancelled booking; the link is used up */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedBookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    rescheduleManagedBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Moved booking with new_manage_url */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedBookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
         };
     };
     claimAttendee: {

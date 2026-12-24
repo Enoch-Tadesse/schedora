@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/schedora/schedora/internal/domain/booking"
 	"github.com/schedora/schedora/internal/repository"
@@ -91,9 +92,12 @@ type BookingSnapshotView struct {
 // BookingPolicyView is the accepted policy applied to this booking.
 type BookingPolicyView struct {
 	CancellationCutoffAt time.Time `json:"cancellation_cutoff_at"`
-	LateConsequence      string    `json:"late_consequence"`
-	RescheduleLimit      int       `json:"reschedule_limit"`
-	ReschedulesLeft      int       `json:"reschedules_left"`
+	// FreeCancelUntil is set after the business moved the booking: until then
+	// cancelling is free whatever the cutoff says.
+	FreeCancelUntil *time.Time `json:"free_cancel_until"`
+	LateConsequence string     `json:"late_consequence"`
+	RescheduleLimit int        `json:"reschedule_limit"`
+	ReschedulesLeft int        `json:"reschedules_left"`
 }
 
 // BookingsPage is a page of bookings.
@@ -183,6 +187,7 @@ func bookingView(r sqlcgen.GetBookingRow, now time.Time) (BookingView, error) {
 		},
 		Policy: BookingPolicyView{
 			CancellationCutoffAt: booking.CancellationCutoff(r.StartAt.Time, snap.Policy.CancellationCutoffHours).UTC(),
+			FreeCancelUntil:      optionalTime(r.FreeCancelUntil),
 			LateConsequence:      snap.Policy.LateCancelConsequence,
 			RescheduleLimit:      snap.Policy.RescheduleLimit,
 			ReschedulesLeft:      max(0, snap.Policy.RescheduleLimit-int(r.RescheduleCount)),
@@ -196,6 +201,13 @@ func bookingView(r sqlcgen.GetBookingRow, now time.Time) (BookingView, error) {
 		CreatedAt:        r.CreatedAt.Time.UTC(),
 		UpdatedAt:        r.UpdatedAt.Time.UTC(),
 	}, nil
+}
+
+func optionalTime(t pgtype.Timestamptz) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	return utcPtr(&t.Time)
 }
 
 func nonEmpty(s string) *string {

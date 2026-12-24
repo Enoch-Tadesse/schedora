@@ -86,6 +86,25 @@ func (s *Server) CancelProviderBooking(w http.ResponseWriter, r *http.Request, p
 	})
 }
 
+// RescheduleProviderBooking handles POST /v1/providers/{provider_id}/bookings/{booking_id}/reschedule.
+func (s *Server) RescheduleProviderBooking(w http.ResponseWriter, r *http.Request, providerID, bookingID string, _ RescheduleProviderBookingParams) {
+	c, ok := s.deskCaller(w, r, providerID)
+	if !ok {
+		return
+	}
+	limits, err := s.bookings.Limits(r.Context())
+	if err != nil {
+		WriteError(w, r, s.logger, err)
+		return
+	}
+	serveDesk(s, w, r, c, providerID, http.StatusOK, func(ctx context.Context, tx pgx.Tx, c usecase.Caller, b RescheduleProviderBookingRequest) (usecase.BookingView, error) {
+		return s.bookings.RescheduleByProvider(ctx, tx, c, providerID, bookingID, usecase.RescheduleRequest{
+			ExpectedVersion: b.ExpectedVersion, Start: b.Start, StaffID: derefString(b.StaffId),
+			Reason: b.Reason, OverrideReason: derefString(b.OverrideReason),
+		}, limits)
+	})
+}
+
 // walkInLimit is counted per business, after the membership check: a stranger
 // must not be able to use it up (TSP §6.3).
 var walkInLimit = ratelimit.Limit{Name: "walk_in_create", Capacity: 120, Window: time.Minute}

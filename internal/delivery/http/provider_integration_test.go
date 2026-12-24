@@ -98,7 +98,7 @@ func newProviderHarness(t *testing.T) *providerHarness {
 	})
 	bookings := usecase.NewBookingService(usecase.BookingDeps{
 		DB: db, Clock: clk, Logger: logger, Settings: repository.NewSettingsReader(db), Cursors: cursorSigner,
-		APIBaseURL: "https://api.schedora.test", VerifiedPhoneAvailable: true,
+		APIBaseURL: "https://api.schedora.test", WebBaseURL: "https://schedora.test", VerifiedPhoneAvailable: true,
 	})
 	srv := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
 		Logger:       logger,

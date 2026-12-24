@@ -24,11 +24,12 @@ import (
 
 // Booking outbox events. Notifications (S12) render them.
 const (
-	EventBookingCreated   = "booking.created"
-	EventBookingApproved  = "booking.approved"
-	EventBookingDeclined  = "booking.declined"
-	EventBookingExpired   = "booking.expired"
-	EventBookingCancelled = "booking.cancelled"
+	EventBookingCreated     = "booking.created"
+	EventBookingApproved    = "booking.approved"
+	EventBookingDeclined    = "booking.declined"
+	EventBookingExpired     = "booking.expired"
+	EventBookingCancelled   = "booking.cancelled"
+	EventBookingRescheduled = "booking.rescheduled"
 )
 
 // BookingEventPayload names the booking; consumers read its current state.
@@ -49,6 +50,8 @@ type BookingDeps struct {
 	Audit    *repository.AuditWriter
 	// APIBaseURL builds staff calendar feed links.
 	APIBaseURL string
+	// WebBaseURL builds manage links.
+	WebBaseURL string
 	// VerifiedPhoneAvailable is the decision-30 feature flag: while it is off,
 	// VERIFIED_PHONE_REQUIRED is never raised.
 	VerifiedPhoneAvailable bool

@@ -141,10 +141,10 @@ FOR UPDATE SKIP LOCKED;
 -- name: LockBooking :one
 -- The booking as a transition sees it.
 SELECT
-    b.id, b.provider_id, b.staff_id, b.booking_account_id, b.status, b.version,
+    b.id, b.provider_id, b.staff_id, b.service_id, b.booking_account_id, b.overlap_key, b.status, b.version,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
-    b.expires_at, b.free_cancel_until, b.payment_status, b.snapshot, b.created_at,
+    b.expires_at, b.free_cancel_until, b.reschedule_count, b.payment_status, b.snapshot, b.operational, b.created_at,
     EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 WHERE b.id = @id
@@ -163,6 +163,26 @@ SET status             = @to_status,
 WHERE id = @id AND status = @from_status AND version = @version
 RETURNING version;
 
+-- name: GetBookingPlace :one
+-- Where a booking is, read before its provider and staff rows are locked.
+SELECT id, provider_id, staff_id, booking_account_id
+FROM bookings
+WHERE id = @id;
+
+-- name: RescheduleBooking :one
+UPDATE bookings
+SET staff_id             = @staff_id,
+    appointment_during   = tstzrange(@start_at::timestamptz, @end_at::timestamptz, '[)'),
+    staff_blocked_during = tstzrange(@blocked_start::timestamptz, @blocked_end::timestamptz, '[)'),
+    operational          = @operational,
+    reschedule_count     = @reschedule_count,
+    free_cancel_until    = sqlc.narg('free_cancel_until'),
+    override_reason      = sqlc.narg('override_reason'),
+    version              = version + 1,
+    updated_at           = @now
+WHERE id = @id AND status = 'confirmed' AND version = @version
+RETURNING version;
+
 -- name: CancelBookingReminders :exec
 UPDATE reminders SET status = 'cancelled'
 WHERE booking_id = @booking_id AND status = 'scheduled';
@@ -170,6 +190,20 @@ WHERE booking_id = @booking_id AND status = 'scheduled';
 -- name: ConsumeManageToken :exec
 UPDATE manage_tokens SET consumed_at = @now
 WHERE booking_id = @booking_id AND consumed_at IS NULL;
+
+-- name: GetManageToken :one
+SELECT consumed_at, expires_at FROM manage_tokens WHERE id = @id;
+
+-- name: GetManagedBooking :one
+-- What a manage link shows. No phone number, payment detail or ID (TSP §4.7).
+SELECT
+    b.version, b.status, a.display_name AS attendee_name,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    b.expires_at, b.free_cancel_until, b.reschedule_count, b.snapshot, b.operational
+FROM bookings b
+JOIN attendee_profiles a ON a.id = b.attendee_id
+WHERE b.id = @id;
 
 -- name: InsertPenaltyStrike :exec
 INSERT INTO strikes (id, user_id, booking_id, status, activates_at, expires_at, created_at, updated_at)
@@ -203,8 +237,13 @@ INSERT INTO ledger_entries (id, provider_id, booking_id, entry_type, amount_mino
 VALUES (@id, @provider_id, @booking_id, @entry_type, @amount_minor, @currency, @now);
 
 -- name: InsertReminder :exec
+-- A booking moved back to an earlier time revives that time's cancelled
+-- reminder; one already sent for the same time is not sent again.
 INSERT INTO reminders (id, booking_id, appointment_start, kind, send_at, status)
-VALUES (@id, @booking_id, @appointment_start, @kind, @send_at, @status);
+VALUES (@id, @booking_id, @appointment_start, @kind, @send_at, @status)
+ON CONFLICT (booking_id, appointment_start, kind)
+    DO UPDATE SET send_at = excluded.send_at, status = excluded.status
+    WHERE reminders.status = 'cancelled';
 
 -- name: InsertManageToken :exec
 INSERT INTO manage_tokens (id, booking_id, token_hash, issued_at, expires_at)
@@ -219,6 +258,7 @@ VALUES (@id, @user_id, true, 'active', @now, @expires_at, @now, @now);
 SELECT id FROM bookings
 WHERE overlap_key = @overlap_key::text
   AND booking_account_id = @customer_id::text
+  AND id <> @except_id::text
   AND (status = 'confirmed' OR (status = 'pending' AND expires_at > @now))
   AND appointment_during && tstzrange(@range_start::timestamptz, @range_end::timestamptz)
 ORDER BY lower(appointment_during), id
@@ -230,7 +270,7 @@ SELECT
     b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
-    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
     EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
@@ -245,7 +285,7 @@ SELECT
     b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
-    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
     EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
@@ -266,7 +306,7 @@ SELECT
     b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
-    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
     EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
@@ -290,7 +330,7 @@ SELECT
     b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
-    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
     EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b

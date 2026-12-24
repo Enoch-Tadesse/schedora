@@ -77,7 +77,7 @@ func (h *providerHarness) expectMove(t *testing.T, bookingID, action, role, even
 	t.Helper()
 	if n := h.count(t, `SELECT count(*) FROM booking_history
 		WHERE booking_id = $1 AND action = $2 AND actor_role = $3 AND before ->> 'status' = $4 AND after ->> 'status' = $5
-		  AND (actor_role = 'system') = (actor_user_id IS NULL)`, bookingID, action, role, from, to); n != 1 {
+		  AND (actor_role IN ('system', 'manage_link')) = (actor_user_id IS NULL)`, bookingID, action, role, from, to); n != 1 {
 		t.Errorf("%s history rows = %d, want 1", action, n)
 	}
 	if n := h.count(t, `SELECT count(*) FROM outbox_events WHERE aggregate_id = $1 AND event_type = $2 AND aggregate_version = $3`,

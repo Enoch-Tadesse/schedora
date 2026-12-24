@@ -83,13 +83,17 @@ func (s *BookingService) checkMove(ctx context.Context, q *sqlcgen.Queries, b lo
 		return errs.New(errs.InvalidTransition)
 	}
 	if int(b.Version) != expectedVersion {
-		current, err := s.getBooking(ctx, q, b.ID)
-		if err != nil {
-			return err
-		}
-		return errs.New(errs.BookingChanged).WithDetails(map[string]any{"current": current})
+		return bookingChanged(s.getBooking(ctx, q, b.ID))
 	}
 	return nil
+}
+
+// bookingChanged is 409 BOOKING_CHANGED with the booking as the caller may see it.
+func bookingChanged[V any](current V, err error) error {
+	if err != nil {
+		return err
+	}
+	return errs.New(errs.BookingChanged).WithDetails(map[string]any{"current": current})
 }
 
 // moveBooking applies a checked change to a locked booking: the row, its
@@ -224,15 +228,8 @@ func (s *BookingService) PreviewCancel(ctx context.Context, customerID, bookingI
 		if err != nil {
 			return err
 		}
-		if !cancelOpen(b, booking.ActorCustomer, now) {
-			return errs.New(errs.InvalidTransition)
-		}
-		c := booking.PreviewCancellation(b.cancelFacts(), now)
-		out = CancellationPreview{
-			Late: c.Late, Consequence: c.Consequence, CutoffAt: c.FreeUntil.UTC(),
-			DepositEffect: MoneyView{AmountMinor: c.DepositMinor, Currency: b.snap.Currency},
-		}
-		return nil
+		out, err = b.cancellationPreview(now)
+		return err
 	})
 	return out, err
 }
@@ -264,29 +261,68 @@ func (s *BookingService) Cancel(ctx context.Context, tx pgx.Tx, c Caller, bookin
 	if err := s.checkMove(ctx, q, b, booking.Cancelled, booking.ActorCustomer, r.ExpectedVersion); err != nil {
 		return BookingView{}, err
 	}
-	pre := booking.PreviewCancellation(b.cancelFacts(), now)
-	if pre.Late && !r.Acknowledged {
-		return BookingView{}, errs.New(errs.ConsequenceNotAcknowledged)
+	r.Reason = reason
+	if err := s.cancelAsCustomer(ctx, tx, b, r, actorInfo{c.UserID, booking.ActorCustomer, c.RequestID}, now); err != nil {
+		return BookingView{}, err
 	}
-	ch := statusChange{to: booking.Cancelled, action: "cancelled", event: EventBookingCancelled, reason: reason}
+	return s.getBooking(ctx, q, bookingID)
+}
+
+// cancelAsCustomer applies the accepted policy to a checked cancellation and
+// ends the booking, for its account or for whoever holds its manage link.
+func (s *BookingService) cancelAsCustomer(ctx context.Context, tx pgx.Tx, b lockedBooking, r CancelRequest, by actorInfo, now time.Time) error {
+	pre := previewCancel(b, now)
+	if pre.Late && !r.Acknowledged {
+		return errs.New(errs.ConsequenceNotAcknowledged)
+	}
+	ch := statusChange{to: booking.Cancelled, action: "cancelled", event: EventBookingCancelled, reason: r.Reason}
 	ch.payment, ch.ledger = booking.EndCancelled(b.PaymentStatus, pre.Consequence)
 	if pre.Consequence != provider.ConsequenceNone {
 		ch.penaltyAt = &now
 	}
-	if err := moveBooking(ctx, tx, s.d.Outbox, b, ch, actorInfo{c.UserID, booking.ActorCustomer, c.RequestID}, now); err != nil {
-		return BookingView{}, err
+	if err := moveBooking(ctx, tx, s.d.Outbox, b, ch, by, now); err != nil {
+		return err
 	}
-	if pre.Consequence == provider.ConsequenceStrike {
+	if pre.Consequence != provider.ConsequenceStrike {
+		return nil
+	}
+	account := b.BookingAccountID.String
+	insert := func() error {
 		activates, expires := booking.StrikeTimes(now)
-		if err := q.InsertPenaltyStrike(ctx, sqlcgen.InsertPenaltyStrikeParams{
-			ID: id.New(id.Strike), UserID: c.UserID, BookingID: b.ID,
+		return repository.Queries(tx).InsertPenaltyStrike(ctx, sqlcgen.InsertPenaltyStrikeParams{
+			ID: id.New(id.Strike), UserID: account, BookingID: b.ID,
 			ActivatesAt: repository.Timestamptz(activates), ExpiresAt: repository.Timestamptz(expires),
 			Now: repository.Timestamptz(now),
-		}); err != nil {
-			return BookingView{}, fmt.Errorf("insert strike: %w", err)
-		}
+		})
 	}
-	return s.getBooking(ctx, q, bookingID)
+	var err error
+	if by.role == booking.ActorManageLink {
+		// The link sees one booking; the strike belongs to its account.
+		err = repository.InCustomerScope(ctx, tx, account, repository.Scope{Kind: repository.ScopeToken, BookingID: b.ID}, insert)
+	} else {
+		err = insert()
+	}
+	if err != nil {
+		return fmt.Errorf("insert strike: %w", err)
+	}
+	return nil
+}
+
+func previewCancel(b lockedBooking, now time.Time) booking.Cancellation {
+	c := booking.PreviewCancellation(b.cancelFacts(), now)
+	c.Consequence = booking.LinkConsequence(c.Consequence, b.BookingAccountID.Valid)
+	return c
+}
+
+func (b *lockedBooking) cancellationPreview(now time.Time) (CancellationPreview, error) {
+	if !cancelOpen(*b, booking.ActorCustomer, now) {
+		return CancellationPreview{}, errs.New(errs.InvalidTransition)
+	}
+	c := previewCancel(*b, now)
+	return CancellationPreview{
+		Late: c.Late, Consequence: c.Consequence, CutoffAt: c.FreeUntil.UTC(),
+		DepositEffect: MoneyView{AmountMinor: c.DepositMinor, Currency: b.snap.Currency},
+	}, nil
 }
 
 // CheckDesk lets owners and receptionists of the business through. Provider

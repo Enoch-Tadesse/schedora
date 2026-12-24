@@ -22,16 +22,27 @@ const (
 )
 
 // BookingRateLimits limits booking writes to 30 per minute per account and
-// public provider pages to 120 per minute per IP (TSP §6.3).
+// public provider pages to 120 per minute per IP and manage links to 30 per
+// minute per token (TSP §6.3).
 func BookingRateLimits() RouteLimits {
 	public := RouteLimit{Limit: ratelimit.Limit{Name: "public_provider", Capacity: 120, Window: time.Minute}}
 	write := RouteLimit{
 		Limit:   ratelimit.Limit{Name: "booking_write", Capacity: 30, Window: time.Minute},
 		Subject: accountSubject,
 	}
+	link := RouteLimit{
+		Limit:   ratelimit.Limit{Name: "manage_link", Capacity: 30, Window: time.Minute},
+		Subject: manageTokenSubject,
+	}
 	return RouteLimits{
-		"POST /v1/bookings":                     write,
-		"POST /v1/bookings/{booking_id}/cancel": write,
+		"POST /v1/bookings":                           write,
+		"POST /v1/bookings/{booking_id}/cancel":       write,
+		"POST /v1/bookings/{booking_id}/reschedule":   write,
+		"GET /v1/manage/{token}":                      link,
+		"GET /v1/manage/{token}/availability":         link,
+		"GET /v1/manage/{token}/cancellation-preview": link,
+		"POST /v1/manage/{token}/cancel":              link,
+		"POST /v1/manage/{token}/reschedule":          link,
 		"POST /v1/attendee-claims": {
 			Limit:   ratelimit.Limit{Name: "attendee_claim", Capacity: 20, Window: time.Hour},
 			Subject: accountSubject,
@@ -162,6 +173,32 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request, _ CreateB
 		}, usecase.AcceptedTerms{PolicyVersionID: b.PolicyVersionId, TotalMinor: b.AcceptedTotalMinor}, limits)
 		return http.StatusCreated, out, err
 	})
+}
+
+// RescheduleBooking handles POST /v1/bookings/{booking_id}/reschedule.
+func (s *Server) RescheduleBooking(w http.ResponseWriter, r *http.Request, bookingID string, _ RescheduleBookingParams) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	limits, err := s.bookings.Limits(r.Context())
+	if err != nil {
+		WriteError(w, r, s.logger, err)
+		return
+	}
+	scope := repository.Scope{Kind: repository.ScopeCustomer, UserID: c.UserID}
+	s.idempotency.Serve(w, r, c.UserID, scope, func(ctx context.Context, tx pgx.Tx, body []byte) (int, any, error) {
+		var b RescheduleBookingRequest
+		if err := json.Unmarshal(body, &b); err != nil {
+			return 0, nil, errs.New(errs.ValidationFailed).Wrap(err)
+		}
+		out, err := s.bookings.Reschedule(ctx, tx, c, bookingID, rescheduleRequest(b), limits)
+		return http.StatusOK, out, err
+	})
+}
+
+func rescheduleRequest(b RescheduleBookingRequest) usecase.RescheduleRequest {
+	return usecase.RescheduleRequest{ExpectedVersion: b.ExpectedVersion, Start: b.Start, StaffID: derefString(b.StaffId)}
 }
 
 // ListBookings handles GET /v1/bookings.
