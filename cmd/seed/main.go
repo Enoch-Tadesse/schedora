@@ -1,9 +1,11 @@
-// Command seed fills a local database with one verified provider for
+// Command seed fills a local database with two verified providers for
 // development and end-to-end tests (S04-T11). It is development-only: it
 // refuses to run unless APP_ENV is development or test.
 //
 // The owner is the fake sign-in service's default Telegram persona, so
-// signing in locally with "Continue" lands in the seeded provider area.
+// signing in locally with "Continue" lands in the seeded provider area. The
+// second provider answers each request by hand; its receptionist signs in with
+// the subject tg_100002 and needs no two-step verification.
 // Running it twice changes nothing.
 package main
 
@@ -77,7 +79,7 @@ func run() error {
 		return fmt.Errorf("set scope: %w", err)
 	}
 
-	ownerID, err := ensureOwner(ctx, tx)
+	ownerID, err := ensureUser(ctx, tx, ownerSubject, ownerName, ownerPhone)
 	if err != nil {
 		return err
 	}
@@ -85,6 +87,13 @@ func run() error {
 		return err
 	}
 	if err := seedSchedules(ctx, tx, ownerID); err != nil {
+		return err
+	}
+	deskID, err := ensureUser(ctx, tx, deskSubject, deskName, deskPhone)
+	if err != nil {
+		return err
+	}
+	if err := seedApprovalProvider(ctx, tx, ownerID, deskID); err != nil {
 		return err
 	}
 	year := time.Now().In(addisAbaba()).Year()
@@ -95,33 +104,34 @@ func run() error {
 		return fmt.Errorf("commit: %w", err)
 	}
 	fmt.Printf("seeded provider %s (%s), owner %s signs in as Telegram %s\n", providerID, providerSlug, ownerID, ownerSubject)
+	fmt.Printf("seeded provider %s (%s), receptionist signs in as Telegram %s\n", approvalProviderID, approvalProviderSlug, deskSubject)
 	fmt.Printf("seeded schedules for Hana and Dawit and the %d public holidays (movable ones tentative)\n", year)
 	return nil
 }
 
-// ensureOwner reuses the user behind the default Telegram identity, or creates it.
-func ensureOwner(ctx context.Context, tx pgx.Tx) (string, error) {
+// ensureUser reuses the user behind a Telegram identity, or creates it.
+func ensureUser(ctx context.Context, tx pgx.Tx, subject, name, phone string) (string, error) {
 	var userID string
 	err := tx.QueryRow(ctx,
-		`SELECT user_id FROM identities WHERE provider = 'telegram' AND subject = $1`, ownerSubject).Scan(&userID)
+		`SELECT user_id FROM identities WHERE provider = 'telegram' AND subject = $1`, subject).Scan(&userID)
 	if err == nil {
 		return userID, ensureSelfAttendee(ctx, tx, userID)
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("find owner identity: %w", err)
+		return "", fmt.Errorf("find identity: %w", err)
 	}
 	userID = id.New(id.User)
 	now := time.Now().UTC()
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO users (id, display_name, phone_e164, phone_verified, created_at, updated_at, last_active_at)
 		 VALUES ($1, $2, $3, true, $4, $4, $4)`,
-		userID, ownerName, ownerPhone, now); err != nil {
-		return "", fmt.Errorf("insert owner: %w", err)
+		userID, name, phone, now); err != nil {
+		return "", fmt.Errorf("insert user: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO identities (id, user_id, provider, subject, last_sign_in_at) VALUES ($1, $2, 'telegram', $3, $4)`,
-		id.New(id.Identity), userID, ownerSubject, now); err != nil {
-		return "", fmt.Errorf("insert owner identity: %w", err)
+		id.New(id.Identity), userID, subject, now); err != nil {
+		return "", fmt.Errorf("insert identity: %w", err)
 	}
 	return userID, ensureSelfAttendee(ctx, tx, userID)
 }
@@ -132,7 +142,7 @@ func ensureSelfAttendee(ctx context.Context, tx pgx.Tx, userID string) error {
 		SELECT $1, 'self', display_name, phone_e164, phone_verified, id FROM users WHERE id = $2
 		ON CONFLICT (owner_user_id) WHERE kind = 'self' DO NOTHING`,
 		id.New(id.AttendeeProfile), userID); err != nil {
-		return fmt.Errorf("insert owner self attendee: %w", err)
+		return fmt.Errorf("insert self attendee: %w", err)
 	}
 	return nil
 }
