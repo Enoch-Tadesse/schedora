@@ -114,6 +114,13 @@ export interface WriteFailure {
   redirecting?: boolean;
 }
 
+/** Replaces the server's general text when a booking has already moved on. */
+export function rewordTransition(error: unknown, message: string): unknown {
+  return error instanceof ApiError && error.code === "INVALID_TRANSITION"
+    ? new ApiError(error.status, error.code, message, error.details, undefined, error.requestId)
+    : error;
+}
+
 export function describeWriteError(error: unknown): WriteFailure {
   const outcome = classifyError(error);
   switch (outcome.kind) {
@@ -135,8 +142,11 @@ export function describeWriteError(error: unknown): WriteFailure {
     case "timeout":
       return { message: messages.timedOut };
     case "conflict":
-      return outcome.code === "BOOKING_CHANGED"
-        ? { message: messages.bookingChanged, refresh: true }
+      if (outcome.code === "BOOKING_CHANGED") {
+        return { message: messages.bookingChanged, refresh: true };
+      }
+      return outcome.code === "INVALID_TRANSITION"
+        ? { message: outcome.message, refresh: true }
         : { message: outcome.message };
     case "invalid":
       return { message: outcome.message, fields: outcome.fields };

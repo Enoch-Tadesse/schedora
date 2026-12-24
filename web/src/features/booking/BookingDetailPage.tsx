@@ -1,13 +1,15 @@
+import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
-import { Button } from "../../components/Button";
+import { Button, ButtonLink } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
 import { bookingApi, type Booking } from "../../lib/bookingApi";
 import { formatDate, formatDateTime, formatMoney, formatTimeRange } from "../../lib/format";
 import { messages } from "../../lib/messages";
 import { BookingGate } from "./BookingGate";
+import { CancelModal } from "./CancelModal";
 import {
   areaText,
   cancellationText,
@@ -71,6 +73,32 @@ function History({ booking }: { booking: Booking }) {
   );
 }
 
+const ended: ReadonlyArray<Booking["status"]> = ["declined", "cancelled", "expired", "provider_no_show"];
+
+/** The actions this status allows (UFS §6.5); later stages add theirs here. */
+function Actions({ booking: b }: { booking: Booking }) {
+  const [cancelling, setCancelling] = useState(false);
+  const cancellable =
+    b.status === "pending" || (b.status === "confirmed" && new Date(b.appointment.end).getTime() > Date.now());
+  return (
+    <>
+      {b.status === "pending" ? <p className="small muted">{messages.requestsFixed}</p> : null}
+      {cancellable || ended.includes(b.status) ? (
+        <div className="cluster">
+          {cancellable ? (
+            <Button variant="danger" onClick={() => setCancelling(true)}>
+              {messages.cancelBooking}
+            </Button>
+          ) : (
+            <ButtonLink to={`/p/${encodeURIComponent(b.provider.slug)}`}>{messages.bookAgain}</ButtonLink>
+          )}
+        </div>
+      ) : null}
+      {cancelling ? <CancelModal booking={b} onClose={() => setCancelling(false)} /> : null}
+    </>
+  );
+}
+
 function Detail({ booking: b }: { booking: Booking }) {
   const money = (m: Booking["balance"]) => formatMoney(m.amount_minor, m.currency);
   const deadline = deadlineText(b);
@@ -88,6 +116,12 @@ function Detail({ booking: b }: { booking: Booking }) {
         </div>
       </header>
       {deadline ? <Notice tone="info">{deadline}</Notice> : null}
+      {b.status_reason ? (
+        <Notice tone="info">
+          <strong>Reason</strong>
+          <p className="prewrap">{b.status_reason}</p>
+        </Notice>
+      ) : null}
       <dl className="facts card">
         <dt>Date</dt>
         <dd>{formatDate(b.appointment.start, b.time_zone)}</dd>
@@ -137,16 +171,23 @@ function Detail({ booking: b }: { booking: Booking }) {
       {active ? (
         <section className="stack stack--tight" aria-labelledby="changes-title">
           <h2 id="changes-title">Changing your mind</h2>
-          <p>{cancellationText(b.policy.cancellation_cutoff_at, b.policy.late_consequence, b.time_zone)}</p>
-          <p>{reschedulesText(b.policy.reschedules_left)}</p>
+          {b.status === "pending" ? (
+            <p>{messages.cancelRequestFree}</p>
+          ) : (
+            <>
+              <p>{cancellationText(b.policy.cancellation_cutoff_at, b.policy.late_consequence, b.time_zone)}</p>
+              <p>{reschedulesText(b.policy.reschedules_left)}</p>
+            </>
+          )}
         </section>
       ) : null}
+      <Actions booking={b} />
       <History booking={b} />
     </article>
   );
 }
 
-/** CUS-02 Booking detail, read only until S08 adds the actions. */
+/** CUS-02 Booking detail. */
 export default function BookingDetailPage() {
   const { bookingId = "" } = useParams();
   return <BookingGate bookingId={bookingId}>{(b) => <Detail booking={b} />}</BookingGate>;

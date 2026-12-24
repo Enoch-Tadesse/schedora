@@ -108,6 +108,7 @@ const booking = {
   balance: money(50000),
   expires_at: null as string | null,
   status_reason: null,
+  awaiting_approval: false,
   open_report: false,
   open_dispute: false,
   arrival_notes: "Ring the bell",
@@ -559,5 +560,119 @@ describe("my bookings and detail", () => {
     stub();
     renderApp("/bookings/bkg_other");
     expect(await screen.findByText(messages.notFound)).toBeInTheDocument();
+  });
+});
+
+describe("cancelling (CUS-02, CUS-04)", () => {
+  const preview = {
+    late: false,
+    consequence: "none",
+    deposit_effect: money(0),
+    cutoff_at: "2026-06-01T07:00:00Z",
+  };
+  const late = { ...preview, late: true, consequence: "strike" };
+  const PREVIEW = "/v1/bookings/bkg_1/cancellation-preview";
+  const CANCEL = "/v1/bookings/bkg_1/cancel";
+
+  async function openModal() {
+    fireEvent.click(await screen.findByRole("button", { name: messages.cancelBooking }));
+    const dialog = await screen.findByRole("dialog", { name: messages.cancelBooking });
+    const submit = within(dialog).getByRole("button", { name: messages.cancelBooking });
+    await waitFor(() => expect(submit).toBeEnabled());
+    return { dialog, submit };
+  }
+
+  it("cancels on time and shows the cancelled booking", async () => {
+    let current: Record<string, unknown> = booking;
+    const mock = stub({
+      [PREVIEW]: () => ok(preview),
+      "/v1/bookings/bkg_1": () => ok(current),
+      [CANCEL]: () => {
+        current = { ...booking, version: 2, status: "cancelled", status_reason: "Travelling" };
+        return ok(current);
+      },
+    });
+    renderApp("/bookings/bkg_1");
+    const { dialog, submit } = await openModal();
+    expect(within(dialog).getByText(messages.cancelOnTime)).toBeInTheDocument();
+    expect(within(dialog).queryByRole("checkbox")).not.toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(messages.reasonOptional), { target: { value: " Travelling " } });
+    fireEvent.click(submit);
+    expect(await screen.findByText(messages.bookingCancelled)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Travelling")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: messages.bookAgain })).toHaveAttribute("href", "/p/bole-hair");
+    expect(JSON.parse(String(posts(mock, CANCEL)[0]?.body))).toEqual({
+      expected_version: 1,
+      acknowledge_consequence: false,
+      reason: "Travelling",
+    });
+  });
+
+  it("AC-026: a late cancellation names the consequence and needs the acknowledgement", async () => {
+    const mock = stub({ [PREVIEW]: () => ok(late), [CANCEL]: () => ok({ ...booking, version: 2, status: "cancelled" }) });
+    renderApp("/bookings/bkg_1");
+    const { dialog, submit } = await openModal();
+    expect(within(dialog).getByText(messages.cancelStrike)).toBeInTheDocument();
+    fireEvent.click(submit);
+    expect(await within(dialog).findByText(messages.acknowledgeRequired)).toBeInTheDocument();
+    expect(posts(mock, CANCEL)).toHaveLength(0);
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: messages.acknowledge }));
+    fireEvent.click(submit);
+    await waitFor(() => expect(posts(mock, CANCEL)).toHaveLength(1));
+    expect(JSON.parse(String(posts(mock, CANCEL)[0]?.body))).toMatchObject({ acknowledge_consequence: true });
+  });
+
+  it("shows the consequence when the cutoff passes while the window is open", async () => {
+    let previews = 0;
+    stub({
+      [PREVIEW]: () => ok(previews++ === 0 ? preview : late),
+      [CANCEL]: () => apiError(422, "CONSEQUENCE_NOT_ACKNOWLEDGED", "Confirm the late cancellation terms."),
+    });
+    renderApp("/bookings/bkg_1");
+    const { dialog, submit } = await openModal();
+    fireEvent.click(submit);
+    expect(await within(dialog).findByRole("checkbox", { name: messages.acknowledge })).not.toBeChecked();
+    expect(within(dialog).getByText(messages.cancelStrike)).toBeInTheDocument();
+  });
+
+  it("explains a booking that changed or ended meanwhile and reloads it", async () => {
+    let reads = 0;
+    let answer = apiError(409, "BOOKING_CHANGED", "x");
+    stub({
+      [PREVIEW]: () => ok(preview),
+      "/v1/bookings/bkg_1": () => ok(reads++ === 0 ? booking : { ...booking, version: 2, status: "declined" }),
+      [CANCEL]: () => answer,
+    });
+    renderApp("/bookings/bkg_1");
+    const { dialog, submit } = await openModal();
+    fireEvent.click(submit);
+    expect(await within(dialog).findByText(messages.bookingChanged)).toBeInTheDocument();
+    answer = apiError(409, "INVALID_TRANSITION", "x");
+    fireEvent.click(submit);
+    expect(await within(dialog).findByText(messages.alreadyEnded)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: messages.refresh }));
+    expect(await screen.findByText("Declined")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("says that a request is free to cancel and cannot be rescheduled", async () => {
+    const request = { ...booking, status: "pending", awaiting_approval: true, expires_at: "2026-06-01T08:00:00Z" };
+    stub({ "/v1/bookings/bkg_1": () => ok(request), [PREVIEW]: () => ok(preview) });
+    renderApp("/bookings/bkg_1");
+    expect(await screen.findByText(messages.requestsFixed)).toBeInTheDocument();
+    expect(screen.getByText("Requested")).toBeInTheDocument();
+    const { dialog } = await openModal();
+    expect(within(dialog).getByText(messages.cancelRequestFree)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: messages.keepBooking }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("offers no cancellation once the appointment is over", async () => {
+    vi.setSystemTime(new Date(booking.appointment.end));
+    stub();
+    renderApp("/bookings/bkg_1");
+    expect(await screen.findByText("Booked")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: messages.cancelBooking })).not.toBeInTheDocument();
   });
 });

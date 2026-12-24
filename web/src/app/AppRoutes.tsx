@@ -24,6 +24,7 @@ import AcceptInvitePage from "../features/provider/AcceptInvitePage";
 import BusinessSettingsPage from "../features/provider/BusinessSettingsPage";
 import PoliciesPage from "../features/provider/PoliciesPage";
 import RegisterBusinessPage from "../features/provider/RegisterBusinessPage";
+import RequestsPage from "../features/provider/RequestsPage";
 import ServiceEditorPage from "../features/provider/ServiceEditorPage";
 import ServicesPage from "../features/provider/ServicesPage";
 import StaffDetailPage from "../features/provider/StaffDetailPage";
@@ -101,7 +102,6 @@ const plannedProvider: Array<[string, string]> = [
   ["application", "Application"],
   ["setup", "Setup checklist"],
   ["calendar", "Calendar"],
-  ["requests", "Requests"],
   ["schedules", "Schedules"],
   ["schedules/review", "Review changes"],
   ["ledger", "Ledger"],
@@ -188,6 +188,7 @@ export function AppRoutes() {
 
         <Route path="business" element={<RequireProvider />}>
           <Route index element={<Navigate to="calendar" replace />} />
+          <Route path="requests" element={<RequestsPage />} />
           <Route path="services" element={<ServicesPage />} />
           <Route path="services/:serviceId" element={<ServiceEditorPage />} />
           <Route path="policies" element={<PoliciesPage />} />

@@ -18,6 +18,8 @@ export type Booking = Schemas["Booking"];
 export type BookingsPage = Schemas["BookingsPage"];
 export type HistoryEntry = Schemas["HistoryEntry"];
 export type HistoryPage = Schemas["HistoryPage"];
+export type CancellationPreview = Schemas["CancellationPreview"];
+export type CancelBookingRequest = Schemas["CancelBookingRequest"];
 export type BookingScope = "upcoming" | "past";
 
 export interface AvailabilityQuery {
@@ -62,6 +64,28 @@ export const bookingApi = {
   list: (scope: BookingScope, limit: number, cursor?: string) =>
     apiRequest<BookingsPage>(page("/v1/bookings", { scope, limit: String(limit), cursor })),
   get: (bookingId: string) => apiRequest<Booking>(`/v1/bookings/${enc(bookingId)}`),
+  cancellationPreview: (bookingId: string) =>
+    apiRequest<CancellationPreview>(`/v1/bookings/${enc(bookingId)}/cancellation-preview`),
+  cancel: (bookingId: string, body: CancelBookingRequest, idempotencyKey: string) =>
+    apiRequest<Booking>(`/v1/bookings/${enc(bookingId)}/cancel`, { method: "POST", body, idempotencyKey }),
   history: (bookingId: string, cursor?: string) =>
     apiRequest<HistoryPage>(page(`/v1/bookings/${enc(bookingId)}/history`, { cursor })),
 };
+
+/** Bookings as the business works on them (TSP §4.17). */
+export const deskApi = {
+  requests: (providerId: string, limit: number, cursor?: string) =>
+    apiRequest<BookingsPage>(page(`/v1/providers/${enc(providerId)}/booking-requests`, { limit: String(limit), cursor })),
+  approve: (b: Booking, idempotencyKey: string) =>
+    apiRequest<Booking>(deskPath(b, "approve"), { method: "POST", body: { expected_version: b.version }, idempotencyKey }),
+  decline: (b: Booking, reason: string, idempotencyKey: string) =>
+    apiRequest<Booking>(deskPath(b, "decline"), {
+      method: "POST",
+      body: { expected_version: b.version, reason },
+      idempotencyKey,
+    }),
+};
+
+function deskPath(b: Booking, action: string): string {
+  return `/v1/providers/${enc(b.provider.id)}/bookings/${enc(b.id)}/${action}`;
+}

@@ -15,11 +15,14 @@ const statusLabels: Record<Status, string> = {
   expired: "Expired",
 };
 
-export function awaitsDeposit(b: Pick<Booking, "status" | "payment_status">): boolean {
-  return b.status === "pending" && b.payment_status === "awaiting";
+type StatusFields = Pick<Booking, "status" | "payment_status" | "awaiting_approval">;
+
+/** Only the deposit is missing: the business has nothing left to answer. */
+export function awaitsDeposit(b: StatusFields): boolean {
+  return b.status === "pending" && b.payment_status === "awaiting" && !b.awaiting_approval;
 }
 
-export function statusLabel(b: Pick<Booking, "status" | "payment_status">): string {
+export function statusLabel(b: StatusFields): string {
   return awaitsDeposit(b) ? "Waiting for deposit" : statusLabels[b.status];
 }
 
@@ -78,7 +81,7 @@ export function cancellationText(cutoffAt: string, consequence: string, zone: st
     return messages.cancelNoPenalty;
   }
   const deposit = consequence === "deposit_forfeited";
-  if (new Date(cutoffAt) <= now) {
+  if (new Date(cutoffAt) < now) {
     return `${messages.cutoffPassed} ${deposit ? messages.lateDepositNow : messages.lateStrikeNow}`;
   }
   const late = deposit ? messages.lateDeposit : messages.lateStrike;
@@ -94,6 +97,9 @@ export function reschedulesText(count: number): string {
 
 const actionLabels: Record<string, string> = {
   created: "Booked",
+  approved: "Approved",
+  declined: "Declined",
+  cancelled: "Cancelled",
   expired: "Expired",
   lazy_expired: "Expired",
 };
