@@ -70,6 +70,12 @@ func run() error {
 		return err
 	})
 
+	expiry := worker.NewPendingExpiry(db)
+	go worker.Every(ctx, time.Minute, "pending_expiry", logger, func(ctx context.Context) error {
+		_, err := expiry.RunOnce(ctx)
+		return err
+	})
+
 	mux := http.NewServeMux()
 	mux.Handle("GET /metrics", m.Registry.Handler())
 	metricsSrv := &http.Server{Addr: cfg.WorkerMetricsAddr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}

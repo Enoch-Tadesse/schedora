@@ -15,6 +15,9 @@ type Snapshot struct {
 	BufferAfterMinutes  int              `json:"buffer_after_minutes"`
 	Options             []SnapshotOption `json:"options"`
 	Policy              SnapshotPolicy   `json:"policy"`
+	// ApprovalRequired is the booking mode at creation: the business may
+	// switch modes while requests are waiting.
+	ApprovalRequired bool `json:"approval_required"`
 }
 
 // SnapshotOption is one selected option.

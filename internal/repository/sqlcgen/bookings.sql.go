@@ -11,6 +11,85 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cancelBookingReminders = `-- name: CancelBookingReminders :exec
+UPDATE reminders SET status = 'cancelled'
+WHERE booking_id = $1 AND status = 'scheduled'
+`
+
+func (q *Queries) CancelBookingReminders(ctx context.Context, bookingID string) error {
+	_, err := q.db.Exec(ctx, cancelBookingReminders, bookingID)
+	return err
+}
+
+const claimOverdueBookings = `-- name: ClaimOverdueBookings :many
+SELECT id, provider_id, staff_id, version, payment_status, expires_at, snapshot
+FROM bookings
+WHERE status = 'pending' AND expires_at <= $1
+ORDER BY expires_at, id
+LIMIT $2
+FOR UPDATE SKIP LOCKED
+`
+
+type ClaimOverdueBookingsParams struct {
+	Now      pgtype.Timestamptz `json:"now"`
+	RowLimit int32              `json:"row_limit"`
+}
+
+type ClaimOverdueBookingsRow struct {
+	ID            string             `json:"id"`
+	ProviderID    string             `json:"provider_id"`
+	StaffID       string             `json:"staff_id"`
+	Version       int32              `json:"version"`
+	PaymentStatus string             `json:"payment_status"`
+	ExpiresAt     pgtype.Timestamptz `json:"expires_at"`
+	Snapshot      []byte             `json:"snapshot"`
+}
+
+// A batch for the expiry job. SKIP LOCKED: a booking being approved or
+// cancelled right now is left to that request.
+func (q *Queries) ClaimOverdueBookings(ctx context.Context, arg ClaimOverdueBookingsParams) ([]ClaimOverdueBookingsRow, error) {
+	rows, err := q.db.Query(ctx, claimOverdueBookings, arg.Now, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimOverdueBookingsRow{}
+	for rows.Next() {
+		var i ClaimOverdueBookingsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProviderID,
+			&i.StaffID,
+			&i.Version,
+			&i.PaymentStatus,
+			&i.ExpiresAt,
+			&i.Snapshot,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const consumeManageToken = `-- name: ConsumeManageToken :exec
+UPDATE manage_tokens SET consumed_at = $1
+WHERE booking_id = $2 AND consumed_at IS NULL
+`
+
+type ConsumeManageTokenParams struct {
+	Now       pgtype.Timestamptz `json:"now"`
+	BookingID string             `json:"booking_id"`
+}
+
+func (q *Queries) ConsumeManageToken(ctx context.Context, arg ConsumeManageTokenParams) error {
+	_, err := q.db.Exec(ctx, consumeManageToken, arg.Now, arg.BookingID)
+	return err
+}
+
 const countCustomerBookings = `-- name: CountCustomerBookings :one
 SELECT
     count(*) FILTER (WHERE status = 'pending') AS pending,
@@ -78,35 +157,6 @@ func (q *Queries) CreateSelfAttendee(ctx context.Context, arg CreateSelfAttendee
 		arg.Now,
 	)
 	return err
-}
-
-const expireBooking = `-- name: ExpireBooking :one
-UPDATE bookings
-SET status         = 'expired',
-    payment_status = $1,
-    version        = version + 1,
-    updated_at     = $2
-WHERE id = $3 AND status = 'pending' AND version = $4 AND expires_at <= $2
-RETURNING version
-`
-
-type ExpireBookingParams struct {
-	PaymentStatus string             `json:"payment_status"`
-	Now           pgtype.Timestamptz `json:"now"`
-	ID            string             `json:"id"`
-	Version       int32              `json:"version"`
-}
-
-func (q *Queries) ExpireBooking(ctx context.Context, arg ExpireBookingParams) (int32, error) {
-	row := q.db.QueryRow(ctx, expireBooking,
-		arg.PaymentStatus,
-		arg.Now,
-		arg.ID,
-		arg.Version,
-	)
-	var version int32
-	err := row.Scan(&version)
-	return version, err
 }
 
 const findOverlappingAttendeeBooking = `-- name: FindOverlappingAttendeeBooking :one
@@ -179,7 +229,8 @@ SELECT
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
-    b.payment_status, b.status_reason, b.created_at, b.updated_at
+    b.payment_status, b.status_reason, b.created_at, b.updated_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -208,6 +259,7 @@ type GetBookingRow struct {
 	StatusReason      pgtype.Text        `json:"status_reason"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	Approved          bool               `json:"approved"`
 }
 
 func (q *Queries) GetBooking(ctx context.Context, id string) (GetBookingRow, error) {
@@ -235,6 +287,7 @@ func (q *Queries) GetBooking(ctx context.Context, id string) (GetBookingRow, err
 		&i.StatusReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Approved,
 	)
 	return i, err
 }
@@ -647,6 +700,32 @@ func (q *Queries) InsertManageToken(ctx context.Context, arg InsertManageTokenPa
 	return err
 }
 
+const insertPenaltyStrike = `-- name: InsertPenaltyStrike :exec
+INSERT INTO strikes (id, user_id, booking_id, status, activates_at, expires_at, created_at, updated_at)
+VALUES ($1, $2, $3::text, 'pending', $4, $5, $6, $6)
+`
+
+type InsertPenaltyStrikeParams struct {
+	ID          string             `json:"id"`
+	UserID      string             `json:"user_id"`
+	BookingID   string             `json:"booking_id"`
+	ActivatesAt pgtype.Timestamptz `json:"activates_at"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	Now         pgtype.Timestamptz `json:"now"`
+}
+
+func (q *Queries) InsertPenaltyStrike(ctx context.Context, arg InsertPenaltyStrikeParams) error {
+	_, err := q.db.Exec(ctx, insertPenaltyStrike,
+		arg.ID,
+		arg.UserID,
+		arg.BookingID,
+		arg.ActivatesAt,
+		arg.ExpiresAt,
+		arg.Now,
+	)
+	return err
+}
+
 const insertReminder = `-- name: InsertReminder :exec
 INSERT INTO reminders (id, booking_id, appointment_start, kind, send_at, status)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -671,6 +750,112 @@ func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) 
 		arg.Status,
 	)
 	return err
+}
+
+const listApprovalRequests = `-- name: ListApprovalRequests :many
+SELECT
+    b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
+    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.payment_status, b.status_reason, b.created_at, b.updated_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+FROM bookings b
+JOIN providers p ON p.id = b.provider_id
+JOIN attendee_profiles a ON a.id = b.attendee_id
+WHERE b.provider_id = $1
+  AND b.status = 'pending' AND b.expires_at > $2
+  AND (b.payment_status <> 'awaiting' OR (b.snapshot ->> 'approval_required')::boolean)
+  AND NOT EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved')
+  AND ($3::timestamptz IS NULL
+       OR (b.expires_at, b.id) > ($3::timestamptz, $4::text))
+ORDER BY b.expires_at, b.id
+LIMIT $5
+`
+
+type ListApprovalRequestsParams struct {
+	ProviderID   string             `json:"provider_id"`
+	Now          pgtype.Timestamptz `json:"now"`
+	AfterExpires pgtype.Timestamptz `json:"after_expires"`
+	AfterID      pgtype.Text        `json:"after_id"`
+	RowLimit     int32              `json:"row_limit"`
+}
+
+type ListApprovalRequestsRow struct {
+	ID                string             `json:"id"`
+	Version           int32              `json:"version"`
+	Status            string             `json:"status"`
+	ProviderID        string             `json:"provider_id"`
+	ProviderSlug      string             `json:"provider_slug"`
+	BusinessPhoneE164 string             `json:"business_phone_e164"`
+	StaffID           string             `json:"staff_id"`
+	ServiceID         string             `json:"service_id"`
+	AttendeeID        string             `json:"attendee_id"`
+	AttendeeName      string             `json:"attendee_name"`
+	StartAt           pgtype.Timestamptz `json:"start_at"`
+	EndAt             pgtype.Timestamptz `json:"end_at"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	RescheduleCount   int16              `json:"reschedule_count"`
+	PolicyVersionID   string             `json:"policy_version_id"`
+	Snapshot          []byte             `json:"snapshot"`
+	Operational       []byte             `json:"operational"`
+	PaymentStatus     string             `json:"payment_status"`
+	StatusReason      pgtype.Text        `json:"status_reason"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	Approved          bool               `json:"approved"`
+}
+
+// Requests waiting for the business's answer, oldest deadline first (PRV-08).
+// The approval test is booking.AwaitingApproval.
+func (q *Queries) ListApprovalRequests(ctx context.Context, arg ListApprovalRequestsParams) ([]ListApprovalRequestsRow, error) {
+	rows, err := q.db.Query(ctx, listApprovalRequests,
+		arg.ProviderID,
+		arg.Now,
+		arg.AfterExpires,
+		arg.AfterID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListApprovalRequestsRow{}
+	for rows.Next() {
+		var i ListApprovalRequestsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Version,
+			&i.Status,
+			&i.ProviderID,
+			&i.ProviderSlug,
+			&i.BusinessPhoneE164,
+			&i.StaffID,
+			&i.ServiceID,
+			&i.AttendeeID,
+			&i.AttendeeName,
+			&i.StartAt,
+			&i.EndAt,
+			&i.ExpiresAt,
+			&i.RescheduleCount,
+			&i.PolicyVersionID,
+			&i.Snapshot,
+			&i.Operational,
+			&i.PaymentStatus,
+			&i.StatusReason,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Approved,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listBookableAttendees = `-- name: ListBookableAttendees :many
@@ -832,7 +1017,8 @@ SELECT
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
-    b.payment_status, b.status_reason, b.created_at, b.updated_at
+    b.payment_status, b.status_reason, b.created_at, b.updated_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -877,6 +1063,7 @@ type ListPastBookingsRow struct {
 	StatusReason      pgtype.Text        `json:"status_reason"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	Approved          bool               `json:"approved"`
 }
 
 // Everything else, latest first.
@@ -917,6 +1104,7 @@ func (q *Queries) ListPastBookings(ctx context.Context, arg ListPastBookingsPara
 			&i.StatusReason,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Approved,
 		); err != nil {
 			return nil, err
 		}
@@ -1070,7 +1258,8 @@ SELECT
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
-    b.payment_status, b.status_reason, b.created_at, b.updated_at
+    b.payment_status, b.status_reason, b.created_at, b.updated_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -1113,6 +1302,7 @@ type ListUpcomingBookingsRow struct {
 	StatusReason      pgtype.Text        `json:"status_reason"`
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	Approved          bool               `json:"approved"`
 }
 
 // Active bookings that have not ended, soonest first.
@@ -1153,6 +1343,7 @@ func (q *Queries) ListUpcomingBookings(ctx context.Context, arg ListUpcomingBook
 			&i.StatusReason,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Approved,
 		); err != nil {
 			return nil, err
 		}
@@ -1162,6 +1353,58 @@ func (q *Queries) ListUpcomingBookings(ctx context.Context, arg ListUpcomingBook
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockBooking = `-- name: LockBooking :one
+SELECT
+    b.id, b.provider_id, b.staff_id, b.booking_account_id, b.status, b.version,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    b.expires_at, b.free_cancel_until, b.payment_status, b.snapshot, b.created_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+FROM bookings b
+WHERE b.id = $1
+FOR UPDATE OF b
+`
+
+type LockBookingRow struct {
+	ID               string             `json:"id"`
+	ProviderID       string             `json:"provider_id"`
+	StaffID          string             `json:"staff_id"`
+	BookingAccountID pgtype.Text        `json:"booking_account_id"`
+	Status           string             `json:"status"`
+	Version          int32              `json:"version"`
+	StartAt          pgtype.Timestamptz `json:"start_at"`
+	EndAt            pgtype.Timestamptz `json:"end_at"`
+	ExpiresAt        pgtype.Timestamptz `json:"expires_at"`
+	FreeCancelUntil  pgtype.Timestamptz `json:"free_cancel_until"`
+	PaymentStatus    string             `json:"payment_status"`
+	Snapshot         []byte             `json:"snapshot"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	Approved         bool               `json:"approved"`
+}
+
+// The booking as a transition sees it.
+func (q *Queries) LockBooking(ctx context.Context, id string) (LockBookingRow, error) {
+	row := q.db.QueryRow(ctx, lockBooking, id)
+	var i LockBookingRow
+	err := row.Scan(
+		&i.ID,
+		&i.ProviderID,
+		&i.StaffID,
+		&i.BookingAccountID,
+		&i.Status,
+		&i.Version,
+		&i.StartAt,
+		&i.EndAt,
+		&i.ExpiresAt,
+		&i.FreeCancelUntil,
+		&i.PaymentStatus,
+		&i.Snapshot,
+		&i.CreatedAt,
+		&i.Approved,
+	)
+	return i, err
 }
 
 const lockBookingProvider = `-- name: LockBookingProvider :one
@@ -1213,7 +1456,7 @@ func (q *Queries) LockCustomer(ctx context.Context, customerID string) error {
 }
 
 const lockOverdueAttendeeBookings = `-- name: LockOverdueAttendeeBookings :many
-SELECT id, provider_id, staff_id, service_id, version, payment_status, snapshot
+SELECT id, provider_id, staff_id, version, payment_status, expires_at, snapshot
 FROM bookings
 WHERE overlap_key = $1::text
   AND status = 'pending' AND expires_at <= $2
@@ -1230,13 +1473,13 @@ type LockOverdueAttendeeBookingsParams struct {
 }
 
 type LockOverdueAttendeeBookingsRow struct {
-	ID            string `json:"id"`
-	ProviderID    string `json:"provider_id"`
-	StaffID       string `json:"staff_id"`
-	ServiceID     string `json:"service_id"`
-	Version       int32  `json:"version"`
-	PaymentStatus string `json:"payment_status"`
-	Snapshot      []byte `json:"snapshot"`
+	ID            string             `json:"id"`
+	ProviderID    string             `json:"provider_id"`
+	StaffID       string             `json:"staff_id"`
+	Version       int32              `json:"version"`
+	PaymentStatus string             `json:"payment_status"`
+	ExpiresAt     pgtype.Timestamptz `json:"expires_at"`
+	Snapshot      []byte             `json:"snapshot"`
 }
 
 // The same for the attendee's own overdue requests, at any provider.
@@ -1258,9 +1501,9 @@ func (q *Queries) LockOverdueAttendeeBookings(ctx context.Context, arg LockOverd
 			&i.ID,
 			&i.ProviderID,
 			&i.StaffID,
-			&i.ServiceID,
 			&i.Version,
 			&i.PaymentStatus,
+			&i.ExpiresAt,
 			&i.Snapshot,
 		); err != nil {
 			return nil, err
@@ -1274,7 +1517,7 @@ func (q *Queries) LockOverdueAttendeeBookings(ctx context.Context, arg LockOverd
 }
 
 const lockOverdueStaffBookings = `-- name: LockOverdueStaffBookings :many
-SELECT id, provider_id, staff_id, service_id, version, payment_status, snapshot
+SELECT id, provider_id, staff_id, version, payment_status, expires_at, snapshot
 FROM bookings
 WHERE staff_id = $1
   AND status = 'pending' AND expires_at <= $2
@@ -1291,13 +1534,13 @@ type LockOverdueStaffBookingsParams struct {
 }
 
 type LockOverdueStaffBookingsRow struct {
-	ID            string `json:"id"`
-	ProviderID    string `json:"provider_id"`
-	StaffID       string `json:"staff_id"`
-	ServiceID     string `json:"service_id"`
-	Version       int32  `json:"version"`
-	PaymentStatus string `json:"payment_status"`
-	Snapshot      []byte `json:"snapshot"`
+	ID            string             `json:"id"`
+	ProviderID    string             `json:"provider_id"`
+	StaffID       string             `json:"staff_id"`
+	Version       int32              `json:"version"`
+	PaymentStatus string             `json:"payment_status"`
+	ExpiresAt     pgtype.Timestamptz `json:"expires_at"`
+	Snapshot      []byte             `json:"snapshot"`
 }
 
 // Pending bookings past expires_at that still hold a staff member's time.
@@ -1319,9 +1562,9 @@ func (q *Queries) LockOverdueStaffBookings(ctx context.Context, arg LockOverdueS
 			&i.ID,
 			&i.ProviderID,
 			&i.StaffID,
-			&i.ServiceID,
 			&i.Version,
 			&i.PaymentStatus,
+			&i.ExpiresAt,
 			&i.Snapshot,
 		); err != nil {
 			return nil, err
@@ -1332,6 +1575,49 @@ func (q *Queries) LockOverdueStaffBookings(ctx context.Context, arg LockOverdueS
 		return nil, err
 	}
 	return items, nil
+}
+
+const moveBooking = `-- name: MoveBooking :one
+UPDATE bookings
+SET status             = $1,
+    payment_status     = $2,
+    expires_at         = $3,
+    status_reason      = $4,
+    penalty_applied_at = $5,
+    version            = version + 1,
+    updated_at         = $6
+WHERE id = $7 AND status = $8 AND version = $9
+RETURNING version
+`
+
+type MoveBookingParams struct {
+	ToStatus         string             `json:"to_status"`
+	PaymentStatus    string             `json:"payment_status"`
+	ExpiresAt        pgtype.Timestamptz `json:"expires_at"`
+	StatusReason     pgtype.Text        `json:"status_reason"`
+	PenaltyAppliedAt pgtype.Timestamptz `json:"penalty_applied_at"`
+	Now              pgtype.Timestamptz `json:"now"`
+	ID               string             `json:"id"`
+	FromStatus       string             `json:"from_status"`
+	Version          int32              `json:"version"`
+}
+
+// Every status change goes through this statement (TSP §5.5).
+func (q *Queries) MoveBooking(ctx context.Context, arg MoveBookingParams) (int32, error) {
+	row := q.db.QueryRow(ctx, moveBooking,
+		arg.ToStatus,
+		arg.PaymentStatus,
+		arg.ExpiresAt,
+		arg.StatusReason,
+		arg.PenaltyAppliedAt,
+		arg.Now,
+		arg.ID,
+		arg.FromStatus,
+		arg.Version,
+	)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
 }
 
 const rankEligibleStaff = `-- name: RankEligibleStaff :many

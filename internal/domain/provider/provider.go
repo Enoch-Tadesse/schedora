@@ -27,8 +27,15 @@ const (
 	BookingModeApproval = "approval"
 )
 
+// Late cancellation consequences.
+const (
+	ConsequenceNone             = "none"
+	ConsequenceDepositForfeited = "deposit_forfeited"
+	ConsequenceStrike           = "strike"
+)
+
 // Late-cancellation consequences.
-var LateConsequences = []string{"none", "deposit_forfeited", "strike"}
+var LateConsequences = []string{ConsequenceNone, ConsequenceDepositForfeited, ConsequenceStrike}
 
 // Deposit types.
 const (
@@ -226,7 +233,7 @@ func ValidatePolicy(pol Policy, l Limits, p *Problems) {
 	default:
 		p.Add("deposit_type", "must be none, fixed or percent")
 	}
-	if pol.LateCancelConsequence == "deposit_forfeited" && pol.DepositType == DepositNone {
+	if pol.LateCancelConsequence == ConsequenceDepositForfeited && pol.DepositType == DepositNone {
 		p.Add("late_cancel_consequence", "needs a deposit to forfeit")
 	}
 }

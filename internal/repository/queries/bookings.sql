@@ -110,7 +110,7 @@ ORDER BY count(b.id), ss.staff_id;
 
 -- name: LockOverdueStaffBookings :many
 -- Pending bookings past expires_at that still hold a staff member's time.
-SELECT id, provider_id, staff_id, service_id, version, payment_status, snapshot
+SELECT id, provider_id, staff_id, version, payment_status, expires_at, snapshot
 FROM bookings
 WHERE staff_id = @staff_id
   AND status = 'pending' AND expires_at <= @now
@@ -120,7 +120,7 @@ FOR UPDATE;
 
 -- name: LockOverdueAttendeeBookings :many
 -- The same for the attendee's own overdue requests, at any provider.
-SELECT id, provider_id, staff_id, service_id, version, payment_status, snapshot
+SELECT id, provider_id, staff_id, version, payment_status, expires_at, snapshot
 FROM bookings
 WHERE overlap_key = @overlap_key::text
   AND status = 'pending' AND expires_at <= @now
@@ -128,14 +128,52 @@ WHERE overlap_key = @overlap_key::text
 ORDER BY id
 FOR UPDATE;
 
--- name: ExpireBooking :one
+-- name: ClaimOverdueBookings :many
+-- A batch for the expiry job. SKIP LOCKED: a booking being approved or
+-- cancelled right now is left to that request.
+SELECT id, provider_id, staff_id, version, payment_status, expires_at, snapshot
+FROM bookings
+WHERE status = 'pending' AND expires_at <= @now
+ORDER BY expires_at, id
+LIMIT @row_limit
+FOR UPDATE SKIP LOCKED;
+
+-- name: LockBooking :one
+-- The booking as a transition sees it.
+SELECT
+    b.id, b.provider_id, b.staff_id, b.booking_account_id, b.status, b.version,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    b.expires_at, b.free_cancel_until, b.payment_status, b.snapshot, b.created_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+FROM bookings b
+WHERE b.id = @id
+FOR UPDATE OF b;
+
+-- name: MoveBooking :one
+-- Every status change goes through this statement (TSP §5.5).
 UPDATE bookings
-SET status         = 'expired',
-    payment_status = @payment_status,
-    version        = version + 1,
-    updated_at     = @now
-WHERE id = @id AND status = 'pending' AND version = @version AND expires_at <= @now
+SET status             = @to_status,
+    payment_status     = @payment_status,
+    expires_at         = sqlc.narg('expires_at'),
+    status_reason      = sqlc.narg('status_reason'),
+    penalty_applied_at = sqlc.narg('penalty_applied_at'),
+    version            = version + 1,
+    updated_at         = @now
+WHERE id = @id AND status = @from_status AND version = @version
 RETURNING version;
+
+-- name: CancelBookingReminders :exec
+UPDATE reminders SET status = 'cancelled'
+WHERE booking_id = @booking_id AND status = 'scheduled';
+
+-- name: ConsumeManageToken :exec
+UPDATE manage_tokens SET consumed_at = @now
+WHERE booking_id = @booking_id AND consumed_at IS NULL;
+
+-- name: InsertPenaltyStrike :exec
+INSERT INTO strikes (id, user_id, booking_id, status, activates_at, expires_at, created_at, updated_at)
+VALUES (@id, @user_id, @booking_id::text, 'pending', @activates_at, @expires_at, @now, @now);
 
 -- name: InsertBooking :exec
 INSERT INTO bookings (
@@ -193,7 +231,8 @@ SELECT
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
-    b.payment_status, b.status_reason, b.created_at, b.updated_at
+    b.payment_status, b.status_reason, b.created_at, b.updated_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -207,7 +246,8 @@ SELECT
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
-    b.payment_status, b.status_reason, b.created_at, b.updated_at
+    b.payment_status, b.status_reason, b.created_at, b.updated_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -227,7 +267,8 @@ SELECT
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
-    b.payment_status, b.status_reason, b.created_at, b.updated_at
+    b.payment_status, b.status_reason, b.created_at, b.updated_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -239,6 +280,29 @@ WHERE b.booking_account_id = @customer_id::text
   AND (sqlc.narg('after_start')::timestamptz IS NULL
        OR (lower(b.appointment_during), b.id) < (sqlc.narg('after_start')::timestamptz, sqlc.narg('after_id')::text))
 ORDER BY lower(b.appointment_during) DESC, b.id DESC
+LIMIT @row_limit;
+
+-- name: ListApprovalRequests :many
+-- Requests waiting for the business's answer, oldest deadline first (PRV-08).
+-- The approval test is booking.AwaitingApproval.
+SELECT
+    b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
+    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.payment_status, b.status_reason, b.created_at, b.updated_at,
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+FROM bookings b
+JOIN providers p ON p.id = b.provider_id
+JOIN attendee_profiles a ON a.id = b.attendee_id
+WHERE b.provider_id = @provider_id
+  AND b.status = 'pending' AND b.expires_at > @now
+  AND (b.payment_status <> 'awaiting' OR (b.snapshot ->> 'approval_required')::boolean)
+  AND NOT EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved')
+  AND (sqlc.narg('after_expires')::timestamptz IS NULL
+       OR (b.expires_at, b.id) > (sqlc.narg('after_expires')::timestamptz, sqlc.narg('after_id')::text))
+ORDER BY b.expires_at, b.id
 LIMIT @row_limit;
 
 -- name: ListBookingHistory :many

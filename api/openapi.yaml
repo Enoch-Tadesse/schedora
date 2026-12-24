@@ -1419,6 +1419,227 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
+  /v1/bookings/{booking_id}/cancellation-preview:
+    get:
+      operationId: previewCancellation
+      summary: What cancelling now would cost the customer
+      tags:
+      - bookings
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CancellationPreviewSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/bookings/{booking_id}/cancel:
+    post:
+      operationId: cancelBooking
+      summary: Cancel the customer's own booking
+      tags:
+      - bookings
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelBookingRequest"
+      responses:
+        "200":
+          description: Cancelled booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/providers/{provider_id}/booking-requests:
+    get:
+      operationId: listBookingRequests
+      summary: Requests waiting for approval, oldest deadline first
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of bookings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/bookings/{booking_id}/approve:
+    post:
+      operationId: approveBooking
+      summary: Accept a booking request
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingVersionRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/decline:
+    post:
+      operationId: declineBooking
+      summary: Refuse a booking request with a reason
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingReasonRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/cancel:
+    post:
+      operationId: cancelProviderBooking
+      summary: Cancel a confirmed booking before it starts
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingReasonRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
 components:
   parameters:
     ScheduleFromDate:
@@ -3653,6 +3874,7 @@ components:
       - balance
       - expires_at
       - status_reason
+      - awaiting_approval
       - open_report
       - open_dispute
       - arrival_notes
@@ -3715,6 +3937,9 @@ components:
           type:
           - string
           - "null"
+        awaiting_approval:
+          type: boolean
+          description: The business still has to answer this request; false when it only waits for its deposit.
         open_report:
           type: boolean
         open_dispute:
@@ -3741,6 +3966,79 @@ components:
           - true
         data:
           $ref: "#/components/schemas/Booking"
+    CancellationPreview:
+      type: object
+      required:
+      - late
+      - consequence
+      - deposit_effect
+      - cutoff_at
+      properties:
+        late:
+          type: boolean
+        consequence:
+          type: string
+          enum:
+          - none
+          - deposit_forfeited
+          - strike
+        deposit_effect:
+          description: The paid deposit. Kept by the business when the consequence is deposit_forfeited, due back otherwise.
+          allOf:
+          - $ref: "#/components/schemas/Money"
+        cutoff_at:
+          type: string
+          format: date-time
+          description: Last instant of free cancellation.
+    CancellationPreviewSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/CancellationPreview"
+    CancelBookingRequest:
+      type: object
+      required:
+      - expected_version
+      - acknowledge_consequence
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        acknowledge_consequence:
+          type: boolean
+          description: Must be true when the cancellation is late.
+    BookingVersionRequest:
+      type: object
+      required:
+      - expected_version
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+    BookingReasonRequest:
+      type: object
+      required:
+      - expected_version
+      - reason
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Shown to the customer.
     BookingsPage:
       type: object
       required:

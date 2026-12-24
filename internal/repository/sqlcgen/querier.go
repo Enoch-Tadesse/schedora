@@ -11,10 +11,15 @@ import (
 )
 
 type Querier interface {
+	CancelBookingReminders(ctx context.Context, bookingID string) error
 	// Inserts the key, or takes over an expired one. A live conflicting row returns
 	// no row; the statement waits until a concurrent first use commits or rolls back.
 	ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyKeyParams) (pgtype.UUID, error)
 	ClaimOutboxEvents(ctx context.Context, arg ClaimOutboxEventsParams) ([]ClaimOutboxEventsRow, error)
+	// A batch for the expiry job. SKIP LOCKED: a booking being approved or
+	// cancelled right now is left to that request.
+	ClaimOverdueBookings(ctx context.Context, arg ClaimOverdueBookingsParams) ([]ClaimOverdueBookingsRow, error)
+	ConsumeManageToken(ctx context.Context, arg ConsumeManageTokenParams) error
 	ConsumeOIDCState(ctx context.Context, arg ConsumeOIDCStateParams) (ConsumeOIDCStateRow, error)
 	// Bookings the customer made themselves; pending ones past expires_at are
 	// already expired.
@@ -32,7 +37,6 @@ type Querier interface {
 	DeleteNextOpenSlotsForDeletedServices(ctx context.Context) (int64, error)
 	DeleteStaffServicesForService(ctx context.Context, arg DeleteStaffServicesForServiceParams) error
 	DeleteUnusedRecoveryCodes(ctx context.Context, userID string) error
-	ExpireBooking(ctx context.Context, arg ExpireBookingParams) (int32, error)
 	// The customer's own booking behind an ATTENDEE_OVERLAP, for its link.
 	FindOverlappingAttendeeBooking(ctx context.Context, arg FindOverlappingAttendeeBookingParams) (string, error)
 	// Schedules, time off, holidays and next open slots (TSP §3.2, §5.3, S05).
@@ -75,6 +79,7 @@ type Querier interface {
 	InsertMembership(ctx context.Context, arg InsertMembershipParams) error
 	InsertOIDCState(ctx context.Context, arg InsertOIDCStateParams) error
 	InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) error
+	InsertPenaltyStrike(ctx context.Context, arg InsertPenaltyStrikeParams) error
 	InsertPolicyVersion(ctx context.Context, arg InsertPolicyVersionParams) error
 	InsertProvider(ctx context.Context, arg InsertProviderParams) error
 	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
@@ -83,6 +88,9 @@ type Querier interface {
 	InsertServiceOption(ctx context.Context, arg InsertServiceOptionParams) error
 	InsertStaff(ctx context.Context, arg InsertStaffParams) error
 	InsertStaffService(ctx context.Context, arg InsertStaffServiceParams) error
+	// Requests waiting for the business's answer, oldest deadline first (PRV-08).
+	// The approval test is booking.AwaitingApproval.
+	ListApprovalRequests(ctx context.Context, arg ListApprovalRequestsParams) ([]ListApprovalRequestsRow, error)
 	// Self first, then the walk-in profiles this account claimed.
 	ListBookableAttendees(ctx context.Context, userID string) ([]ListBookableAttendeesRow, error)
 	ListBookingHistory(ctx context.Context, arg ListBookingHistoryParams) ([]ListBookingHistoryRow, error)
@@ -125,6 +133,8 @@ type Querier interface {
 	ListUnusedRecoveryCodes(ctx context.Context, userID string) ([]ListUnusedRecoveryCodesRow, error)
 	// Active bookings that have not ended, soonest first.
 	ListUpcomingBookings(ctx context.Context, arg ListUpcomingBookingsParams) ([]ListUpcomingBookingsRow, error)
+	// The booking as a transition sees it.
+	LockBooking(ctx context.Context, id string) (LockBookingRow, error)
 	// FOR SHARE: settings cannot change under a booking.
 	LockBookingProvider(ctx context.Context, id string) (string, error)
 	// FOR SHARE: schedule changes take FOR UPDATE on the same row.
@@ -146,6 +156,8 @@ type Querier interface {
 	MarkOutboxProcessed(ctx context.Context, arg MarkOutboxProcessedParams) error
 	MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams) error
 	MarkRecoveryCodeUsed(ctx context.Context, arg MarkRecoveryCodeUsedParams) (pgtype.UUID, error)
+	// Every status change goes through this statement (TSP §5.5).
+	MoveBooking(ctx context.Context, arg MoveBookingParams) (int32, error)
 	OutboxLagSeconds(ctx context.Context, now pgtype.Timestamptz) (float64, error)
 	// Any-staff order: fewest active bookings that day, then ID (FR-010).
 	RankEligibleStaff(ctx context.Context, arg RankEligibleStaffParams) ([]string, error)

@@ -55,8 +55,12 @@ func RegisterAvailabilityHandlers(d *OutboxDispatcher, cache CacheBumper, c cloc
 // and then report it as failed.
 func RegisterBookingHandlers(d *OutboxDispatcher) {
 	accept := func(context.Context, pgx.Tx, repository.OutboxEvent) error { return nil }
-	d.Register(usecase.EventBookingCreated, accept)
-	d.Register(usecase.EventBookingExpired, accept)
+	for _, event := range []string{
+		usecase.EventBookingCreated, usecase.EventBookingApproved, usecase.EventBookingDeclined,
+		usecase.EventBookingExpired, usecase.EventBookingCancelled,
+	} {
+		d.Register(event, accept)
+	}
 }
 
 // NextOpenSlotSweep recomputes next_open_slots for every bookable (provider,

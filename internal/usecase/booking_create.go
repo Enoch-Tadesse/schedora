@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -142,7 +141,7 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 		if err != nil {
 			return err
 		}
-		if err := s.lazyExpire(ctx, tx, overdue, c.RequestID, p.now); err != nil {
+		if err := expireBookings(ctx, tx, s.d.Outbox, overdue, "lazy_expired", c.RequestID, p.now); err != nil {
 			return err
 		}
 		covered, err := p.workingTimeCovers(ctx, q, []string{staffID})
@@ -171,7 +170,7 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 		for i, r := range rows {
 			overdue[i] = sqlcgen.LockOverdueStaffBookingsRow(r)
 		}
-		if err := s.lazyExpire(ctx, tx, overdue, c.RequestID, p.now); err != nil {
+		if err := expireBookings(ctx, tx, s.d.Outbox, overdue, "lazy_expired", c.RequestID, p.now); err != nil {
 			return 0, err
 		}
 	}
@@ -204,47 +203,6 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 		return 0, err
 	}
 	return candidateBooked, nil
-}
-
-// lazyExpire ends pending bookings whose expires_at has passed, exactly as the
-// expiry job would: status, money, history and events (S06-AC2).
-func (s *BookingService) lazyExpire(ctx context.Context, tx pgx.Tx, rows []sqlcgen.LockOverdueStaffBookingsRow, requestID string, now time.Time) error {
-	q := repository.Queries(tx)
-	for _, b := range rows {
-		payment, entry := booking.EndPending(b.PaymentStatus)
-		version, err := q.ExpireBooking(ctx, sqlcgen.ExpireBookingParams{
-			ID: b.ID, Version: b.Version, PaymentStatus: payment, Now: repository.Timestamptz(now),
-		})
-		if err != nil {
-			return fmt.Errorf("expire booking %s: %w", b.ID, err)
-		}
-		if entry != "" {
-			var snap booking.Snapshot
-			if err := json.Unmarshal(b.Snapshot, &snap); err != nil {
-				return fmt.Errorf("decode snapshot of %s: %w", b.ID, err)
-			}
-			if err := q.InsertLedgerEntry(ctx, sqlcgen.InsertLedgerEntryParams{
-				ID: id.New(id.LedgerEntry), ProviderID: b.ProviderID, BookingID: b.ID, EntryType: entry,
-				AmountMinor: snap.DepositMinor, Currency: snap.Currency, Now: repository.Timestamptz(now),
-			}); err != nil {
-				return err
-			}
-		}
-		if err := writeHistory(ctx, q, historyEntry{
-			bookingID: b.ID, providerID: b.ProviderID, actorRole: "system", action: "lazy_expired",
-			before: map[string]any{"status": booking.Pending, "payment_status": b.PaymentStatus},
-			after:  map[string]any{"status": booking.Expired, "payment_status": payment}, requestID: requestID,
-		}, now); err != nil {
-			return err
-		}
-		if err := s.emitBooking(ctx, tx, EventBookingExpired, b.ID, b.ProviderID, booking.Expired, version); err != nil {
-			return err
-		}
-		if err := emitAvailabilityChanged(ctx, tx, s.d.Outbox, b.ProviderID, []string{b.StaffID}, nil); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // recordCreated writes everything that goes with a new booking: history, the
@@ -300,7 +258,7 @@ func (s *BookingService) recordCreated(ctx context.Context, tx pgx.Tx, c Caller,
 	}); err != nil {
 		return err
 	}
-	if err := s.emitBooking(ctx, tx, EventBookingCreated, bookingID, p.prov.ID, status, 1); err != nil {
+	if err := emitBooking(ctx, tx, s.d.Outbox, EventBookingCreated, bookingID, p.prov.ID, status, 1); err != nil {
 		return err
 	}
 	// The staff member's time changed for every service they do.

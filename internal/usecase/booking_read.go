@@ -31,11 +31,14 @@ type BookingView struct {
 	Balance       MoneyView           `json:"balance"`
 	ExpiresAt     *time.Time          `json:"expires_at"`
 	StatusReason  *string             `json:"status_reason"`
-	OpenReport    bool                `json:"open_report"`
-	OpenDispute   bool                `json:"open_dispute"`
-	ArrivalNotes  *string             `json:"arrival_notes"`
-	CreatedAt     time.Time           `json:"created_at"`
-	UpdatedAt     time.Time           `json:"updated_at"`
+	// AwaitingApproval tells a request the business still has to answer from
+	// one that only waits for its deposit.
+	AwaitingApproval bool      `json:"awaiting_approval"`
+	OpenReport       bool      `json:"open_report"`
+	OpenDispute      bool      `json:"open_dispute"`
+	ArrivalNotes     *string   `json:"arrival_notes"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 // BookingProviderView is the business of a booking.
@@ -184,13 +187,14 @@ func bookingView(r sqlcgen.GetBookingRow, now time.Time) (BookingView, error) {
 			RescheduleLimit:      snap.Policy.RescheduleLimit,
 			ReschedulesLeft:      max(0, snap.Policy.RescheduleLimit-int(r.RescheduleCount)),
 		},
-		PaymentStatus: payment,
-		Balance:       money(balance),
-		ExpiresAt:     expiresAt,
-		StatusReason:  nonEmpty(r.StatusReason.String),
-		ArrivalNotes:  nonEmpty(op.ArrivalNotes),
-		CreatedAt:     r.CreatedAt.Time.UTC(),
-		UpdatedAt:     r.UpdatedAt.Time.UTC(),
+		PaymentStatus:    payment,
+		Balance:          money(balance),
+		ExpiresAt:        expiresAt,
+		StatusReason:     nonEmpty(r.StatusReason.String),
+		AwaitingApproval: booking.AwaitingApproval(status, snap.ApprovalRequired, r.Approved, payment),
+		ArrivalNotes:     nonEmpty(op.ArrivalNotes),
+		CreatedAt:        r.CreatedAt.Time.UTC(),
+		UpdatedAt:        r.UpdatedAt.Time.UTC(),
 	}, nil
 }
 

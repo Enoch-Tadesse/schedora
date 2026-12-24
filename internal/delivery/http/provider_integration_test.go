@@ -701,7 +701,7 @@ func TestProviderRLS_IsolatesEveryS04Table(t *testing.T) {
 // x-schedora-access marks in api/openapi.yaml.
 func TestProviderAuthorizationMatrix(t *testing.T) {
 	h := newProviderHarness(t)
-	a := h.setupTenant(t, "matrix-a")
+	a := h.bookableTenant(t, "matrix-a")
 	b := h.setupTenant(t, "matrix-b")
 	receptionist, _ := h.addMember(t, a, "receptionist")
 	staff, _ := h.addMember(t, a, "staff")
@@ -712,7 +712,9 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 	var membersPage items[memberRow]
 	h.must(t, a.owner, http.MethodGet, "/v1/providers/"+a.providerID+"/members", nil, &membersPage)
 	members := membersPage.Items
+	customer, attendee := h.newCustomer(t, "Customer")
 	params := map[string]string{
+		"booking_id":    h.mustBook(t, customer, bookBody(a, attendee, nextTue(t, "10:00"), nil)).ID,
 		"provider_id":   a.providerID,
 		"staff_id":      a.staffID,
 		"service_id":    a.serviceID,
@@ -730,7 +732,7 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 	for path, item := range spec.Paths.Map() {
 		for method, op := range item.Operations() {
 			access, _ := op.Extensions["x-schedora-access"].(string)
-			if access != "member" && access != "owner" {
+			if access != "member" && access != "owner" && access != "desk" {
 				continue
 			}
 			routes++
@@ -748,7 +750,7 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 			t.Run(method+" "+path, func(t *testing.T) {
 				check := func(who string, c caller, want int) {
 					t.Helper()
-					status, env := h.do(t, c, method, url, body)
+					status, env := h.doKey(t, c, method, url, id.NewUUID(), body)
 					if status != want {
 						t.Errorf("%s: %d %+v, want %d", who, status, env.Error, want)
 					}
@@ -757,13 +759,19 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 				check("customer outside the business", outsider, http.StatusNotFound)
 				check("owner of another business", b.owner, http.StatusNotFound)
 				check("removed member", removed, http.StatusNotFound)
+				check("customer of the business", customer, http.StatusNotFound)
 				if access == "owner" {
 					check("receptionist", receptionist, http.StatusNotFound)
 					check("staff", staff, http.StatusNotFound)
 					return
 				}
-				for who, c := range map[string]caller{"receptionist": receptionist, "staff": staff} {
-					if status, env := h.do(t, c, method, url, body); status == http.StatusNotFound || status == http.StatusUnauthorized {
+				allowed := map[string]caller{"receptionist": receptionist, "staff": staff}
+				if access == "desk" {
+					check("staff", staff, http.StatusNotFound)
+					delete(allowed, "staff")
+				}
+				for who, c := range allowed {
+					if status, env := h.doKey(t, c, method, url, id.NewUUID(), body); status == http.StatusNotFound || status == http.StatusUnauthorized {
 						t.Errorf("%s on a member route: %d %+v", who, status, env.Error)
 					}
 				}

@@ -24,8 +24,11 @@ import (
 
 // Booking outbox events. Notifications (S12) render them.
 const (
-	EventBookingCreated = "booking.created"
-	EventBookingExpired = "booking.expired"
+	EventBookingCreated   = "booking.created"
+	EventBookingApproved  = "booking.approved"
+	EventBookingDeclined  = "booking.declined"
+	EventBookingExpired   = "booking.expired"
+	EventBookingCancelled = "booking.cancelled"
 )
 
 // BookingEventPayload names the booking; consumers read its current state.
@@ -402,6 +405,7 @@ func (p *bookingPlan) snapshot() booking.Snapshot {
 			DepositType:             p.policy.DepositType,
 			DepositValue:            p.policy.DepositValue,
 		},
+		ApprovalRequired: p.terms.ApprovalMode,
 	}
 }
 
@@ -467,8 +471,8 @@ func writeHistory(ctx context.Context, q *sqlcgen.Queries, e historyEntry, now t
 
 // emitBooking records a booking event with the booking's version, so stale
 // events can be dropped.
-func (s *BookingService) emitBooking(ctx context.Context, tx pgx.Tx, event, bookingID, providerID string, status booking.Status, version int32) error {
-	_, err := s.d.Outbox.Write(ctx, tx, "booking", bookingID, &version, event,
+func emitBooking(ctx context.Context, tx pgx.Tx, w *repository.OutboxWriter, event, bookingID, providerID string, status booking.Status, version int32) error {
+	_, err := w.Write(ctx, tx, "booking", bookingID, &version, event,
 		BookingEventPayload{BookingID: bookingID, ProviderID: providerID, Status: string(status)})
 	return err
 }

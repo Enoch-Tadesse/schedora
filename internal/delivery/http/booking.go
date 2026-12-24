@@ -25,11 +25,13 @@ const (
 // public provider pages to 120 per minute per IP (TSP §6.3).
 func BookingRateLimits() RouteLimits {
 	public := RouteLimit{Limit: ratelimit.Limit{Name: "public_provider", Capacity: 120, Window: time.Minute}}
+	write := RouteLimit{
+		Limit:   ratelimit.Limit{Name: "booking_write", Capacity: 30, Window: time.Minute},
+		Subject: accountSubject,
+	}
 	return RouteLimits{
-		"POST /v1/bookings": {
-			Limit:   ratelimit.Limit{Name: "booking_write", Capacity: 30, Window: time.Minute},
-			Subject: accountSubject,
-		},
+		"POST /v1/bookings":                       write,
+		"POST /v1/bookings/{booking_id}/cancel":   write,
 		"GET /v1/public/providers/{slug}":         public,
 		"GET /v1/public/providers/{slug}/reviews": public,
 	}
@@ -180,6 +182,35 @@ func (s *Server) ListBookingHistory(w http.ResponseWriter, r *http.Request, book
 	}
 	out, err := s.bookings.ListHistory(r.Context(), c.UserID, bookingID, cursor, limit)
 	s.respond(w, r, http.StatusOK, out, err)
+}
+
+// PreviewCancellation handles GET /v1/bookings/{booking_id}/cancellation-preview.
+func (s *Server) PreviewCancellation(w http.ResponseWriter, r *http.Request, bookingID string) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.bookings.PreviewCancel(r.Context(), c.UserID, bookingID)
+	s.respond(w, r, http.StatusOK, out, err)
+}
+
+// CancelBooking handles POST /v1/bookings/{booking_id}/cancel.
+func (s *Server) CancelBooking(w http.ResponseWriter, r *http.Request, bookingID string, _ CancelBookingParams) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	scope := repository.Scope{Kind: repository.ScopeCustomer, UserID: c.UserID}
+	s.idempotency.Serve(w, r, c.UserID, scope, func(ctx context.Context, tx pgx.Tx, body []byte) (int, any, error) {
+		var b CancelBookingRequest
+		if err := json.Unmarshal(body, &b); err != nil {
+			return 0, nil, errs.New(errs.ValidationFailed).Wrap(err)
+		}
+		out, err := s.bookings.Cancel(ctx, tx, c, bookingID, usecase.CancelRequest{
+			ExpectedVersion: b.ExpectedVersion, Reason: derefString(b.Reason), Acknowledged: b.AcknowledgeConsequence,
+		})
+		return http.StatusOK, out, err
+	})
 }
 
 func derefStrings(v *[]string) []string {
