@@ -220,6 +220,7 @@ func TestBookingDecline_NeedsAReasonAndFreesTheTime(t *testing.T) {
 	status, env := h.write(t, tn.owner, path, map[string]any{"expected_version": 1, "reason": "  "})
 	expectError(t, "blank reason", status, env, 400, "VALIDATION_FAILED")
 
+	h.clock.Advance(time.Minute) // history is ordered by time
 	got := h.mustWrite(t, tn.owner, path, map[string]any{"expected_version": 1, "reason": " Hana is away "})
 	if got.Status != "declined" || got.StatusReason == nil || *got.StatusReason != "Hana is away" || got.ExpiresAt != nil {
 		t.Fatalf("declined booking = %+v", got)
