@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -146,6 +147,8 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 		WriteError(w, req, logger, errs.New(errs.NotFound))
 	})
 
+	// In the order they run: the limiter counts per account or session, so it
+	// needs the caller that authentication finds.
 	var routeMW []MiddlewareFunc
 	if o.JWT != nil {
 		routeMW = append(routeMW, MiddlewareFunc(OptionalAuthenticate(o.JWT, o.Clock, o.TouchActive)))
@@ -153,9 +156,12 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 	if o.Limiter != nil && len(o.RouteLimits) > 0 {
 		routeMW = append(routeMW, MiddlewareFunc(RateLimit(o.Limiter, o.RouteLimits, logger)))
 	}
+	// The generated router wraps in list order, which runs the last one first.
+	generatedMW := slices.Clone(routeMW)
+	slices.Reverse(generatedMW)
 	HandlerWithOptions(server, ChiServerOptions{
 		BaseRouter:  r,
-		Middlewares: routeMW,
+		Middlewares: generatedMW,
 		ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, err error) {
 			var missing *RequiredHeaderError
 			if errors.As(err, &missing) && missing.ParamName == "Idempotency-Key" {
