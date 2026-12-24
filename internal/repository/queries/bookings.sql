@@ -1,0 +1,292 @@
+-- Attendees, bookings and the rows written with them (TSP §3.2, §5.4, S06).
+
+-- name: CreateSelfAttendee :exec
+INSERT INTO attendee_profiles (id, kind, display_name, phone_e164, phone_verified, owner_user_id, created_at, updated_at)
+VALUES (@id, 'self', @display_name, sqlc.narg('phone_e164'), @phone_verified, @owner_user_id, @now, @now);
+
+-- name: SyncSelfAttendee :exec
+-- The self profile repeats the account's name and phone.
+UPDATE attendee_profiles a
+SET display_name   = u.display_name,
+    phone_e164     = u.phone_e164,
+    phone_verified = u.phone_verified,
+    updated_at     = @now
+FROM users u
+WHERE u.id = @user_id AND a.owner_user_id = u.id AND a.kind = 'self';
+
+-- name: ListBookableAttendees :many
+-- Self first, then the walk-in profiles this account claimed.
+SELECT id, kind, display_name, relationship, phone_e164, phone_verified, created_at
+FROM attendee_profiles
+WHERE deleted_at IS NULL AND (owner_user_id = @user_id::text OR claimed_by_user_id = @user_id::text)
+ORDER BY (kind = 'self') DESC, display_name, id;
+
+-- name: GetBookableAttendee :one
+SELECT id, kind, display_name, overlap_key
+FROM attendee_profiles
+WHERE id = @id AND deleted_at IS NULL
+  AND (owner_user_id = @user_id::text OR claimed_by_user_id = @user_id::text);
+
+-- name: LockCustomer :exec
+-- Serializes one customer's booking requests so that caps hold (FR-008).
+SELECT pg_advisory_xact_lock(1001, hashtext(@customer_id::text));
+
+-- name: GetCustomerStanding :one
+SELECT
+    u.account_status, u.phone_verified,
+    (SELECT count(*) FROM strikes s
+     WHERE s.user_id = u.id AND s.status = 'active' AND s.expires_at > @now) AS active_strikes
+FROM users u
+WHERE u.id = @id;
+
+-- name: CountCustomerBookings :one
+-- Bookings the customer made themselves; pending ones past expires_at are
+-- already expired.
+SELECT
+    count(*) FILTER (WHERE status = 'pending') AS pending,
+    count(*) FILTER (WHERE provider_id = @provider_id AND lower(appointment_during) > @now::timestamptz) AS future_at_provider,
+    count(*) FILTER (WHERE appointment_during && tstzrange(@day_start::timestamptz, @day_end::timestamptz)
+                       AND lower(appointment_during) >= @day_start::timestamptz) AS on_day
+FROM bookings
+WHERE booking_account_id = @customer_id::text
+  AND created_by_role = 'customer'
+  AND (status = 'confirmed' OR (status = 'pending' AND expires_at > @now::timestamptz));
+
+-- name: LockBookingProvider :one
+-- FOR SHARE: settings cannot change under a booking.
+SELECT id FROM providers
+WHERE id = @id AND deleted_at IS NULL
+FOR SHARE;
+
+-- name: GetBookingProvider :one
+SELECT
+    id, slug, name, status, business_phone_e164,
+    ST_Y(location::geometry)::float8 AS lat,
+    ST_X(location::geometry)::float8 AS lng,
+    landmark, sub_city, woreda, time_zone, booking_mode, response_window_minutes,
+    approval_cutoff_minutes, deposit_window_minutes, min_notice_minutes, max_advance_days,
+    max_future_bookings_per_customer, require_verified_phone, payment_instructions,
+    default_policy_version_id
+FROM providers
+WHERE id = @id AND deleted_at IS NULL;
+
+-- name: GetBookingService :one
+SELECT
+    id, name, arrival_notes, duration_minutes, buffer_before_minutes, buffer_after_minutes,
+    price_minor, currency, sensitive, policy_version_id
+FROM services
+WHERE id = @id AND provider_id = @provider_id AND deleted_at IS NULL;
+
+-- name: ListBookingOptions :many
+SELECT id, name, extra_minutes, extra_price_minor
+FROM service_options
+WHERE provider_id = @provider_id AND service_id = @service_id AND deleted_at IS NULL
+ORDER BY created_at, id;
+
+-- name: GetBookingPolicy :one
+SELECT id, cancellation_cutoff_hours, late_cancel_consequence, reschedule_limit, deposit_type, deposit_value
+FROM policy_versions
+WHERE id = @id AND provider_id = @provider_id;
+
+-- name: LockBookingStaff :one
+-- FOR SHARE: schedule changes take FOR UPDATE on the same row.
+SELECT id, display_name FROM staff
+WHERE id = @id AND provider_id = @provider_id AND deleted_at IS NULL
+FOR SHARE;
+
+-- name: RankEligibleStaff :many
+-- Any-staff order: fewest active bookings that day, then ID (FR-010).
+SELECT ss.staff_id
+FROM staff_services ss
+JOIN staff s ON s.id = ss.staff_id AND s.provider_id = ss.provider_id
+LEFT JOIN bookings b
+    ON b.staff_id = ss.staff_id
+   AND b.provider_id = ss.provider_id
+   AND b.appointment_during && tstzrange(@day_start::timestamptz, @day_end::timestamptz)
+   AND (b.status = 'confirmed' OR (b.status = 'pending' AND b.expires_at > @now))
+WHERE ss.provider_id = @provider_id AND ss.service_id = @service_id AND s.deleted_at IS NULL
+GROUP BY ss.staff_id
+ORDER BY count(b.id), ss.staff_id;
+
+-- name: LockOverdueStaffBookings :many
+-- Pending bookings past expires_at that still hold a staff member's time.
+SELECT id, provider_id, staff_id, service_id, version, payment_status, snapshot
+FROM bookings
+WHERE staff_id = @staff_id
+  AND status = 'pending' AND expires_at <= @now
+  AND staff_blocked_during && tstzrange(@range_start::timestamptz, @range_end::timestamptz)
+ORDER BY id
+FOR UPDATE;
+
+-- name: LockOverdueAttendeeBookings :many
+-- The same for the attendee's own overdue requests, at any provider.
+SELECT id, provider_id, staff_id, service_id, version, payment_status, snapshot
+FROM bookings
+WHERE overlap_key = @overlap_key::text
+  AND status = 'pending' AND expires_at <= @now
+  AND appointment_during && tstzrange(@range_start::timestamptz, @range_end::timestamptz)
+ORDER BY id
+FOR UPDATE;
+
+-- name: ExpireBooking :one
+UPDATE bookings
+SET status         = 'expired',
+    payment_status = @payment_status,
+    version        = version + 1,
+    updated_at     = @now
+WHERE id = @id AND status = 'pending' AND version = @version AND expires_at <= @now
+RETURNING version;
+
+-- name: InsertBooking :exec
+INSERT INTO bookings (
+    id, provider_id, staff_id, service_id, attendee_id, booking_account_id,
+    created_by_user_id, created_by_role, status, appointment_during, staff_blocked_during,
+    overlap_key, expires_at, policy_version_id, snapshot, operational,
+    deposit_required, payment_status, created_at, updated_at
+) VALUES (
+    @id, @provider_id, @staff_id, @service_id, @attendee_id, sqlc.narg('booking_account_id'),
+    @created_by_user_id, @created_by_role, @status,
+    tstzrange(@start_at::timestamptz, @end_at::timestamptz, '[)'),
+    tstzrange(@blocked_start::timestamptz, @blocked_end::timestamptz, '[)'),
+    sqlc.narg('overlap_key'), sqlc.narg('expires_at'), @policy_version_id, @snapshot, @operational,
+    @deposit_required, @payment_status, @now, @now
+);
+
+-- name: InsertBookingHistory :exec
+INSERT INTO booking_history (
+    id, booking_id, provider_id, actor_user_id, actor_role, action, reason, before, after, request_id, created_at
+) VALUES (
+    @id, @booking_id, @provider_id, sqlc.narg('actor_user_id'), @actor_role, @action,
+    sqlc.narg('reason'), sqlc.narg('before'), @after, sqlc.narg('request_id'), @now
+);
+
+-- name: InsertLedgerEntry :exec
+INSERT INTO ledger_entries (id, provider_id, booking_id, entry_type, amount_minor, currency, created_at)
+VALUES (@id, @provider_id, @booking_id, @entry_type, @amount_minor, @currency, @now);
+
+-- name: InsertReminder :exec
+INSERT INTO reminders (id, booking_id, appointment_start, kind, send_at, status)
+VALUES (@id, @booking_id, @appointment_start, @kind, @send_at, @status);
+
+-- name: InsertManageToken :exec
+INSERT INTO manage_tokens (id, booking_id, token_hash, issued_at, expires_at)
+VALUES (@id, @booking_id, @token_hash, @now, @expires_at);
+
+-- name: InsertCarriedOverStrike :exec
+INSERT INTO strikes (id, user_id, carried_over, status, activates_at, expires_at, created_at, updated_at)
+VALUES (@id, @user_id, true, 'active', @now, @expires_at, @now, @now);
+
+-- name: FindOverlappingAttendeeBooking :one
+-- The customer's own booking behind an ATTENDEE_OVERLAP, for its link.
+SELECT id FROM bookings
+WHERE overlap_key = @overlap_key::text
+  AND booking_account_id = @customer_id::text
+  AND (status = 'confirmed' OR (status = 'pending' AND expires_at > @now))
+  AND appointment_during && tstzrange(@range_start::timestamptz, @range_end::timestamptz)
+ORDER BY lower(appointment_during), id
+LIMIT 1;
+
+-- name: GetBooking :one
+SELECT
+    b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
+    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.payment_status, b.status_reason, b.created_at, b.updated_at
+FROM bookings b
+JOIN providers p ON p.id = b.provider_id
+JOIN attendee_profiles a ON a.id = b.attendee_id
+WHERE b.id = @id;
+
+-- name: ListUpcomingBookings :many
+-- Active bookings that have not ended, soonest first.
+SELECT
+    b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
+    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.payment_status, b.status_reason, b.created_at, b.updated_at
+FROM bookings b
+JOIN providers p ON p.id = b.provider_id
+JOIN attendee_profiles a ON a.id = b.attendee_id
+WHERE b.booking_account_id = @customer_id::text
+  AND (b.status = 'confirmed' OR (b.status = 'pending' AND b.expires_at > @now))
+  AND upper(b.appointment_during) > @now
+  AND (sqlc.narg('after_start')::timestamptz IS NULL
+       OR (lower(b.appointment_during), b.id) > (sqlc.narg('after_start')::timestamptz, sqlc.narg('after_id')::text))
+ORDER BY lower(b.appointment_during), b.id
+LIMIT @row_limit;
+
+-- name: ListPastBookings :many
+-- Everything else, latest first.
+SELECT
+    b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
+    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    b.expires_at, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
+    b.payment_status, b.status_reason, b.created_at, b.updated_at
+FROM bookings b
+JOIN providers p ON p.id = b.provider_id
+JOIN attendee_profiles a ON a.id = b.attendee_id
+WHERE b.booking_account_id = @customer_id::text
+  AND NOT (
+      (b.status = 'confirmed' OR (b.status = 'pending' AND b.expires_at > @now))
+      AND upper(b.appointment_during) > @now
+  )
+  AND (sqlc.narg('after_start')::timestamptz IS NULL
+       OR (lower(b.appointment_during), b.id) < (sqlc.narg('after_start')::timestamptz, sqlc.narg('after_id')::text))
+ORDER BY lower(b.appointment_during) DESC, b.id DESC
+LIMIT @row_limit;
+
+-- name: ListBookingHistory :many
+SELECT id, action, actor_user_id, actor_role, reason, before, after, created_at
+FROM booking_history
+WHERE booking_id = @booking_id
+  AND (sqlc.narg('after_created')::timestamptz IS NULL
+       OR (created_at, id) < (sqlc.narg('after_created')::timestamptz, sqlc.narg('after_id')::text))
+ORDER BY created_at DESC, id DESC
+LIMIT @row_limit;
+
+-- name: GetPublicProvider :one
+SELECT
+    id, slug, name, category, description, business_phone_e164,
+    ST_Y(location::geometry)::float8 AS lat,
+    ST_X(location::geometry)::float8 AS lng,
+    landmark, sub_city, woreda, time_zone, status, booking_mode,
+    payment_instructions, review_count, rating_sum
+FROM providers
+WHERE slug = @slug AND status IN ('verified', 'suspended') AND deleted_at IS NULL;
+
+-- name: ListPublicServices :many
+-- Non-deleted services with their effective policy's deposit and live staff.
+SELECT
+    s.id, s.name, s.description, s.duration_minutes, s.price_minor, s.currency,
+    pol.deposit_type, pol.deposit_value,
+    ARRAY(
+        SELECT ss.staff_id
+        FROM staff_services ss
+        JOIN staff st ON st.id = ss.staff_id AND st.deleted_at IS NULL
+        WHERE ss.service_id = s.id AND ss.provider_id = s.provider_id
+        ORDER BY ss.staff_id
+    )::text[] AS eligible_staff_ids
+FROM services s
+JOIN providers p ON p.id = s.provider_id
+JOIN policy_versions pol
+    ON pol.provider_id = s.provider_id AND pol.id = COALESCE(s.policy_version_id, p.default_policy_version_id)
+WHERE s.provider_id = @provider_id AND s.deleted_at IS NULL
+ORDER BY s.created_at, s.id;
+
+-- name: ListPublicOptions :many
+SELECT id, service_id, name, extra_minutes, extra_price_minor
+FROM service_options
+WHERE provider_id = @provider_id AND deleted_at IS NULL
+ORDER BY created_at, id;
+
+-- name: ListPublicStaff :many
+SELECT id, display_name
+FROM staff
+WHERE provider_id = @provider_id AND deleted_at IS NULL
+ORDER BY created_at, id;

@@ -10,6 +10,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AttendeeProfile struct {
+	ID              string             `json:"id"`
+	Kind            string             `json:"kind"`
+	DisplayName     string             `json:"display_name"`
+	PhoneE164       pgtype.Text        `json:"phone_e164"`
+	PhoneVerified   bool               `json:"phone_verified"`
+	OwnerUserID     pgtype.Text        `json:"owner_user_id"`
+	ProviderID      pgtype.Text        `json:"provider_id"`
+	ClaimedByUserID pgtype.Text        `json:"claimed_by_user_id"`
+	OverlapKey      pgtype.Text        `json:"overlap_key"`
+	Relationship    pgtype.Text        `json:"relationship"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt       pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type AuditLog struct {
 	ID          string             `json:"id"`
 	ActorUserID pgtype.Text        `json:"actor_user_id"`
@@ -18,6 +34,51 @@ type AuditLog struct {
 	Action      string             `json:"action"`
 	TargetType  string             `json:"target_type"`
 	TargetID    string             `json:"target_id"`
+	Before      []byte             `json:"before"`
+	After       []byte             `json:"after"`
+	RequestID   pgtype.Text        `json:"request_id"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type Booking struct {
+	ID                 string                           `json:"id"`
+	ProviderID         string                           `json:"provider_id"`
+	StaffID            string                           `json:"staff_id"`
+	ServiceID          string                           `json:"service_id"`
+	AttendeeID         string                           `json:"attendee_id"`
+	BookingAccountID   pgtype.Text                      `json:"booking_account_id"`
+	CreatedByUserID    string                           `json:"created_by_user_id"`
+	CreatedByRole      string                           `json:"created_by_role"`
+	Status             string                           `json:"status"`
+	AppointmentDuring  pgtype.Range[pgtype.Timestamptz] `json:"appointment_during"`
+	StaffBlockedDuring pgtype.Range[pgtype.Timestamptz] `json:"staff_blocked_during"`
+	OverlapKey         pgtype.Text                      `json:"overlap_key"`
+	ExpiresAt          pgtype.Timestamptz               `json:"expires_at"`
+	Version            int32                            `json:"version"`
+	RescheduleCount    int16                            `json:"reschedule_count"`
+	PolicyVersionID    string                           `json:"policy_version_id"`
+	Snapshot           []byte                           `json:"snapshot"`
+	Operational        []byte                           `json:"operational"`
+	DepositRequired    bool                             `json:"deposit_required"`
+	PaymentStatus      string                           `json:"payment_status"`
+	OverrideReason     pgtype.Text                      `json:"override_reason"`
+	FreeCancelUntil    pgtype.Timestamptz               `json:"free_cancel_until"`
+	PenaltyAppliedAt   pgtype.Timestamptz               `json:"penalty_applied_at"`
+	ArrivedAt          pgtype.Timestamptz               `json:"arrived_at"`
+	CompletedAt        pgtype.Timestamptz               `json:"completed_at"`
+	StatusReason       pgtype.Text                      `json:"status_reason"`
+	CreatedAt          pgtype.Timestamptz               `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz               `json:"updated_at"`
+}
+
+type BookingHistory struct {
+	ID          string             `json:"id"`
+	BookingID   string             `json:"booking_id"`
+	ProviderID  string             `json:"provider_id"`
+	ActorUserID pgtype.Text        `json:"actor_user_id"`
+	ActorRole   string             `json:"actor_role"`
+	Action      string             `json:"action"`
+	Reason      pgtype.Text        `json:"reason"`
 	Before      []byte             `json:"before"`
 	After       []byte             `json:"after"`
 	RequestID   pgtype.Text        `json:"request_id"`
@@ -54,6 +115,29 @@ type IdentityTombstone struct {
 	ActiveStrikes  int16              `json:"active_strikes"`
 	WasUnderReview bool               `json:"was_under_review"`
 	ExpiresAt      pgtype.Timestamptz `json:"expires_at"`
+}
+
+type LedgerEntry struct {
+	ID                string             `json:"id"`
+	ProviderID        string             `json:"provider_id"`
+	BookingID         string             `json:"booking_id"`
+	EntryType         string             `json:"entry_type"`
+	AmountMinor       int64              `json:"amount_minor"`
+	Currency          string             `json:"currency"`
+	PaymentChannel    pgtype.Text        `json:"payment_channel"`
+	ExternalReference pgtype.Text        `json:"external_reference"`
+	Source            string             `json:"source"`
+	ConfirmedByUserID pgtype.Text        `json:"confirmed_by_user_id"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+}
+
+type ManageToken struct {
+	ID         pgtype.UUID        `json:"id"`
+	BookingID  string             `json:"booking_id"`
+	TokenHash  []byte             `json:"token_hash"`
+	IssuedAt   pgtype.Timestamptz `json:"issued_at"`
+	ConsumedAt pgtype.Timestamptz `json:"consumed_at"`
+	ExpiresAt  pgtype.Timestamptz `json:"expires_at"`
 }
 
 type MemberInvite struct {
@@ -180,6 +264,16 @@ type PublicHoliday struct {
 	PreviousLocalDate pgtype.Date        `json:"previous_local_date"`
 }
 
+type Reminder struct {
+	ID               string             `json:"id"`
+	BookingID        string             `json:"booking_id"`
+	AppointmentStart pgtype.Timestamptz `json:"appointment_start"`
+	Kind             string             `json:"kind"`
+	SendAt           pgtype.Timestamptz `json:"send_at"`
+	Status           string             `json:"status"`
+	QueuedAt         pgtype.Timestamptz `json:"queued_at"`
+}
+
 type ScheduleBreak struct {
 	ID         string      `json:"id"`
 	ProviderID string      `json:"provider_id"`
@@ -261,6 +355,19 @@ type StaffService struct {
 	StaffID    string             `json:"staff_id"`
 	ServiceID  string             `json:"service_id"`
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+type Strike struct {
+	ID           string             `json:"id"`
+	UserID       string             `json:"user_id"`
+	BookingID    pgtype.Text        `json:"booking_id"`
+	CarriedOver  bool               `json:"carried_over"`
+	Status       string             `json:"status"`
+	ActivatesAt  pgtype.Timestamptz `json:"activates_at"`
+	ExpiresAt    pgtype.Timestamptz `json:"expires_at"`
+	VoidedReason pgtype.Text        `json:"voided_reason"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
 
 type TimeOff struct {
