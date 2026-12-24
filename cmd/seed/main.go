@@ -104,7 +104,7 @@ func ensureOwner(ctx context.Context, tx pgx.Tx) (string, error) {
 	err := tx.QueryRow(ctx,
 		`SELECT user_id FROM identities WHERE provider = 'telegram' AND subject = $1`, ownerSubject).Scan(&userID)
 	if err == nil {
-		return userID, nil
+		return userID, ensureSelfAttendee(ctx, tx, userID)
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return "", fmt.Errorf("find owner identity: %w", err)
@@ -121,7 +121,17 @@ func ensureOwner(ctx context.Context, tx pgx.Tx) (string, error) {
 		id.New(id.Identity), userID, ownerSubject, now); err != nil {
 		return "", fmt.Errorf("insert owner identity: %w", err)
 	}
-	return userID, nil
+	return userID, ensureSelfAttendee(ctx, tx, userID)
+}
+
+// ensureSelfAttendee gives the account the self profile that sign-in creates.
+func ensureSelfAttendee(ctx context.Context, tx pgx.Tx, userID string) error {
+	if _, err := tx.Exec(ctx, `INSERT INTO attendee_profiles (id, kind, display_name, owner_user_id)
+		VALUES ($1, 'self', $2, $3) ON CONFLICT (owner_user_id) WHERE kind = 'self' DO NOTHING`,
+		id.New(id.AttendeeProfile), ownerName, userID); err != nil {
+		return fmt.Errorf("insert owner self attendee: %w", err)
+	}
+	return nil
 }
 
 func seedProvider(ctx context.Context, tx pgx.Tx, ownerID string) error {

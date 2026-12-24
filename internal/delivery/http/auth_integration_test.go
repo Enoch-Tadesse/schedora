@@ -710,5 +710,18 @@ func TestAuth_IdentityTombstoneDetection_S02AC5(t *testing.T) {
 	if me.AccountStatus != "under_review" {
 		t.Fatalf("AccountStatus = %q, want under_review", me.AccountStatus)
 	}
+
+	// The strikes come back active, with their original expiry (S06-AC7), and
+	// the new account has a self profile to book with (S06-T02).
+	var strikes, attendees int
+	if err := h.ownerPool.QueryRow(context.Background(), `
+		SELECT (SELECT count(*) FROM strikes WHERE user_id = $1 AND status = 'active' AND carried_over AND expires_at = $2),
+		       (SELECT count(*) FROM attendee_profiles WHERE owner_user_id = $1 AND kind = 'self' AND phone_verified)`,
+		me.Id, h.clock.Now().Add(30*24*time.Hour)).Scan(&strikes, &attendees); err != nil {
+		t.Fatal(err)
+	}
+	if strikes != 5 || attendees != 1 {
+		t.Fatalf("restored strikes = %d, self profiles = %d, want 5 and 1", strikes, attendees)
+	}
 	_ = url.Values{}
 }
