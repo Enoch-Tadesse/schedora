@@ -2,6 +2,21 @@
 
 Schedora is a mobile-first booking marketplace PWA for Ethiopia. Customers discover salons, barbers, clinics, and tutors and book time slots; providers manage staff calendars backed by PostgreSQL exclusion constraints so double-booking is impossible.
 
+## Fifty customers, one slot
+
+PostgreSQL decides who gets a time, not application code. This test sends 50 booking requests for the same slot at the same moment, each from a different customer, against a real database:
+
+```bash
+go test -race -v -run 'TestConcurrencyBooking_FiftyCustomersOneSlot$' ./internal/delivery/http
+```
+
+```
+    booking_concurrency_test.go:104: 50 customers, one slot: map[409 SLOT_UNAVAILABLE:49 created:1], booking rows: 1
+--- PASS: TestConcurrencyBooking_FiftyCustomersOneSlot (5.97s)
+```
+
+One customer gets the booking, 49 are told the time is taken, and one row exists. CI runs every concurrency test 20 times and the nightly job runs them 100 times.
+
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) and Docker Compose v2
@@ -75,6 +90,9 @@ Then open http://localhost:5173 (stop `npm run dev` first; it uses the same port
    npm --prefix web run test:e2e
    ```
 
+   The end-to-end tests need the API and worker running on a seeded database
+   (steps 7 and 8).
+
 7. Run the local servers:
 
    ```bash
@@ -99,6 +117,14 @@ Then open http://localhost:5173 (stop `npm run dev` first; it uses the same port
    an option and a default policy. Its owner is the fake sign-in service's
    default Telegram user, so choosing "Continue" on the fake sign-in page
    signs you in as that owner.
+
+9. Optional: measure booking latency with [k6](https://k6.io/). It fills real
+   calendar time, so use a throwaway database, and start the API with
+   `SIGNIN_RATE_LIMIT_PER_MINUTE=1000`:
+
+   ```bash
+   k6 run tests/load/booking.js
+   ```
 
 ## Database roles
 

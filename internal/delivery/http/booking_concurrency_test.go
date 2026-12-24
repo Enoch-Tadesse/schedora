@@ -94,11 +94,14 @@ func TestConcurrencyBooking_FiftyCustomersOneSlot(t *testing.T) {
 		c, att := h.newCustomer(t, fmt.Sprintf("Customer %d", i))
 		attempts[i] = bookingAttempt{who: c, body: bookBody(tn, att, tue(t, "10:00"), map[string]any{"staff_id": tn.staffID})}
 	}
-	expectTally(t, tally(h.race(t, attempts)), map[string]int{"created": 1, "409 SLOT_UNAVAILABLE": 49})
-	if n := h.count(t, `SELECT count(*) FROM bookings`); n != 1 {
-		t.Fatalf("booking rows = %d, want 1", n)
+	outcomes := tally(h.race(t, attempts))
+	expectTally(t, outcomes, map[string]int{"created": 1, "409 SLOT_UNAVAILABLE": 49})
+	rows := h.count(t, `SELECT count(*) FROM bookings`)
+	if rows != 1 {
+		t.Fatalf("booking rows = %d, want 1", rows)
 	}
 	h.expectNoDoubleBooking(t)
+	t.Logf("50 customers, one slot: %v, booking rows: %d", outcomes, rows)
 }
 
 // addStaff adds eligible staff working Tuesdays and Wednesdays.
