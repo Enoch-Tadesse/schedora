@@ -23,6 +23,7 @@ type Querier interface {
 	// The customer sees every booking of the profile; the coming ones join the
 	// attendee exclusion constraint.
 	ClaimWalkInBookings(ctx context.Context, arg ClaimWalkInBookingsParams) error
+	ClearProviderFeedKeys(ctx context.Context, arg ClearProviderFeedKeysParams) error
 	ConsumeManageToken(ctx context.Context, arg ConsumeManageTokenParams) error
 	ConsumeOIDCState(ctx context.Context, arg ConsumeOIDCStateParams) (ConsumeOIDCStateRow, error)
 	CountClaimMisses(ctx context.Context, arg CountClaimMissesParams) (int64, error)

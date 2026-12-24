@@ -190,6 +190,11 @@ func TestDeskBooking_AfterHoursNeedsAReasonAndIsAudited(t *testing.T) {
 	status, env := h.deskBook(t, tn.owner, tn, deskBody(tn, tue(t, "18:30"), map[string]any{"override_reason": "Another"}))
 	expectError(t, "after-hours overlap", status, env, 409, "SLOT_UNAVAILABLE")
 
+	// The reason is a note between colleagues: once the walk-in is claimed, the
+	// customer reads the booking's history.
+	if n := h.count(t, `SELECT count(*) FROM booking_history WHERE after ? 'override_reason' OR reason IS NOT NULL`); n != 0 {
+		t.Error("the after-hours reason is in the history a customer can read")
+	}
 	// A reason given for a time inside working hours is not an override.
 	in := h.mustDeskBook(t, tn.owner, tn, deskBody(tn, tue(t, "10:00"), map[string]any{"override_reason": "Just in case"})).Booking
 	if n := h.count(t, `SELECT count(*) FROM bookings WHERE id = $1 AND override_reason IS NULL`, in.ID); n != 1 {
@@ -632,6 +637,17 @@ func TestStaffFeed_OpensWithTheLatestKeyOnly(t *testing.T) {
 	h.must(t, tn.owner, http.MethodDelete, "/v1/providers/"+tn.providerID+"/members/"+membership, nil, nil)
 	if resp, _ := h.feed(t, current); resp.StatusCode != 404 {
 		t.Errorf("feed of a removed member = %d, want 404", resp.StatusCode)
+	}
+
+	// An owner may hold a link to every calendar.
+	second, membership := h.addMember(t, tn, "owner")
+	second.mfa = true
+	held := []string{link(second, staffIDs[0]), link(second, staffIDs[1])}
+	h.must(t, tn.owner, http.MethodDelete, "/v1/providers/"+tn.providerID+"/members/"+membership, nil, nil)
+	for _, url := range held {
+		if resp, _ := h.feed(t, url); resp.StatusCode != 404 {
+			t.Errorf("feed held by a removed owner = %d, want 404", resp.StatusCode)
+		}
 	}
 }
 

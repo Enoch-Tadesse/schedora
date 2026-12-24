@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -262,10 +263,13 @@ func (s *BookingService) recordCreated(ctx context.Context, tx pgx.Tx, c Caller,
 		after["expires_at"] = exp.UTC()
 	}
 	if p.by.overridden {
-		after["override_reason"] = p.by.overrideReason
+		// Customers read the history: the reason stays on the booking and in the
+		// audit log, which only the business sees.
+		audited := maps.Clone(after)
+		audited["override_reason"] = p.by.overrideReason
 		if _, err := s.d.Audit.Write(ctx, tx, repository.AuditEntry{
 			ActorUserID: c.UserID, ActorRole: string(p.by.role), ProviderID: p.prov.ID, Action: "booking.after_hours",
-			TargetType: "booking", TargetID: bookingID, After: after, RequestID: c.RequestID,
+			TargetType: "booking", TargetID: bookingID, After: audited, RequestID: c.RequestID,
 		}); err != nil {
 			return err
 		}

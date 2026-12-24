@@ -149,6 +149,10 @@ INSERT INTO claim_misses (id, user_id, created_at) VALUES (@id, @user_id, @now);
 UPDATE staff SET ics_key_hash = sqlc.narg('key_hash'), updated_at = @now
 WHERE id = @id AND provider_id = @provider_id AND deleted_at IS NULL;
 
+-- name: ClearProviderFeedKeys :exec
+UPDATE staff SET ics_key_hash = NULL, updated_at = @now
+WHERE provider_id = @provider_id AND ics_key_hash IS NOT NULL;
+
 -- name: ListFeedBookings :many
 -- Active bookings of one staff calendar for its ICS feed.
 SELECT

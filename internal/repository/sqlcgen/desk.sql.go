@@ -51,6 +51,21 @@ func (q *Queries) ClaimWalkInBookings(ctx context.Context, arg ClaimWalkInBookin
 	return err
 }
 
+const clearProviderFeedKeys = `-- name: ClearProviderFeedKeys :exec
+UPDATE staff SET ics_key_hash = NULL, updated_at = $1
+WHERE provider_id = $2 AND ics_key_hash IS NOT NULL
+`
+
+type ClearProviderFeedKeysParams struct {
+	Now        pgtype.Timestamptz `json:"now"`
+	ProviderID string             `json:"provider_id"`
+}
+
+func (q *Queries) ClearProviderFeedKeys(ctx context.Context, arg ClearProviderFeedKeysParams) error {
+	_, err := q.db.Exec(ctx, clearProviderFeedKeys, arg.Now, arg.ProviderID)
+	return err
+}
+
 const countClaimMisses = `-- name: CountClaimMisses :one
 SELECT count(*) FROM claim_misses
 WHERE user_id = $1 AND created_at > $2
