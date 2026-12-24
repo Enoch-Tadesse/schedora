@@ -229,6 +229,29 @@ describe("new booking (PRV-06)", () => {
     ]);
   });
 
+  it("leaves room for the time a service needs before it", async () => {
+    const { sent } = open(PAGE, {
+      [`${BASE}/services`]: () => ok({ items: services.map((s) => ({ ...s, buffer_before_minutes: s.id === "svc_1" ? 10 : 0 })) }),
+      [post]: () => created(),
+    });
+    const drawer = await openFree();
+    fireEvent.change(await within(drawer).findByLabelText("Name"), { target: { value: "Abebe" } });
+    const service = within(drawer).getByLabelText("Service");
+    const time = within(drawer).getByLabelText("Time");
+    expect(time).toHaveValue("09:00");
+    fireEvent.change(service, { target: { value: "svc_1" } });
+    expect(time).toHaveValue("09:10");
+    fireEvent.change(service, { target: { value: "svc_2" } });
+    expect(time).toHaveValue("09:00");
+    // A time someone typed is theirs.
+    fireEvent.change(time, { target: { value: "09:30" } });
+    fireEvent.change(service, { target: { value: "svc_1" } });
+    expect(time).toHaveValue("09:30");
+    fireEvent.click(within(drawer).getByRole("button", { name: messages.save }));
+    await waitFor(() => expect(sent(post)).toHaveLength(1));
+    expect(sent(post)[0]).toMatchObject({ start: at("09:30") });
+  });
+
   it("asks for a reason outside working hours and stays when the time is taken", async () => {
     const answers = [apiError(422, "OUTSIDE_WORKING_HOURS", "x"), apiError(409, "SLOT_UNAVAILABLE", "x"), created()];
     const { sent } = open(PAGE, { [post]: () => answers.shift() ?? created() });

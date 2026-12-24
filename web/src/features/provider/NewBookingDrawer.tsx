@@ -18,7 +18,7 @@ import { fillMessage, messages } from "../../lib/messages";
 import { rewordError } from "../../lib/outcomes";
 import type { Service, Staff } from "../../lib/providerApi";
 import { providerKeys, useServices } from "./business";
-import { zonedInstant } from "./calendar";
+import { localTime, zonedInstant } from "./calendar";
 import { fieldText } from "./useWrite";
 
 export interface Prefill {
@@ -27,6 +27,15 @@ export interface Prefill {
   time: string;
   /** Empty: any available staff. */
   staffId: string;
+}
+
+/** HH:MM some minutes on, or unchanged when that would be another day. */
+function later(date: string, time: string, minutes: number, zone: string): string {
+  if (!date || !time || minutes === 0) {
+    return time;
+  }
+  const moved = localTime(zonedInstant(date, time, zone) + minutes * 60_000, zone);
+  return moved > time ? moved : time;
 }
 
 const digits = (text: string) => text.replace(/\D/g, "");
@@ -150,12 +159,15 @@ function BookingForm({
   const [optionIds, setOptionIds] = useState<string[]>([]);
   const [staffId, setStaffId] = useState(prefill.staffId);
   const [date, setDate] = useState(prefill.date);
-  const [time, setTime] = useState(prefill.time);
+  const [typedTime, setTime] = useState<string | null>(null);
   const [afterHours, setAfterHours] = useState(false);
   const [reason, setReason] = useState("");
   const [problems, setProblems] = useState<Record<string, string>>({});
 
   const service = services.find((s) => s.id === serviceId);
+  // The free period starts where the previous booking lets go of the calendar;
+  // the service may need time of its own before the appointment.
+  const time = typedTime ?? later(prefill.date, prefill.time, service?.buffer_before_minutes ?? 0, zone);
   const eligible = staff.filter((s) => !service || service.eligible_staff_ids.includes(s.id));
   // A calendar that doesn't do the service leaves the choice open.
   const staffChoice = eligible.some((s) => s.id === staffId) ? staffId : "";
