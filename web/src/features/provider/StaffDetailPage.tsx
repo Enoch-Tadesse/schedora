@@ -12,6 +12,7 @@ import { messages } from "../../lib/messages";
 import { providerApi, type Service, type Staff } from "../../lib/providerApi";
 import { BusinessGate } from "./BusinessGate";
 import { providerKeys, useMembers, useServices, useStaff } from "./business";
+import { FeedLinkModal } from "./FeedLinkModal";
 import { InviteModal } from "./TeamPage";
 import { useWrite } from "./useWrite";
 
@@ -75,6 +76,7 @@ function StaffDetail({ providerId, staffId, owner }: { providerId: string; staff
   const services = useServices(providerId);
   const members = useMembersIf(providerId, owner);
   const [inviting, setInviting] = useState(false);
+  const [feedOpen, setFeedOpen] = useState(false);
 
   return (
     <QueryView query={staff} home="/business/calendar">
@@ -132,6 +134,12 @@ function StaffDetail({ providerId, staffId, owner }: { providerId: string; staff
             <p>
               <Link to="/business/schedules">Working hours and time off</Link>
             </p>
+            <div>
+              <Button variant="secondary" onClick={() => setFeedOpen(true)}>
+                {messages.getFeedLink}
+              </Button>
+            </div>
+            {feedOpen ? <FeedLinkModal providerId={providerId} staffId={s.id} onClose={() => setFeedOpen(false)} /> : null}
             {inviting ? (
               <InviteModal providerId={providerId} staff={items} presetStaffId={s.id} onClose={() => setInviting(false)} />
             ) : null}

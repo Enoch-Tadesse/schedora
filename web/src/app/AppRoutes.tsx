@@ -22,6 +22,7 @@ import UnknownBookingPage from "../features/booking/UnknownBookingPage";
 import { HomePage } from "../features/home/HomePage";
 import AcceptInvitePage from "../features/provider/AcceptInvitePage";
 import BusinessSettingsPage from "../features/provider/BusinessSettingsPage";
+import CalendarPage from "../features/provider/CalendarPage";
 import PoliciesPage from "../features/provider/PoliciesPage";
 import RegisterBusinessPage from "../features/provider/RegisterBusinessPage";
 import RequestsPage from "../features/provider/RequestsPage";
@@ -101,7 +102,6 @@ const plannedCustomer: Array<[string, string]> = [
 const plannedProvider: Array<[string, string]> = [
   ["application", "Application"],
   ["setup", "Setup checklist"],
-  ["calendar", "Calendar"],
   ["schedules", "Schedules"],
   ["schedules/review", "Review changes"],
   ["ledger", "Ledger"],
@@ -188,6 +188,7 @@ export function AppRoutes() {
 
         <Route path="business" element={<RequireProvider />}>
           <Route index element={<Navigate to="calendar" replace />} />
+          <Route path="calendar" element={<CalendarPage />} />
           <Route path="requests" element={<RequestsPage />} />
           <Route path="services" element={<ServicesPage />} />
           <Route path="services/:serviceId" element={<ServiceEditorPage />} />

@@ -20,6 +20,13 @@ export type HistoryEntry = Schemas["HistoryEntry"];
 export type HistoryPage = Schemas["HistoryPage"];
 export type CancellationPreview = Schemas["CancellationPreview"];
 export type CancelBookingRequest = Schemas["CancelBookingRequest"];
+export type Calendar = Schemas["Calendar"];
+export type CalendarBooking = Schemas["CalendarBooking"];
+export type ProviderBooking = Schemas["ProviderBooking"];
+export type DeskAttendee = Schemas["DeskAttendee"];
+export type DeskBooking = Schemas["DeskBooking"];
+export type DeskBookingRequest = Schemas["CreateProviderBookingRequest"];
+export type ClaimCode = Schemas["ClaimCode"];
 export type BookingScope = "upcoming" | "past";
 
 export interface AvailabilityQuery {
@@ -58,6 +65,7 @@ export const bookingApi = {
       }),
     ),
   attendees: () => apiRequest<{ items: Attendee[] }>("/v1/me/attendees"),
+  claimAttendee: (code: string) => apiRequest<Attendee>("/v1/attendee-claims", { method: "POST", body: { code } }),
   quote: (body: QuoteRequest) => apiRequest<Quote>("/v1/quotes", { method: "POST", body }),
   create: (body: CreateBookingRequest, idempotencyKey: string) =>
     apiRequest<Booking>("/v1/bookings", { method: "POST", body, idempotencyKey }),
@@ -78,14 +86,34 @@ export const deskApi = {
     apiRequest<BookingsPage>(page(`/v1/providers/${enc(providerId)}/booking-requests`, { limit: String(limit), cursor })),
   approve: (b: Booking, idempotencyKey: string) =>
     apiRequest<Booking>(deskPath(b, "approve"), { method: "POST", body: { expected_version: b.version }, idempotencyKey }),
-  decline: (b: Booking, reason: string, idempotencyKey: string) =>
-    apiRequest<Booking>(deskPath(b, "decline"), {
-      method: "POST",
-      body: { expected_version: b.version, reason },
-      idempotencyKey,
-    }),
+  decline: (b: Booking, reason: string, idempotencyKey: string) => endBooking(b, "decline", reason, idempotencyKey),
+  cancel: (b: Booking, reason: string, idempotencyKey: string) => endBooking(b, "cancel", reason, idempotencyKey),
+  calendar: (providerId: string, q: { from: string; to: string; staffId?: string }) =>
+    apiRequest<Calendar>(page(`${provider(providerId)}/calendar`, { from: q.from, to: q.to, staff_id: q.staffId })),
+  booking: (providerId: string, bookingId: string) =>
+    apiRequest<ProviderBooking>(`${provider(providerId)}/bookings/${enc(bookingId)}`),
+  create: (providerId: string, body: DeskBookingRequest, idempotencyKey: string) =>
+    apiRequest<DeskBooking>(`${provider(providerId)}/bookings`, { method: "POST", body, idempotencyKey }),
+  attendees: (providerId: string, q: string) =>
+    apiRequest<{ items: DeskAttendee[] }>(page(`${provider(providerId)}/attendees`, { q })),
+  claimCode: (providerId: string, attendeeId: string) =>
+    apiRequest<ClaimCode>(`${provider(providerId)}/attendees/${enc(attendeeId)}/claim-codes`, { method: "POST" }),
+  feedLink: (providerId: string, staffId: string) =>
+    apiRequest<{ feed_url: string }>(`${provider(providerId)}/staff/${enc(staffId)}/ics-key`, { method: "POST" }),
 };
 
+function provider(providerId: string): string {
+  return `/v1/providers/${enc(providerId)}`;
+}
+
+function endBooking(b: Booking, action: "decline" | "cancel", reason: string, idempotencyKey: string): Promise<Booking> {
+  return apiRequest<Booking>(deskPath(b, action), {
+    method: "POST",
+    body: { expected_version: b.version, reason },
+    idempotencyKey,
+  });
+}
+
 function deskPath(b: Booking, action: string): string {
-  return `/v1/providers/${enc(b.provider.id)}/bookings/${enc(b.id)}/${action}`;
+  return `${provider(b.provider.id)}/bookings/${enc(b.id)}/${action}`;
 }

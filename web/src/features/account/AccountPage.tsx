@@ -3,8 +3,10 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, authApi, type User } from "../../lib/api";
+import { messages } from "../../lib/messages";
 import { RecoveryCodesModal } from "../auth/RecoveryCodesModal";
 import { ME_QUERY_KEY, useMe, useMemberships } from "../auth/useAuth";
+import { ClaimModal } from "./ClaimModal";
 
 export interface AccountPageProps {
   showNotice: (msg: string) => void;
@@ -119,6 +121,7 @@ export function AccountPage({ showNotice }: AccountPageProps) {
   const [regeneratedCodes, setRegeneratedCodes] = useState<string[] | null>(null);
   const [mfaError, setMfaError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState(false);
+  const [claiming, setClaiming] = useState(false);
 
   if (!isLoading && !user) {
     return <Navigate to="/sign-in?return_to=%2Faccount" replace />;
@@ -302,6 +305,15 @@ export function AccountPage({ showNotice }: AccountPageProps) {
           )}
         </section>
       ) : null}
+
+      <section className="card" aria-labelledby="claim-heading">
+        <h2 id="claim-heading">Walk-in bookings</h2>
+        <p className="muted">Booked at a front desk before? Add those bookings to your account.</p>
+        <button className="button button--secondary" type="button" onClick={() => setClaiming(true)}>
+          {messages.claimProfile}
+        </button>
+      </section>
+      {claiming ? <ClaimModal onClose={() => setClaiming(false)} /> : null}
 
       <section className="card" aria-labelledby="security-links-heading">
         <h2 id="security-links-heading">Security</h2>

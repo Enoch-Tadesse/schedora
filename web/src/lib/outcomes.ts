@@ -114,11 +114,17 @@ export interface WriteFailure {
   redirecting?: boolean;
 }
 
-/** Replaces the server's general text when a booking has already moved on. */
-export function rewordTransition(error: unknown, message: string): unknown {
-  return error instanceof ApiError && error.code === "INVALID_TRANSITION"
-    ? new ApiError(error.status, error.code, message, error.details, undefined, error.requestId)
+/** Replaces the server's general text for the given error codes. */
+export function rewordError(error: unknown, texts: Partial<Record<string, string>>): unknown {
+  const message = error instanceof ApiError ? texts[error.code] : undefined;
+  return error instanceof ApiError && message !== undefined
+    ? new ApiError(error.status, error.code, message, error.details, error.retryAfterSeconds, error.requestId)
     : error;
+}
+
+/** The same when a booking has already moved on. */
+export function rewordTransition(error: unknown, message: string): unknown {
+  return rewordError(error, { INVALID_TRANSITION: message });
 }
 
 export function describeWriteError(error: unknown): WriteFailure {

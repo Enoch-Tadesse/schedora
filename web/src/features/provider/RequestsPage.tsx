@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 
 import { useLowBandwidth, useTopMessage } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
@@ -7,13 +8,13 @@ import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { QueryView } from "../../components/QueryView";
 import { NotFoundPage } from "../../components/StatusPages";
-import { useIdempotentAction } from "../../hooks/useIdempotentAction";
 import { deskApi, type Booking } from "../../lib/bookingApi";
 import { formatDateTime, formatMoney } from "../../lib/format";
 import { fillMessage, messages } from "../../lib/messages";
-import { rewordTransition } from "../../lib/outcomes";
+import { localDate } from "../booking/choices";
 import { BusinessGate } from "./BusinessGate";
 import { ReasonModal } from "./ReasonModal";
+import { approvedText, useApprove } from "./useApprove";
 
 function depositState(b: Booking): string | null {
   const amount = formatMoney(b.snapshot.deposit.amount_minor, b.snapshot.deposit.currency);
@@ -30,24 +31,16 @@ function depositState(b: Booking): string | null {
 function Request({ booking: b, reload }: { booking: Booking; reload: () => void }) {
   const { showMessage } = useTopMessage();
   const [declining, setDeclining] = useState(false);
-  const approve = useCallback(
-    async (key: string) => {
-      try {
-        return await deskApi.approve(b, key);
-      } catch (error) {
-        throw rewordTransition(error, messages.alreadyChanged);
-      }
-    },
-    [b],
-  );
-  const action = useIdempotentAction(approve);
+  const action = useApprove(b);
   const decline = useCallback((reason: string, key: string) => deskApi.decline(b, reason, key), [b]);
   const details = [...b.snapshot.options.map((o) => o.name), b.staff.display_name].join(", ");
   const deposit = depositState(b);
   return (
     <li>
       <div className="list__main">
-        <strong>{b.attendee.display_name}</strong>
+        <Link to={`/business/calendar?date=${localDate(new Date(b.appointment.start), b.time_zone)}&booking=${encodeURIComponent(b.id)}`}>
+          {b.attendee.display_name}
+        </Link>
         <span>{b.service.name}</span>
         <span className="small">{details}</span>
         <span className="small">{formatDateTime(b.appointment.start, b.time_zone)}</span>
@@ -67,7 +60,7 @@ function Request({ booking: b, reload }: { booking: Booking; reload: () => void 
           onClick={async () => {
             const done = await action.run();
             if (done) {
-              showMessage(done.status === "confirmed" ? messages.approved : messages.approvedDeposit);
+              showMessage(approvedText(done));
               reload();
             }
           }}
