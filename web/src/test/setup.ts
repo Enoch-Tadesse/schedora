@@ -16,6 +16,9 @@ if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.sho
   };
 }
 
+// jsdom has no layout, so scrolling is a no-op.
+window.scrollTo = () => {};
+
 afterEach(() => {
   cleanup();
   window.localStorage.clear();

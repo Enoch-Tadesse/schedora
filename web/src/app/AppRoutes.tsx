@@ -12,6 +12,13 @@ import { SignInPage } from "../features/auth/SignInPage";
 import { TotpSetupPage } from "../features/auth/TotpSetupPage";
 import { TotpVerifyPage } from "../features/auth/TotpVerifyPage";
 import { ME_QUERY_KEY, useMe, useMemberships } from "../features/auth/useAuth";
+import BookingDetailPage from "../features/booking/BookingDetailPage";
+import BookingFlowPage from "../features/booking/BookingFlowPage";
+import BookingResultPage from "../features/booking/BookingResultPage";
+import MyBookingsPage from "../features/booking/MyBookingsPage";
+import ProviderPage from "../features/booking/ProviderPage";
+import ReviewsDrawer from "../features/booking/ReviewsDrawer";
+import UnknownBookingPage from "../features/booking/UnknownBookingPage";
 import { HomePage } from "../features/home/HomePage";
 import AcceptInvitePage from "../features/provider/AcceptInvitePage";
 import BusinessSettingsPage from "../features/provider/BusinessSettingsPage";
@@ -78,11 +85,6 @@ function AreaNotFound() {
 /** Addresses from the UFS screen specs that later stages build. */
 const plannedCustomer: Array<[string, string]> = [
   ["/search", "Search results"],
-  ["/p/:slug", "Provider page"],
-  ["/p/:slug/reviews", "Provider reviews"],
-  ["/bookings", "My bookings"],
-  ["/bookings/:bookingId", "Booking detail"],
-  ["/bookings/:bookingId/created", "Booking created"],
   ["/bookings/:bookingId/reschedule", "Reschedule"],
   ["/bookings/:bookingId/deposit", "Pay deposit"],
   ["/bookings/:bookingId/dispute", "Dispute"],
@@ -172,6 +174,14 @@ export function AppRoutes() {
         <Route path="account/devices" element={<DevicesPage showNotice={showMessage} />} />
         <Route path="business/new" element={<RegisterBusinessPage />} />
         <Route path="invites/member/:token" element={<AcceptInvitePage />} />
+        <Route path="p/:slug" element={<ProviderPage />}>
+          <Route path="reviews" element={<ReviewsDrawer />} />
+        </Route>
+        <Route path="p/:slug/book" element={<BookingFlowPage />} />
+        <Route path="book/unknown" element={<UnknownBookingPage />} />
+        <Route path="bookings" element={<MyBookingsPage />} />
+        <Route path="bookings/:bookingId" element={<BookingDetailPage />} />
+        <Route path="bookings/:bookingId/created" element={<BookingResultPage />} />
         {plannedCustomer.map(([path, name]) => (
           <Route key={path} path={path} element={<PlannedScreen name={name} />} />
         ))}

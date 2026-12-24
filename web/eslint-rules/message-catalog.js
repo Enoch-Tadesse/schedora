@@ -21,6 +21,9 @@ const PROPER_WORDS = new Set([
   "I",
 ]);
 
+/** Screen names that messages quote exactly. */
+const PROPER_PHRASES = ["My bookings"];
+
 function stringValue(node) {
   if (node.type === "Literal" && typeof node.value === "string") {
     return node.value;
@@ -56,7 +59,8 @@ export function sentenceCaseProblem(text) {
   if (text.includes("!")) {
     return "exclamation";
   }
-  const sentences = text
+  const plain = PROPER_PHRASES.reduce((t, phrase) => t.replaceAll(phrase, "Schedora"), text);
+  const sentences = plain
     .split(/(?<=[.?])\s+/)
     .map((sentence) => sentence.replace(/[.?]$/, "").trim())
     .filter(Boolean);

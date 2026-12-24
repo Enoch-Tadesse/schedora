@@ -1,0 +1,153 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Link, useParams } from "react-router-dom";
+
+import { Button } from "../../components/Button";
+import { Notice } from "../../components/Notice";
+import { Skeleton } from "../../components/Skeleton";
+import { bookingApi, type Booking } from "../../lib/bookingApi";
+import { formatDate, formatDateTime, formatMoney, formatTimeRange } from "../../lib/format";
+import { messages } from "../../lib/messages";
+import { BookingGate } from "./BookingGate";
+import {
+  areaText,
+  cancellationText,
+  deadlineText,
+  directionsHref,
+  historyLabel,
+  paymentLabels,
+  reschedulesText,
+  statusLabel,
+  statusTone,
+} from "./bookingText";
+
+function History({ booking }: { booking: Booking }) {
+  const query = useInfiniteQuery({
+    // The version in the key reloads the list when the booking changes.
+    queryKey: ["booking", booking.id, "history", booking.version],
+    queryFn: ({ pageParam }) => bookingApi.history(booking.id, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
+  });
+  return (
+    <section className="stack" aria-labelledby="history-title">
+      <h2 id="history-title">History</h2>
+      {query.isPending ? <Skeleton rows={1} /> : null}
+      {query.isError ? (
+        <Notice
+          tone="danger"
+          role="alert"
+          action={
+            <Button variant="secondary" onClick={() => void query.refetch()}>
+              {messages.retry}
+            </Button>
+          }
+        >
+          {messages.serverError}
+        </Notice>
+      ) : null}
+      <ol className="list">
+        {query.data?.pages
+          .flatMap((p) => p.items)
+          .map((h) => (
+            <li key={h.id}>
+              <span className="list__main">
+                <strong>{historyLabel(h)}</strong>
+                <span className="small muted">
+                  {h.actor_display_name}, {formatDateTime(h.created_at, booking.time_zone)}
+                </span>
+                {h.reason ? <span className="small">{h.reason}</span> : null}
+              </span>
+            </li>
+          ))}
+      </ol>
+      {query.hasNextPage ? (
+        <div>
+          <Button variant="secondary" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+            {messages.loadMore}
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Detail({ booking: b }: { booking: Booking }) {
+  const money = (m: Booking["balance"]) => formatMoney(m.amount_minor, m.currency);
+  const deadline = deadlineText(b);
+  const active = b.status === "pending" || b.status === "confirmed";
+  const place = `${b.location.landmark}, ${areaText(b.location.sub_city, b.location.woreda)}`;
+  return (
+    <article className="page">
+      <header className="page__header">
+        <h1>{b.service.name}</h1>
+        <p>
+          <Link to={`/p/${encodeURIComponent(b.provider.slug)}`}>{b.provider.name}</Link>
+        </p>
+        <div>
+          <span className={statusTone(b)}>{statusLabel(b)}</span>
+        </div>
+      </header>
+      {deadline ? <Notice tone="info">{deadline}</Notice> : null}
+      <dl className="facts card">
+        <dt>Date</dt>
+        <dd>{formatDate(b.appointment.start, b.time_zone)}</dd>
+        <dt>Time</dt>
+        <dd>{formatTimeRange(b.appointment.start, b.appointment.end, b.time_zone)}</dd>
+        <dt>Staff</dt>
+        <dd>{b.staff.display_name}</dd>
+        <dt>For</dt>
+        <dd>{b.attendee.display_name}</dd>
+        {b.snapshot.options.length > 0 ? (
+          <>
+            <dt>Options</dt>
+            <dd>{b.snapshot.options.map((o) => o.name).join(", ")}</dd>
+          </>
+        ) : null}
+        <dt>Place</dt>
+        <dd>{place}</dd>
+        {b.arrival_notes ? (
+          <>
+            <dt>On arrival</dt>
+            <dd className="prewrap">{b.arrival_notes}</dd>
+          </>
+        ) : null}
+      </dl>
+      <div className="cluster">
+        <a className="button button--secondary" href={directionsHref(b.location.lat, b.location.lng)}>
+          Directions
+        </a>
+        <a className="button button--secondary" href={`tel:${b.provider.business_phone_e164}`}>
+          Call {b.provider.business_phone_e164}
+        </a>
+      </div>
+      <dl className="facts card tabular">
+        <dt>Total</dt>
+        <dd>{money(b.snapshot.total)}</dd>
+        {b.payment_status !== "not_required" ? (
+          <>
+            <dt>Deposit</dt>
+            <dd>
+              {money(b.snapshot.deposit)}, {paymentLabels[b.payment_status].toLowerCase()}
+            </dd>
+            <dt>Balance at the business</dt>
+            <dd>{money(b.balance)}</dd>
+          </>
+        ) : null}
+      </dl>
+      {active ? (
+        <section className="stack stack--tight" aria-labelledby="changes-title">
+          <h2 id="changes-title">Changing your mind</h2>
+          <p>{cancellationText(b.policy.cancellation_cutoff_at, b.policy.late_consequence, b.time_zone)}</p>
+          <p>{reschedulesText(b.policy.reschedules_left)}</p>
+        </section>
+      ) : null}
+      <History booking={b} />
+    </article>
+  );
+}
+
+/** CUS-02 Booking detail, read only until S08 adds the actions. */
+export default function BookingDetailPage() {
+  const { bookingId = "" } = useParams();
+  return <BookingGate bookingId={bookingId}>{(b) => <Detail booking={b} />}</BookingGate>;
+}
