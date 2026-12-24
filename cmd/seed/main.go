@@ -27,6 +27,7 @@ import (
 const (
 	ownerSubject   = "tg_100001"
 	ownerName      = "Abebe Kebede"
+	ownerPhone     = "+251911234567"
 	providerID     = "prv_seed0000000000000001"
 	providerSlug   = "bole-hair-studio"
 	staffHanaID    = "stf_seed0000000000000001"
@@ -112,8 +113,9 @@ func ensureOwner(ctx context.Context, tx pgx.Tx) (string, error) {
 	userID = id.New(id.User)
 	now := time.Now().UTC()
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO users (id, display_name, created_at, updated_at, last_active_at) VALUES ($1, $2, $3, $3, $3)`,
-		userID, ownerName, now); err != nil {
+		`INSERT INTO users (id, display_name, phone_e164, phone_verified, created_at, updated_at, last_active_at)
+		 VALUES ($1, $2, $3, true, $4, $4, $4)`,
+		userID, ownerName, ownerPhone, now); err != nil {
 		return "", fmt.Errorf("insert owner: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
@@ -126,9 +128,10 @@ func ensureOwner(ctx context.Context, tx pgx.Tx) (string, error) {
 
 // ensureSelfAttendee gives the account the self profile that sign-in creates.
 func ensureSelfAttendee(ctx context.Context, tx pgx.Tx, userID string) error {
-	if _, err := tx.Exec(ctx, `INSERT INTO attendee_profiles (id, kind, display_name, owner_user_id)
-		VALUES ($1, 'self', $2, $3) ON CONFLICT (owner_user_id) WHERE kind = 'self' DO NOTHING`,
-		id.New(id.AttendeeProfile), ownerName, userID); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO attendee_profiles (id, kind, display_name, phone_e164, phone_verified, owner_user_id)
+		SELECT $1, 'self', display_name, phone_e164, phone_verified, id FROM users WHERE id = $2
+		ON CONFLICT (owner_user_id) WHERE kind = 'self' DO NOTHING`,
+		id.New(id.AttendeeProfile), userID); err != nil {
 		return fmt.Errorf("insert owner self attendee: %w", err)
 	}
 	return nil
