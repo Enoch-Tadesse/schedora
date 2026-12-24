@@ -94,6 +94,9 @@ jobs:
       - name: Unit and integration tests
         run: go test -race ./...
 
+      - name: Concurrency suite, 20 iterations
+        run: go test -race -run Concurrency -count=20 -timeout 20m ./internal/...
+
   frontend:
     name: Frontend checks and tests
     runs-on: ubuntu-latest
