@@ -1207,6 +1207,218 @@ paths:
                 $ref: "#/components/schemas/PublicHolidaysSuccessEnvelope"
         "400":
           $ref: "#/components/responses/ValidationFailed"
+  /v1/public/providers/{slug}:
+    get:
+      operationId: getPublicProvider
+      summary: Public page of a business
+      description: |
+        Public. Suspended businesses keep their page with accepting_bookings false.
+        Services that cannot be booked are left out.
+      tags:
+      - public
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Provider page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderPageSuccessEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/public/providers/{slug}/reviews:
+    get:
+      operationId: listPublicReviews
+      summary: Published reviews of a business, newest first
+      tags:
+      - public
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicReviewsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/me/attendees:
+    get:
+      operationId: listAttendees
+      summary: People the signed-in user can book for
+      tags:
+      - attendees
+      responses:
+        "200":
+          description: Attendees, self first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendeesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/quotes:
+    post:
+      operationId: createQuote
+      summary: Price a booking and run every check except the insert
+      description: |
+        Holds nothing. The booking request echoes policy_version_id and the total.
+      tags:
+      - bookings
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequest"
+      responses:
+        "200":
+          description: Quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/bookings:
+    get:
+      operationId: listBookings
+      summary: Bookings of the signed-in customer
+      tags:
+      - bookings
+      parameters:
+      - name: scope
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - upcoming
+          - past
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of bookings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+    post:
+      operationId: createBooking
+      summary: Book a slot
+      tags:
+      - bookings
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+      responses:
+        "201":
+          description: Booking created; confirmed or pending
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/bookings/{booking_id}:
+    get:
+      operationId: getBooking
+      summary: One booking of the signed-in customer
+      tags:
+      - bookings
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/bookings/{booking_id}/history:
+    get:
+      operationId: listBookingHistory
+      summary: What happened to a booking, newest first
+      tags:
+      - bookings
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of history entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   parameters:
     ScheduleFromDate:
@@ -2905,3 +3117,714 @@ components:
           - true
         data:
           $ref: "#/components/schemas/PublicHolidaysData"
+    NamedRef:
+      type: object
+      required:
+      - id
+      - display_name
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+    BookingOption:
+      type: object
+      required:
+      - id
+      - name
+      - extra_minutes
+      - extra_price
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        extra_minutes:
+          type: integer
+        extra_price:
+          $ref: "#/components/schemas/Money"
+    ServiceDeposit:
+      type: object
+      required:
+      - type
+      - value
+      properties:
+        type:
+          type: string
+          enum:
+          - none
+          - fixed
+          - percent
+        value:
+          type: integer
+          format: int64
+    ServiceSummary:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - duration_minutes
+      - price
+      - deposit
+      - options
+      - eligible_staff_ids
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        duration_minutes:
+          type: integer
+        price:
+          $ref: "#/components/schemas/Money"
+        deposit:
+          $ref: "#/components/schemas/ServiceDeposit"
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingOption"
+        eligible_staff_ids:
+          type: array
+          items:
+            type: string
+    ProviderPage:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - category
+      - description
+      - business_phone_e164
+      - location
+      - landmark
+      - sub_city
+      - woreda
+      - time_zone
+      - booking_mode
+      - payment_instructions
+      - rating_average
+      - review_count
+      - accepting_bookings
+      - services
+      - staff
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        business_phone_e164:
+          type: string
+        location:
+          $ref: "#/components/schemas/LatLng"
+        landmark:
+          type: string
+        sub_city:
+          type: string
+        woreda:
+          type:
+          - string
+          - "null"
+        time_zone:
+          type: string
+        booking_mode:
+          type: string
+          enum:
+          - instant
+          - approval
+        payment_instructions:
+          type:
+          - string
+          - "null"
+        rating_average:
+          type:
+          - number
+          - "null"
+        review_count:
+          type: integer
+        accepting_bookings:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceSummary"
+        staff:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedRef"
+    ProviderPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ProviderPage"
+    ReviewReply:
+      type: object
+      required:
+      - body
+      - created_at
+      properties:
+        body:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    PublicReview:
+      type: object
+      required:
+      - id
+      - kind
+      - rating
+      - body
+      - author_first_name
+      - created_at
+      - reply
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        rating:
+          type:
+          - number
+          - "null"
+        body:
+          type:
+          - string
+          - "null"
+        author_first_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        reply:
+          oneOf:
+          - $ref: "#/components/schemas/ReviewReply"
+          - type: "null"
+    PublicReviewsPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicReview"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    PublicReviewsPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/PublicReviewsPage"
+    Guardian:
+      type: object
+      required:
+      - user_id
+      - display_name
+      properties:
+        user_id:
+          type: string
+        display_name:
+          type: string
+    Attendee:
+      type: object
+      required:
+      - id
+      - kind
+      - display_name
+      - relationship
+      - phone_e164
+      - phone_verified
+      - guardians
+      - created_at
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+          - self
+          - dependent
+          - walk_in
+        display_name:
+          type: string
+        relationship:
+          type:
+          - string
+          - "null"
+        phone_e164:
+          type:
+          - string
+          - "null"
+        phone_verified:
+          type: boolean
+        guardians:
+          type: array
+          items:
+            $ref: "#/components/schemas/Guardian"
+        created_at:
+          type: string
+          format: date-time
+    AttendeesData:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attendee"
+    AttendeesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AttendeesData"
+    QuoteRequest:
+      type: object
+      required:
+      - provider_id
+      - service_id
+      - start
+      - attendee_id
+      properties:
+        provider_id:
+          type: string
+        service_id:
+          type: string
+        option_ids:
+          type: array
+          items:
+            type: string
+        staff_id:
+          type: string
+        start:
+          type: string
+          format: date-time
+        attendee_id:
+          type: string
+    CreateBookingRequest:
+      type: object
+      required:
+      - provider_id
+      - service_id
+      - start
+      - attendee_id
+      - policy_version_id
+      - accepted_total_minor
+      properties:
+        provider_id:
+          type: string
+        service_id:
+          type: string
+        option_ids:
+          type: array
+          items:
+            type: string
+        staff_id:
+          type: string
+        start:
+          type: string
+          format: date-time
+        attendee_id:
+          type: string
+        policy_version_id:
+          type: string
+        accepted_total_minor:
+          type: integer
+          format: int64
+    QuoteCancellation:
+      type: object
+      required:
+      - cutoff_at
+      - late_consequence
+      properties:
+        cutoff_at:
+          type: string
+          format: date-time
+        late_consequence:
+          type: string
+          enum:
+          - none
+          - deposit_forfeited
+          - strike
+    Quote:
+      type: object
+      required:
+      - policy_version_id
+      - price
+      - options_total
+      - total
+      - deposit
+      - balance
+      - appointment
+      - staff_blocked
+      - cancellation
+      - reschedule_limit
+      - booking_mode
+      properties:
+        policy_version_id:
+          type: string
+        price:
+          $ref: "#/components/schemas/Money"
+        options_total:
+          $ref: "#/components/schemas/Money"
+        total:
+          $ref: "#/components/schemas/Money"
+        deposit:
+          $ref: "#/components/schemas/Money"
+        balance:
+          $ref: "#/components/schemas/Money"
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        staff_blocked:
+          $ref: "#/components/schemas/TimeRange"
+        cancellation:
+          $ref: "#/components/schemas/QuoteCancellation"
+        reschedule_limit:
+          type: integer
+        booking_mode:
+          type: string
+          enum:
+          - instant
+          - approval
+        deposit_deadline_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+    QuoteSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Quote"
+    BookingProvider:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - business_phone_e164
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        business_phone_e164:
+          type: string
+    BookingService:
+      type: object
+      required:
+      - id
+      - name
+      - sensitive
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        sensitive:
+          type: boolean
+    BookingLocation:
+      type: object
+      required:
+      - lat
+      - lng
+      - landmark
+      - sub_city
+      - woreda
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        landmark:
+          type: string
+        sub_city:
+          type: string
+        woreda:
+          type:
+          - string
+          - "null"
+    BookingSnapshot:
+      type: object
+      required:
+      - price
+      - options
+      - total
+      - deposit
+      - duration_minutes
+      properties:
+        price:
+          $ref: "#/components/schemas/Money"
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingOption"
+        total:
+          $ref: "#/components/schemas/Money"
+        deposit:
+          $ref: "#/components/schemas/Money"
+        duration_minutes:
+          type: integer
+    BookingPolicy:
+      type: object
+      required:
+      - cancellation_cutoff_at
+      - late_consequence
+      - reschedule_limit
+      - reschedules_left
+      properties:
+        cancellation_cutoff_at:
+          type: string
+          format: date-time
+        late_consequence:
+          type: string
+          enum:
+          - none
+          - deposit_forfeited
+          - strike
+        reschedule_limit:
+          type: integer
+        reschedules_left:
+          type: integer
+    Booking:
+      type: object
+      required:
+      - id
+      - version
+      - status
+      - provider
+      - staff
+      - service
+      - attendee
+      - appointment
+      - time_zone
+      - location
+      - snapshot
+      - policy
+      - payment_status
+      - balance
+      - expires_at
+      - status_reason
+      - open_report
+      - open_dispute
+      - arrival_notes
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - completed
+          - no_show
+          - provider_no_show
+          - declined
+          - cancelled
+          - expired
+        provider:
+          $ref: "#/components/schemas/BookingProvider"
+        staff:
+          $ref: "#/components/schemas/NamedRef"
+        service:
+          $ref: "#/components/schemas/BookingService"
+        attendee:
+          $ref: "#/components/schemas/NamedRef"
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        time_zone:
+          type: string
+        location:
+          $ref: "#/components/schemas/BookingLocation"
+        snapshot:
+          $ref: "#/components/schemas/BookingSnapshot"
+        policy:
+          $ref: "#/components/schemas/BookingPolicy"
+        payment_status:
+          type: string
+          enum:
+          - not_required
+          - awaiting
+          - paid
+          - waived
+          - released
+          - forfeited
+          - refund_due
+          - refunded
+          - partly_refunded
+        balance:
+          $ref: "#/components/schemas/Money"
+        expires_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+        status_reason:
+          type:
+          - string
+          - "null"
+        open_report:
+          type: boolean
+        open_dispute:
+          type: boolean
+        arrival_notes:
+          type:
+          - string
+          - "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    BookingSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Booking"
+    BookingsPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    BookingsPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/BookingsPage"
+    HistoryEntry:
+      type: object
+      required:
+      - id
+      - action
+      - actor_role
+      - actor_display_name
+      - reason
+      - before
+      - after
+      - created_at
+      properties:
+        id:
+          type: string
+        action:
+          type: string
+        actor_role:
+          type: string
+        actor_display_name:
+          type: string
+        reason:
+          type:
+          - string
+          - "null"
+        before:
+          type:
+          - object
+          - "null"
+          additionalProperties: true
+        after:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    HistoryPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryEntry"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    HistoryPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/HistoryPage"

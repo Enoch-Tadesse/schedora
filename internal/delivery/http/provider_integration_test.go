@@ -42,6 +42,7 @@ type providerHarness struct {
 	ownerPool *pgxpool.Pool
 	db        *repository.DB
 	providers *usecase.ProviderService
+	bookings  *usecase.BookingService
 	logger    *slog.Logger
 	metrics   *metrics.App
 	jwt       *auth.JWTManager
@@ -95,11 +96,17 @@ func newProviderHarness(t *testing.T) *providerHarness {
 		Cursors:    cursorSigner,
 		WebBaseURL: "https://schedora.test",
 	})
+	bookings := usecase.NewBookingService(usecase.BookingDeps{
+		DB: db, Clock: clk, Logger: logger, Settings: repository.NewSettingsReader(db), Cursors: cursorSigner,
+		VerifiedPhoneAvailable: true,
+	})
 	srv := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
 		Logger:       logger,
 		Postgres:     deliveryhttp.PingFunc(appPool.Ping),
 		Providers:    providers,
 		Availability: usecase.NewAvailabilityService(usecase.AvailabilityDeps{DB: db, Clock: clk, Logger: logger}),
+		Bookings:     bookings,
+		Idempotency:  deliveryhttp.NewIdempotencyRunner(repository.NewIdempotencyStore(db), logger),
 	})
 	router := deliveryhttp.NewRouter(srv, deliveryhttp.RouterOptions{
 		Logger:  logger,
@@ -111,7 +118,7 @@ func newProviderHarness(t *testing.T) *providerHarness {
 	t.Cleanup(apiSrv.Close)
 
 	return &providerHarness{
-		tdb: tdb, ownerPool: ownerPool, db: db, providers: providers, logger: logger, metrics: m,
+		tdb: tdb, ownerPool: ownerPool, db: db, providers: providers, bookings: bookings, logger: logger, metrics: m,
 		jwt: jwtMgr, clock: clk, apiSrv: apiSrv,
 	}
 }
@@ -130,10 +137,21 @@ func (h *providerHarness) newUser(t *testing.T, name string, enrolled bool) stri
 		userID, name, enrolledAt); err != nil {
 		t.Fatalf("insert user: %v", err)
 	}
+	if _, err := h.ownerPool.Exec(context.Background(),
+		`INSERT INTO attendee_profiles (id, kind, display_name, owner_user_id) VALUES ($1, 'self', $2, $3)`,
+		id.New(id.AttendeeProfile), name, userID); err != nil {
+		t.Fatalf("insert self attendee: %v", err)
+	}
 	return userID
 }
 
 func (h *providerHarness) do(t *testing.T, c caller, method, path string, body any) (int, envelope) {
+	t.Helper()
+	return h.doKey(t, c, method, path, "", body)
+}
+
+// doKey is do with an Idempotency-Key header.
+func (h *providerHarness) doKey(t *testing.T, c caller, method, path, key string, body any) (int, envelope) {
 	t.Helper()
 	var reader io.Reader
 	if body != nil {
@@ -151,6 +169,9 @@ func (h *providerHarness) do(t *testing.T, c caller, method, path string, body a
 	req.Header.Set("X-Schedora-Client", "web")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
 	}
 	if c.userID != "" {
 		now := h.clock.Now()

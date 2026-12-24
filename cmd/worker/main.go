@@ -63,6 +63,7 @@ func run() error {
 
 	dispatcher := worker.NewOutboxDispatcher(db, logger, m)
 	worker.RegisterAvailabilityHandlers(dispatcher, availcache.New(rdb, ""), clock.System{})
+	worker.RegisterBookingHandlers(dispatcher)
 	sweep := worker.NewNextOpenSlotSweep(db, logger)
 	go worker.Every(ctx, time.Hour, "next_open_slot_sweep", logger, func(ctx context.Context) error {
 		_, err := sweep.RunOnce(ctx)

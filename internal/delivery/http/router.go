@@ -3,6 +3,7 @@ package http
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -35,6 +36,8 @@ type Server struct {
 	auth         *usecase.AuthService
 	providers    *usecase.ProviderService
 	availability *usecase.AvailabilityService
+	bookings     *usecase.BookingService
+	idempotency  *IdempotencyRunner
 	cookieSecure bool
 	webBaseURL   string
 }
@@ -47,6 +50,8 @@ type ServerDeps struct {
 	Auth         *usecase.AuthService
 	Providers    *usecase.ProviderService
 	Availability *usecase.AvailabilityService
+	Bookings     *usecase.BookingService
+	Idempotency  *IdempotencyRunner
 	CookieSecure bool
 	WebBaseURL   string
 }
@@ -64,6 +69,8 @@ func NewServer(d ServerDeps) *Server {
 		auth:         d.Auth,
 		providers:    d.Providers,
 		availability: d.Availability,
+		bookings:     d.Bookings,
+		idempotency:  d.Idempotency,
 		cookieSecure: d.CookieSecure,
 		webBaseURL:   d.WebBaseURL,
 	}
@@ -150,6 +157,11 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 		BaseRouter:  r,
 		Middlewares: routeMW,
 		ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, err error) {
+			var missing *RequiredHeaderError
+			if errors.As(err, &missing) && missing.ParamName == "Idempotency-Key" {
+				WriteError(w, req, logger, errs.New(errs.IdempotencyKeyRequired))
+				return
+			}
 			WriteError(w, req, logger, errs.New(errs.ValidationFailed).Wrap(err))
 		},
 	})

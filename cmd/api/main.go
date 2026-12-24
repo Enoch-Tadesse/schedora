@@ -110,6 +110,15 @@ func run() error {
 		Cache:  availcache.New(rdb, ""),
 	})
 
+	bookingSvc := usecase.NewBookingService(usecase.BookingDeps{
+		DB:                     db,
+		Clock:                  clk,
+		Logger:                 logger,
+		Settings:               settings,
+		Cursors:                cursorSigner,
+		VerifiedPhoneAvailable: cfg.Features.VerifiedPhoneRequirement,
+	})
+
 	server := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
 		Logger:       logger,
 		Postgres:     deliveryhttp.PingFunc(pool.Ping),
@@ -117,6 +126,8 @@ func run() error {
 		Auth:         authSvc,
 		Providers:    providerSvc,
 		Availability: availabilitySvc,
+		Bookings:     bookingSvc,
+		Idempotency:  deliveryhttp.NewIdempotencyRunner(repository.NewIdempotencyStore(db), logger),
 		CookieSecure: cfg.CookieSecure,
 		WebBaseURL:   cfg.WebBaseURL,
 	})
@@ -130,7 +141,8 @@ func run() error {
 		},
 		Limiter: limiter,
 		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute).
-			Merge(deliveryhttp.AvailabilityRateLimits()),
+			Merge(deliveryhttp.AvailabilityRateLimits()).
+			Merge(deliveryhttp.BookingRateLimits()),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,

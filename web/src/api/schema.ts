@@ -629,6 +629,133 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/providers/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public page of a business
+         * @description Public. Suspended businesses keep their page with accepting_bookings false.
+         *     Services that cannot be booked are left out.
+         */
+        get: operations["getPublicProvider"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/providers/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published reviews of a business, newest first */
+        get: operations["listPublicReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/attendees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People the signed-in user can book for */
+        get: operations["listAttendees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price a booking and run every check except the insert
+         * @description Holds nothing. The booking request echoes policy_version_id and the total.
+         */
+        post: operations["createQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bookings of the signed-in customer */
+        get: operations["listBookings"];
+        put?: never;
+        /** Book a slot */
+        post: operations["createBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One booking of the signed-in customer */
+        get: operations["getBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{booking_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What happened to a booking, newest first */
+        get: operations["listBookingHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1199,6 +1326,255 @@ export interface components {
             /** @enum {boolean} */
             success: true;
             data: components["schemas"]["PublicHolidaysData"];
+        };
+        NamedRef: {
+            id: string;
+            display_name: string;
+        };
+        BookingOption: {
+            id: string;
+            name: string;
+            extra_minutes: number;
+            extra_price: components["schemas"]["Money"];
+        };
+        ServiceDeposit: {
+            /** @enum {string} */
+            type: "none" | "fixed" | "percent";
+            /** Format: int64 */
+            value: number;
+        };
+        ServiceSummary: {
+            id: string;
+            name: string;
+            description: string | null;
+            duration_minutes: number;
+            price: components["schemas"]["Money"];
+            deposit: components["schemas"]["ServiceDeposit"];
+            options: components["schemas"]["BookingOption"][];
+            eligible_staff_ids: string[];
+        };
+        ProviderPage: {
+            id: string;
+            slug: string;
+            name: string;
+            category: string;
+            description: string | null;
+            business_phone_e164: string;
+            location: components["schemas"]["LatLng"];
+            landmark: string;
+            sub_city: string;
+            woreda: string | null;
+            time_zone: string;
+            /** @enum {string} */
+            booking_mode: "instant" | "approval";
+            payment_instructions: string | null;
+            rating_average: number | null;
+            review_count: number;
+            accepting_bookings: boolean;
+            services: components["schemas"]["ServiceSummary"][];
+            staff: components["schemas"]["NamedRef"][];
+        };
+        ProviderPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ProviderPage"];
+        };
+        ReviewReply: {
+            body: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PublicReview: {
+            id: string;
+            kind: string;
+            rating: number | null;
+            body: string | null;
+            author_first_name: string;
+            /** Format: date-time */
+            created_at: string;
+            reply: components["schemas"]["ReviewReply"] | null;
+        };
+        PublicReviewsPage: {
+            items: components["schemas"]["PublicReview"][];
+            next_cursor: string | null;
+        };
+        PublicReviewsPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["PublicReviewsPage"];
+        };
+        Guardian: {
+            user_id: string;
+            display_name: string;
+        };
+        Attendee: {
+            id: string;
+            /** @enum {string} */
+            kind: "self" | "dependent" | "walk_in";
+            display_name: string;
+            relationship: string | null;
+            phone_e164: string | null;
+            phone_verified: boolean;
+            guardians: components["schemas"]["Guardian"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        AttendeesData: {
+            items: components["schemas"]["Attendee"][];
+        };
+        AttendeesSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["AttendeesData"];
+        };
+        QuoteRequest: {
+            provider_id: string;
+            service_id: string;
+            option_ids?: string[];
+            staff_id?: string;
+            /** Format: date-time */
+            start: string;
+            attendee_id: string;
+        };
+        CreateBookingRequest: {
+            provider_id: string;
+            service_id: string;
+            option_ids?: string[];
+            staff_id?: string;
+            /** Format: date-time */
+            start: string;
+            attendee_id: string;
+            policy_version_id: string;
+            /** Format: int64 */
+            accepted_total_minor: number;
+        };
+        QuoteCancellation: {
+            /** Format: date-time */
+            cutoff_at: string;
+            /** @enum {string} */
+            late_consequence: "none" | "deposit_forfeited" | "strike";
+        };
+        Quote: {
+            policy_version_id: string;
+            price: components["schemas"]["Money"];
+            options_total: components["schemas"]["Money"];
+            total: components["schemas"]["Money"];
+            deposit: components["schemas"]["Money"];
+            balance: components["schemas"]["Money"];
+            appointment: components["schemas"]["TimeRange"];
+            staff_blocked: components["schemas"]["TimeRange"];
+            cancellation: components["schemas"]["QuoteCancellation"];
+            reschedule_limit: number;
+            /** @enum {string} */
+            booking_mode: "instant" | "approval";
+            /** Format: date-time */
+            deposit_deadline_at?: string;
+            /** Format: date-time */
+            expires_at?: string;
+        };
+        QuoteSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Quote"];
+        };
+        BookingProvider: {
+            id: string;
+            slug: string;
+            name: string;
+            business_phone_e164: string;
+        };
+        BookingService: {
+            id: string;
+            name: string;
+            sensitive: boolean;
+        };
+        BookingLocation: {
+            lat: number;
+            lng: number;
+            landmark: string;
+            sub_city: string;
+            woreda: string | null;
+        };
+        BookingSnapshot: {
+            price: components["schemas"]["Money"];
+            options: components["schemas"]["BookingOption"][];
+            total: components["schemas"]["Money"];
+            deposit: components["schemas"]["Money"];
+            duration_minutes: number;
+        };
+        BookingPolicy: {
+            /** Format: date-time */
+            cancellation_cutoff_at: string;
+            /** @enum {string} */
+            late_consequence: "none" | "deposit_forfeited" | "strike";
+            reschedule_limit: number;
+            reschedules_left: number;
+        };
+        Booking: {
+            id: string;
+            version: number;
+            /** @enum {string} */
+            status: "pending" | "confirmed" | "completed" | "no_show" | "provider_no_show" | "declined" | "cancelled" | "expired";
+            provider: components["schemas"]["BookingProvider"];
+            staff: components["schemas"]["NamedRef"];
+            service: components["schemas"]["BookingService"];
+            attendee: components["schemas"]["NamedRef"];
+            appointment: components["schemas"]["TimeRange"];
+            time_zone: string;
+            location: components["schemas"]["BookingLocation"];
+            snapshot: components["schemas"]["BookingSnapshot"];
+            policy: components["schemas"]["BookingPolicy"];
+            /** @enum {string} */
+            payment_status: "not_required" | "awaiting" | "paid" | "waived" | "released" | "forfeited" | "refund_due" | "refunded" | "partly_refunded";
+            balance: components["schemas"]["Money"];
+            /** Format: date-time */
+            expires_at: string | null;
+            status_reason: string | null;
+            open_report: boolean;
+            open_dispute: boolean;
+            arrival_notes: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        BookingSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Booking"];
+        };
+        BookingsPage: {
+            items: components["schemas"]["Booking"][];
+            next_cursor: string | null;
+        };
+        BookingsPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["BookingsPage"];
+        };
+        HistoryEntry: {
+            id: string;
+            action: string;
+            actor_role: string;
+            actor_display_name: string;
+            reason: string | null;
+            before: {
+                [key: string]: unknown;
+            } | null;
+            after: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+        };
+        HistoryPage: {
+            items: components["schemas"]["HistoryEntry"][];
+            next_cursor: string | null;
+        };
+        HistoryPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["HistoryPage"];
         };
     };
     responses: {
@@ -2518,6 +2894,227 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+        };
+    };
+    getPublicProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Provider page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderPageSuccessEnvelope"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listPublicReviews: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of reviews */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReviewsPageSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listAttendees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attendees, self first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendeesSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    createQuote: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description Quote */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    listBookings: {
+        parameters: {
+            query: {
+                scope: "upcoming" | "past";
+                /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of bookings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingsPageSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    createBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Booking created; confirmed or pending */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBookingHistory: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of history entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPageSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
 }
