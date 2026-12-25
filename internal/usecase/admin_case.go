@@ -312,6 +312,11 @@ func (s *AdminService) ResolveReport(ctx context.Context, tx pgx.Tx, c Caller, r
 	}); err != nil {
 		return ReportView{}, fmt.Errorf("resolve report: %w", err)
 	}
+	if r.Outcome == booking.ReportUpheld {
+		if err := s.settleOpenDispute(ctx, tx, c, b, note, now); err != nil {
+			return ReportView{}, err
+		}
+	}
 	if err := s.closeCase(ctx, tx, c, b, closedCase{
 		id: reportID, idField: "report_id", targetType: "provider_failure_report", outcome: r.Outcome, note: note,
 		action: "report_resolved", event: EventBookingReportResolved,
@@ -324,6 +329,26 @@ func (s *AdminService) ResolveReport(ctx context.Context, tx pgx.Tx, c Caller, r
 		return ReportView{}, err
 	}
 	return reportView(sqlcgen.GetBookingReportRow(rep)), nil
+}
+
+// settleOpenDispute ends the dispute about a penalty that an upheld report
+// lifts: there is nothing left to decide.
+func (s *AdminService) settleOpenDispute(ctx context.Context, tx pgx.Tx, c Caller, b lockedBooking, note string, now time.Time) error {
+	q := repository.Queries(tx)
+	disputeID, err := q.GetOpenDispute(ctx, b.ID)
+	if isNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("find open dispute: %w", err)
+	}
+	if err := q.ResolveDispute(ctx, sqlcgen.ResolveDisputeParams{
+		ID: disputeID, Outcome: booking.OutcomePenaltyRemoved, Note: note, UserID: c.UserID, Now: repository.Timestamptz(now),
+	}); err != nil {
+		return fmt.Errorf("resolve dispute: %w", err)
+	}
+	return s.audit(ctx, tx, c, b.ProviderID, "dispute.resolved", "dispute", disputeID,
+		map[string]any{"status": caseOpen, "booking_status": b.status}, map[string]any{"outcome": booking.OutcomePenaltyRemoved, "note": note})
 }
 
 // closedCase is what a decision does to its booking.

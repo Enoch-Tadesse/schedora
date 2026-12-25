@@ -117,6 +117,7 @@ type Querier interface {
 	// (TSP §4.11, §5.9, S12).
 	// Everything a message says about a booking, as it is now.
 	GetNotifyBooking(ctx context.Context, id string) (GetNotifyBookingRow, error)
+	GetOpenDispute(ctx context.Context, bookingID string) (string, error)
 	GetPolicyDepositType(ctx context.Context, arg GetPolicyDepositTypeParams) (string, error)
 	GetPolicyVersion(ctx context.Context, arg GetPolicyVersionParams) (PolicyVersion, error)
 	GetProvider(ctx context.Context, id string) (GetProviderRow, error)

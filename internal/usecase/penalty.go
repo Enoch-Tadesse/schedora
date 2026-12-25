@@ -71,7 +71,7 @@ func SettlePenalty(ctx context.Context, tx pgx.Tx, w *repository.OutboxWriter, p
 	}
 	final := booking.SettlePenalty(booking.PenaltyFacts{
 		Status: booking.Status(r.Status), PaymentStatus: r.PaymentStatus, AppliedAt: r.PenaltyAppliedAt.Time,
-		StrikePending: r.PendingStrikeID != "", Dispute: dispute,
+		StrikePending: r.PendingStrikeID != "", Dispute: dispute, ReportOpen: r.ReportOpen,
 	}, now)
 	if final == (booking.Settlement{}) {
 		return false, nil

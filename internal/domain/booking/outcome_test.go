@@ -101,6 +101,7 @@ func TestSettlePenalty(t *testing.T) {
 		{"late cancellation with a strike", PenaltyFacts{Status: Cancelled, PaymentStatus: "refund_due", StrikePending: true}, closes, Settlement{ActivateStrike: true}},
 		{"already settled", PenaltyFacts{Status: NoShow, PaymentStatus: "forfeited"}, closes, Settlement{}},
 		{"dispute open", PenaltyFacts{Status: NoShow, PaymentStatus: PaymentPaid, StrikePending: true, Dispute: DisputePends}, closes.AddDate(1, 0, 0), Settlement{}},
+		{"report open", PenaltyFacts{Status: Cancelled, PaymentStatus: PaymentPaid, StrikePending: true, ReportOpen: true}, closes.AddDate(1, 0, 0), Settlement{}},
 		{"dispute upheld early", PenaltyFacts{Status: NoShow, PaymentStatus: PaymentPaid, StrikePending: true, Dispute: DisputeUpheld}, before, both},
 		{"dispute won", PenaltyFacts{Status: Cancelled, PaymentStatus: PaymentPaid, StrikePending: true, Dispute: DisputeWon}, closes, Settlement{}},
 		{"resolved to completed", PenaltyFacts{Status: Completed, PaymentStatus: PaymentPaid, Dispute: DisputeWon}, closes, Settlement{}},

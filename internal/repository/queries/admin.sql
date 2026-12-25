@@ -134,6 +134,9 @@ UPDATE disputes
 SET status = 'resolved', outcome = @outcome::text, resolution_note = @note::text, resolved_by_user_id = @user_id::text, resolved_at = @now
 WHERE id = @id AND status = 'open';
 
+-- name: GetOpenDispute :one
+SELECT id FROM disputes WHERE booking_id = @booking_id AND status = 'open' FOR UPDATE;
+
 -- name: GetReport :one
 SELECT id, booking_id, description, attachment_ids, status, resolution_note, created_at, resolved_at
 FROM provider_failure_reports

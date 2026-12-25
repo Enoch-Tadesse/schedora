@@ -77,6 +77,8 @@ type PenaltyFacts struct {
 	AppliedAt     time.Time
 	StrikePending bool
 	Dispute       DisputeState
+	// ReportOpen: the business may be the one that failed.
+	ReportOpen bool
 }
 
 // Settlement is what becomes final.
@@ -88,7 +90,7 @@ type Settlement struct {
 // SettlePenalty decides which parts of a penalty are final at now: none while
 // it can be disputed or a dispute is open, or after the customer won it.
 func SettlePenalty(f PenaltyFacts, now time.Time) Settlement {
-	if f.Status != NoShow && f.Status != Cancelled {
+	if f.Status != NoShow && f.Status != Cancelled || f.ReportOpen {
 		return Settlement{}
 	}
 	switch f.Dispute {

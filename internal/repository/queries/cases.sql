@@ -74,6 +74,7 @@ WHERE b.penalty_applied_at IS NOT NULL
       SELECT 1 FROM disputes d
       WHERE d.booking_id = b.id AND (d.status = 'open' OR d.outcome <> 'upheld_no_show')
   )
+  AND NOT EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open')
   AND (b.penalty_applied_at, b.id) > (@after_applied::timestamptz, @after_id::text)
 ORDER BY b.penalty_applied_at, b.id
 LIMIT @row_limit;
@@ -83,7 +84,8 @@ SELECT
     b.id, b.provider_id, b.staff_id, b.booking_account_id, b.status, b.version, b.payment_status, b.snapshot, b.penalty_applied_at,
     COALESCE((SELECT s.id FROM strikes s WHERE s.booking_id = b.id AND s.status = 'pending'), '')::text AS pending_strike_id,
     COALESCE((SELECT d.status FROM disputes d WHERE d.booking_id = b.id), '')::text AS dispute_status,
-    COALESCE((SELECT d.outcome FROM disputes d WHERE d.booking_id = b.id), '')::text AS dispute_outcome
+    COALESCE((SELECT d.outcome FROM disputes d WHERE d.booking_id = b.id), '')::text AS dispute_outcome,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS report_open
 FROM bookings b
 WHERE b.id = @id
 FOR UPDATE OF b;

@@ -213,6 +213,17 @@ func (q *Queries) GetLatestApplication(ctx context.Context, providerID string) (
 	return i, err
 }
 
+const getOpenDispute = `-- name: GetOpenDispute :one
+SELECT id FROM disputes WHERE booking_id = $1 AND status = 'open' FOR UPDATE
+`
+
+func (q *Queries) GetOpenDispute(ctx context.Context, bookingID string) (string, error) {
+	row := q.db.QueryRow(ctx, getOpenDispute, bookingID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getReport = `-- name: GetReport :one
 SELECT id, booking_id, description, attachment_ids, status, resolution_note, created_at, resolved_at
 FROM provider_failure_reports

@@ -345,6 +345,7 @@ WHERE b.penalty_applied_at IS NOT NULL
       SELECT 1 FROM disputes d
       WHERE d.booking_id = b.id AND (d.status = 'open' OR d.outcome <> 'upheld_no_show')
   )
+  AND NOT EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open')
   AND (b.penalty_applied_at, b.id) > ($2::timestamptz, $3::text)
 ORDER BY b.penalty_applied_at, b.id
 LIMIT $4
@@ -446,7 +447,8 @@ SELECT
     b.id, b.provider_id, b.staff_id, b.booking_account_id, b.status, b.version, b.payment_status, b.snapshot, b.penalty_applied_at,
     COALESCE((SELECT s.id FROM strikes s WHERE s.booking_id = b.id AND s.status = 'pending'), '')::text AS pending_strike_id,
     COALESCE((SELECT d.status FROM disputes d WHERE d.booking_id = b.id), '')::text AS dispute_status,
-    COALESCE((SELECT d.outcome FROM disputes d WHERE d.booking_id = b.id), '')::text AS dispute_outcome
+    COALESCE((SELECT d.outcome FROM disputes d WHERE d.booking_id = b.id), '')::text AS dispute_outcome,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS report_open
 FROM bookings b
 WHERE b.id = $1
 FOR UPDATE OF b
@@ -465,6 +467,7 @@ type LockPenaltyRow struct {
 	PendingStrikeID  string             `json:"pending_strike_id"`
 	DisputeStatus    string             `json:"dispute_status"`
 	DisputeOutcome   string             `json:"dispute_outcome"`
+	ReportOpen       bool               `json:"report_open"`
 }
 
 func (q *Queries) LockPenalty(ctx context.Context, id string) (LockPenaltyRow, error) {
@@ -483,6 +486,7 @@ func (q *Queries) LockPenalty(ctx context.Context, id string) (LockPenaltyRow, e
 		&i.PendingStrikeID,
 		&i.DisputeStatus,
 		&i.DisputeOutcome,
+		&i.ReportOpen,
 	)
 	return i, err
 }

@@ -261,6 +261,47 @@ func TestConcurrencyResolveDispute_OneDecisionStands(t *testing.T) {
 	}
 }
 
+// TSP §5.8: a customer who reported the business and then cancelled late loses
+// nothing until the report is decided, and an upheld report also ends the
+// dispute about that penalty.
+func TestOpenReport_HoldsThePenaltyAndDecidesTheDispute(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct{ outcome, booking, dispute, decided string }{
+		{"upheld", "cancelled refund_due free strike:voided ledger:refund_due counts:provider_no_show", "resolved penalty_removed", "2"},
+		{"rejected", "cancelled paid penalty strike:pending", "open", "1"},
+	} {
+		t.Run(tt.outcome, func(t *testing.T) {
+			t.Parallel()
+			h := newProviderHarness(t)
+			tn := h.bookableTenant(t, "both")
+			admin := h.newAdmin(t)
+			c, att := h.newCustomer(t, "Selam")
+			b := h.mustBook(t, c, bookBody(tn, att, tue(t, "10:00"), nil))
+			h.clock.Set(b.Appointment.Start.Add(5 * time.Minute))
+			rep := h.mustOpen(t, c, reportPath(b.ID), reportBody())
+			h.mustWrite(t, c, cancelPath(b.ID), cancelBody(1, true))
+			h.paidDeposit(t, b.ID)
+			runJob(t, settlement(h.workerDB(t, h.clock.Now().Add(72*time.Hour))), 0)
+
+			h.clock.Advance(time.Minute)
+			h.mustOpen(t, c, disputePath(b.ID), disputeBody("penalty_incorrect"))
+			h.clock.Advance(time.Minute)
+			if status, env := h.write(t, admin, resolvePath("provider-failure-reports", rep.ID), decided(tt.outcome)); status != http.StatusOK {
+				t.Fatalf("resolve = %d %+v", status, env.Error)
+			}
+			if got := h.settled(t, b.ID); got != tt.booking {
+				t.Errorf("booking:\n got %s\nwant %s", got, tt.booking)
+			}
+			if got := h.scan1(t, `SELECT concat_ws(' ', status, outcome) FROM disputes WHERE booking_id = $1`, b.ID); got != tt.dispute {
+				t.Errorf("dispute = %s, want %s", got, tt.dispute)
+			}
+			if got := h.scan1(t, `SELECT count(*)::text FROM audit_log WHERE action IN ('dispute.resolved', 'provider_failure_report.resolved')`); got != tt.decided {
+				t.Errorf("audited decisions = %s, want %s", got, tt.decided)
+			}
+		})
+	}
+}
+
 func TestListFailureReports_ShowsTheCustomerTheDecision(t *testing.T) {
 	t.Parallel()
 	h := newProviderHarness(t)
