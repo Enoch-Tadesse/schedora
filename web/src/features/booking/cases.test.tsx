@@ -138,6 +138,26 @@ describe("dispute (CUS-06)", () => {
     expect(Object.keys(upload?.headers ?? {})).not.toContain("Content-Type");
   });
 
+  it("keeps its key for a plain retry and takes a new one when the text has changed", async () => {
+    const sent = open("/bookings/bkg_1/dispute", { booking: booking() }, { [DISPUTES]: (init) => (init?.method === "POST" ? apiError(500, "INTERNAL_ERROR", "x") : ok({ items: [] })) });
+    const keys = () => sent(DISPUTES).map((init) => new Headers(init.headers).get("Idempotency-Key"));
+    const again = async (n: number) => {
+      submit();
+      await waitFor(() => expect(sent(DISPUTES)).toHaveLength(n));
+      await waitFor(() => expect(screen.getByRole("button", { name: messages.submit })).toBeEnabled());
+    };
+    fireEvent.click(await screen.findByLabelText(messages.claimServed));
+    write(messages.explanation, "I was there at ten.");
+    await again(1);
+    await again(2);
+    write(messages.explanation, "I was there at ten, Hana served me.");
+    await again(3);
+    const [first, second, third] = keys();
+    expect(first).toBeTruthy();
+    expect(second).toBe(first);
+    expect(third).not.toBe(first);
+  });
+
   it("refuses files that are too large, of another type or too many", async () => {
     const sent = open("/bookings/bkg_1/dispute", { booking: booking() }, { "/v1/attachments": () => apiError(415, "UNSUPPORTED_MEDIA_TYPE", "x") });
     await screen.findByText("47 hours");
