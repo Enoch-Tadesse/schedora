@@ -80,7 +80,6 @@ func runDemo(ctx context.Context, conn *pgx.Conn) error {
 		{"customer", d.customer},
 		{"requests", d.requests},
 		{"cases", d.cases},
-		{"messages", d.quietOldMessages},
 	} {
 		if err := step.do(ctx); err != nil {
 			return fmt.Errorf("demo %s: %w", step.what, err)
@@ -666,6 +665,10 @@ func (d *demo) cases(ctx context.Context) error {
 	b, start, err = d.bookFirst(ctx, waited, "megenagna-spa", "Sports massage", -1, -1, "11:00", 30*time.Hour)
 	if err != nil {
 		return err
+	}
+	// The report below marks the demo as complete, so nothing may come after it.
+	if err := d.quietOldMessages(ctx); err != nil {
+		return fmt.Errorf("quiet old messages: %w", err)
 	}
 	d.clock.Set(start.Add(30 * time.Minute))
 	return d.asCustomer(ctx, waited, func(ctx context.Context, tx pgx.Tx) error {
