@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { messages } from "../../lib/messages";
 import * as push from "../../lib/push";
-import { ok, renderApp, stubFetch, type FetchHandler } from "../../test/harness";
+import { apiError, ok, renderApp, stubFetch, type FetchHandler } from "../../test/harness";
 
 vi.mock("../../sw/register", () => ({ registerServiceWorker: vi.fn(), applyServiceWorkerUpdate: vi.fn() }));
 vi.mock("../../lib/push", () => ({
@@ -201,4 +201,27 @@ it("signs the device out of push with the account", async () => {
   fireEvent.click(await screen.findByRole("button", { name: messages.menu }));
   fireEvent.click(await screen.findByRole("button", { name: messages.signOut }));
   await waitFor(() => expect(push.turnOff).toHaveBeenCalledOnce());
+});
+
+describe("signing out this device from the list", () => {
+  const session = {
+    id: "11111111-1111-4111-8111-111111111111", device_label: "Chrome on Android", ip_prefix: "10.0.0.0/24",
+    created_at: "2026-06-01T12:00:00Z", last_used_at: "2026-06-01T12:00:00Z", current: true,
+  };
+  const page = (revoke: () => Response) =>
+    open("/account/devices", { [`/v1/me/sessions/${session.id}`]: revoke, "/v1/me/sessions": () => ok({ items: [session], next_cursor: null }) });
+
+  it("keeps reminders on when it fails", async () => {
+    page(() => apiError(500, "INTERNAL", "internal server error"));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    expect(await screen.findByText("internal server error")).toBeInTheDocument();
+    expect(push.turnOff).not.toHaveBeenCalled();
+    expect(push.forgetDevice).not.toHaveBeenCalled();
+  });
+
+  it("forgets the browser's subscription when it works", async () => {
+    page(() => ok({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(push.forgetDevice).toHaveBeenCalled());
+  });
 });

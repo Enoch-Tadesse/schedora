@@ -81,7 +81,14 @@ async function subscribe(): Promise<void> {
   const [registration, key] = await Promise.all([worker(), notificationApi.publicKey()]);
   // A subscription made for an older key cannot be reused.
   await (await registration.pushManager.getSubscription())?.unsubscribe();
-  await save(await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) }));
+  const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) });
+  try {
+    await save(subscription);
+  } catch (err) {
+    // Without the server no push arrives: the browser must not say "on".
+    await subscription.unsubscribe();
+    throw err;
+  }
 }
 
 /** Asks for permission, then subscribes. Call it from a tap: browsers ignore other requests. */

@@ -61,6 +61,17 @@ it("subscribes, saves the browser, and removes both again", async () => {
   expect(calls()).toEqual([`POST ${SUBS}`, `DELETE ${SUBS}/psb_1`]);
 });
 
+it("is still off when the server did not save the browser", async () => {
+  const { state } = browser("default", "granted");
+  stubFetch({
+    "/v1/push/vapid-public-key": () => ok({ key: "AQID" }),
+    [SUBS]: () => json(500, { success: false, error: { code: "INTERNAL", message: "internal server error", details: {} } }),
+  });
+  await expect(turnOn()).rejects.toThrow();
+  expect(state.subscription).toBeNull();
+  expect(await pushState()).toBe("off");
+});
+
 it("does nothing when the person refuses", async () => {
   browser("default", "denied");
   const calls = api();

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, authApi, type Session } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
-import { turnOff } from "../../lib/push";
+import { forgetDevice } from "../../lib/push";
 import { ME_QUERY_KEY, useMe } from "../auth/useAuth";
 
 export interface DevicesPageProps {
@@ -56,11 +56,10 @@ export function DevicesPage({ showNotice }: DevicesPageProps) {
     setRevokingId(session.id);
     setActionError(null);
     try {
-      if (session.current) {
-        await turnOff();
-      }
       await authApi.revokeSession(session.id);
       if (session.current) {
+        // The server has ended this browser's pushes with the session.
+        await forgetDevice().catch(() => undefined);
         queryClient.setQueryData(ME_QUERY_KEY, null);
         queryClient.removeQueries({ queryKey: ["me", "sessions"] });
         showNotice("Signed out");
