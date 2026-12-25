@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"sync"
@@ -102,6 +103,49 @@ func TestConcurrencyBooking_FiftyCustomersOneSlot(t *testing.T) {
 	}
 	h.expectNoDoubleBooking(t)
 	t.Logf("50 customers, one slot: %v, booking rows: %d", outcomes, rows)
+}
+
+// Requests that wait for a booking which is then abandoned must not deadlock
+// on each other: PostgreSQL ends one deadlock per second, and every retry joins
+// the queue again until all of them fail.
+func TestConcurrencyBooking_WaitingForAnAbandonedBooking(t *testing.T) {
+	t.Parallel()
+	h := newProviderHarness(t)
+	tn := h.bookableTenant(t, "abandoned")
+	first, att := h.newCustomer(t, "First")
+	other := h.mustBook(t, first, bookBody(tn, att, tue(t, "09:00"), nil))
+	attempts := make([]bookingAttempt, 8)
+	for i := range attempts {
+		c, att := h.newCustomer(t, fmt.Sprintf("Customer %d", i))
+		attempts[i] = bookingAttempt{who: c, body: bookBody(tn, att, tue(t, "11:00"), nil)}
+	}
+
+	ctx := context.Background()
+	tx, err := h.ownerPool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `UPDATE bookings SET appointment_during = tstzrange($2, $3), staff_blocked_during = tstzrange($2, $3) WHERE id = $1`,
+		other.ID, tue(t, "11:00"), tue(t, "11:45")); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan []outcome)
+	go func() { done <- h.race(t, attempts) }()
+	for deadline := time.Now().Add(30 * time.Second); h.count(t, `SELECT count(*) FROM pg_stat_activity
+		WHERE datname = current_database() AND wait_event_type = 'Lock'`) < len(attempts); {
+		if time.Now().After(deadline) {
+			t.Fatal("the requests never waited")
+		}
+	}
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	expectTally(t, tally(<-done), map[string]int{"created": 1, "409 SLOT_UNAVAILABLE": 7})
+	if n := h.count(t, `SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()`); n != 0 {
+		t.Errorf("deadlocks = %d", n)
+	}
+	h.expectNoDoubleBooking(t)
 }
 
 // addStaff adds eligible staff working Tuesdays and Wednesdays.

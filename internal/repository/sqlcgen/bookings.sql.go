@@ -1535,7 +1535,7 @@ func (q *Queries) LockBookingProvider(ctx context.Context, id string) (string, e
 const lockBookingStaff = `-- name: LockBookingStaff :one
 SELECT id, display_name FROM staff
 WHERE id = $1 AND provider_id = $2 AND deleted_at IS NULL
-FOR SHARE
+FOR NO KEY UPDATE
 `
 
 type LockBookingStaffParams struct {
@@ -1548,7 +1548,9 @@ type LockBookingStaffRow struct {
 	DisplayName string `json:"display_name"`
 }
 
-// FOR SHARE: schedule changes take FOR UPDATE on the same row.
+// One booking at a time per staff member. With FOR SHARE, requests that wait for
+// the same time inside the exclusion check deadlock on each other when the
+// booking they wait for is abandoned. Schedule changes take FOR UPDATE.
 func (q *Queries) LockBookingStaff(ctx context.Context, arg LockBookingStaffParams) (LockBookingStaffRow, error) {
 	row := q.db.QueryRow(ctx, lockBookingStaff, arg.ID, arg.ProviderID)
 	var i LockBookingStaffRow

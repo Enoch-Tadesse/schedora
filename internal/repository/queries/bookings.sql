@@ -89,10 +89,12 @@ FROM policy_versions
 WHERE id = @id AND provider_id = @provider_id;
 
 -- name: LockBookingStaff :one
--- FOR SHARE: schedule changes take FOR UPDATE on the same row.
+-- One booking at a time per staff member. With FOR SHARE, requests that wait for
+-- the same time inside the exclusion check deadlock on each other when the
+-- booking they wait for is abandoned. Schedule changes take FOR UPDATE.
 SELECT id, display_name FROM staff
 WHERE id = @id AND provider_id = @provider_id AND deleted_at IS NULL
-FOR SHARE;
+FOR NO KEY UPDATE;
 
 -- name: RankEligibleStaff :many
 -- Any-staff order: fewest active bookings that day, then ID (FR-010).

@@ -168,7 +168,9 @@ type Querier interface {
 	LockBooking(ctx context.Context, id string) (LockBookingRow, error)
 	// FOR SHARE: settings cannot change under a booking.
 	LockBookingProvider(ctx context.Context, id string) (string, error)
-	// FOR SHARE: schedule changes take FOR UPDATE on the same row.
+	// One booking at a time per staff member. With FOR SHARE, requests that wait for
+	// the same time inside the exclusion check deadlock on each other when the
+	// booking they wait for is abandoned. Schedule changes take FOR UPDATE.
 	LockBookingStaff(ctx context.Context, arg LockBookingStaffParams) (LockBookingStaffRow, error)
 	// Serializes one customer's booking requests so that caps hold (FR-008).
 	LockCustomer(ctx context.Context, customerID string) error
