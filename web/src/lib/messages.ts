@@ -130,6 +130,7 @@ export const messages = {
   replyBy: "The business will reply by {deadline}.",
   payDepositBy: "Pay the deposit by {deadline}.",
   cancelFreeUntil: "Free cancellation until {time}.",
+  cancelFreeMoved: "Free cancellation until {time} because the business changed this booking.",
   cancelNoPenalty: "You can cancel without a penalty.",
   cutoffPassed: "The free cancellation time for this appointment has passed.",
   lateDeposit: "If you cancel later, the business keeps your deposit.",

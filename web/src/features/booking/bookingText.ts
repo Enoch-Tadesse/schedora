@@ -92,7 +92,7 @@ export function cancellationText(cutoffAt: string, consequence: string, zone: st
 export function cancelTermsText(policy: Booking["policy"], zone: string, now = new Date()): string {
   const { free_cancel_until: free } = policy;
   return free && new Date(free) > now
-    ? fillMessage(messages.cancelFreeUntil, { time: formatDateTime(free, zone) })
+    ? fillMessage(messages.cancelFreeMoved, { time: formatDateTime(free, zone) })
     : cancellationText(policy.cancellation_cutoff_at, policy.late_consequence, zone, now);
 }
 

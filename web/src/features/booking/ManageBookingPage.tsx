@@ -92,7 +92,7 @@ function Manage({ token, booking: b }: { token: string; booking: ManagedBooking 
               <p>
                 {new Date(freeUntil) < new Date()
                   ? messages.cutoffPassed
-                  : fillMessage(messages.cancelFreeUntil, { time: formatDateTime(freeUntil, b.time_zone) })}
+                  : fillMessage(b.free_cancel_until ? messages.cancelFreeMoved : messages.cancelFreeUntil, { time: formatDateTime(freeUntil, b.time_zone) })}
               </p>
               <p>{block === "cutoff" ? blockTexts.cutoff : reschedulesText(b.reschedules_left)}</p>
             </>

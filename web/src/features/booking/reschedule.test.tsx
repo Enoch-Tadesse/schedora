@@ -106,7 +106,7 @@ describe("reschedule rules on screen", () => {
 
   it("says that a booking the business moved is free to cancel until it starts", () => {
     const policy = { ...booking.policy, late_consequence: "strike" as const, free_cancel_until: TEN };
-    expect(cancelTermsText(policy, zone, new Date("2026-06-09T06:00:00Z"))).toMatch(/^Free cancellation until .*10:00 AM EAT\.$/);
+    expect(cancelTermsText(policy, zone, new Date("2026-06-09T06:00:00Z"))).toMatch(/^Free cancellation until .*10:00 AM EAT because the business changed/);
     expect(cancelTermsText({ ...policy, free_cancel_until: null }, zone, new Date("2026-06-09T06:00:00Z"))).toContain(messages.cutoffPassed);
   });
 });
