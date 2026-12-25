@@ -120,7 +120,8 @@ let refreshPromise: Promise<RefreshResult> | null = null;
 
 type RefreshResult =
   | { ok: true }
-  | { ok: false; sessionRevoked: boolean };
+  /** cause: the server could not be asked, so the session may well be alive. */
+  | { ok: false; sessionRevoked: boolean; cause?: ApiError | NetworkError };
 
 function newRequestID(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -192,9 +193,11 @@ async function runSingleFlightRefresh(): Promise<RefreshResult> {
         return {
           ok: false,
           sessionRevoked: err.code === "SESSION_REVOKED",
+          cause: res.status === 401 ? undefined : err,
         };
       } catch {
-        return { ok: false, sessionRevoked: false };
+        emit({ type: "unreachable", cause: "network" });
+        return { ok: false, sessionRevoked: false, cause: new NetworkError("offline", newRequestID()) };
       } finally {
         refreshPromise = null;
       }
@@ -300,6 +303,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         if (refreshed.sessionRevoked) {
           authHandlers.onSessionRevoked();
           throw new ApiError(401, "SESSION_REVOKED", "This session was signed out.", undefined, undefined, requestId);
+        }
+        if (refreshed.cause) {
+          throw refreshed.cause;
         }
         if (!options.skipAuthRedirect) {
           authHandlers.onUnauthenticated(options.returnTo ?? currentReturnTo());

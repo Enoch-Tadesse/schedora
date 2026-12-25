@@ -15,6 +15,22 @@ describe("apiRequest auth handling", () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([
+    ["the network", () => Promise.reject(new TypeError("Failed to fetch")), (e: unknown) => e instanceof NetworkError && e.reason === "offline"],
+    ["a server error", async () => new Response("{}", { status: 503 }), (e: unknown) => e instanceof ApiError && e.status === 503],
+  ])("is not signed out when %s stops the session from being renewed", async (_, refresh, expected) => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) =>
+      String(input) === "/v1/auth/refresh"
+        ? refresh()
+        : new Response(JSON.stringify({ success: false, error: { code: "UNAUTHENTICATED", message: "Sign in." } }), { status: 401 })));
+    const onUnauthenticated = vi.fn();
+    const stop = registerAuthHandlers({ onSessionRevoked: vi.fn(), onUnauthenticated, onMFARequired: vi.fn() });
+    const error: unknown = await apiRequest("/v1/me").catch((e: unknown) => e);
+    stop();
+    expect(expected(error)).toBe(true);
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+  });
+
   it("deduplicates concurrent 401 refreshes and retries once with required headers", async () => {
     let callsToMe = 0;
     let refreshCalls = 0;
