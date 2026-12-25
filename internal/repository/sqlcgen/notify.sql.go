@@ -112,7 +112,8 @@ func (q *Queries) ClaimDueReminders(ctx context.Context, arg ClaimDueRemindersPa
 }
 
 const claimUnconfirmedReminders = `-- name: ClaimUnconfirmedReminders :many
-SELECT r.id, r.booking_id, b.provider_id, b.status, b.version
+SELECT r.id, r.booking_id, r.appointment_start, b.provider_id, b.status, b.version,
+       lower(b.appointment_during)::timestamptz AS start_at
 FROM reminders r
 JOIN bookings b ON b.id = r.booking_id
 WHERE r.status = 'queued' AND r.queued_at <= $1
@@ -127,11 +128,13 @@ type ClaimUnconfirmedRemindersParams struct {
 }
 
 type ClaimUnconfirmedRemindersRow struct {
-	ID         string `json:"id"`
-	BookingID  string `json:"booking_id"`
-	ProviderID string `json:"provider_id"`
-	Status     string `json:"status"`
-	Version    int32  `json:"version"`
+	ID               string             `json:"id"`
+	BookingID        string             `json:"booking_id"`
+	AppointmentStart pgtype.Timestamptz `json:"appointment_start"`
+	ProviderID       string             `json:"provider_id"`
+	Status           string             `json:"status"`
+	Version          int32              `json:"version"`
+	StartAt          pgtype.Timestamptz `json:"start_at"`
 }
 
 // Reminders sent before the cutoff that no device has shown.
@@ -147,9 +150,11 @@ func (q *Queries) ClaimUnconfirmedReminders(ctx context.Context, arg ClaimUnconf
 		if err := rows.Scan(
 			&i.ID,
 			&i.BookingID,
+			&i.AppointmentStart,
 			&i.ProviderID,
 			&i.Status,
 			&i.Version,
+			&i.StartAt,
 		); err != nil {
 			return nil, err
 		}
@@ -173,16 +178,17 @@ func (q *Queries) CountUnread(ctx context.Context, userID string) (int64, error)
 }
 
 const deleteGoneSubscription = `-- name: DeleteGoneSubscription :exec
-UPDATE push_subscriptions SET deleted_at = $1 WHERE id = $2 AND deleted_at IS NULL
+UPDATE push_subscriptions SET deleted_at = $1 WHERE id = $2 AND user_id = $3 AND deleted_at IS NULL
 `
 
 type DeleteGoneSubscriptionParams struct {
-	Now pgtype.Timestamptz `json:"now"`
-	ID  string             `json:"id"`
+	Now    pgtype.Timestamptz `json:"now"`
+	ID     string             `json:"id"`
+	UserID string             `json:"user_id"`
 }
 
 func (q *Queries) DeleteGoneSubscription(ctx context.Context, arg DeleteGoneSubscriptionParams) error {
-	_, err := q.db.Exec(ctx, deleteGoneSubscription, arg.Now, arg.ID)
+	_, err := q.db.Exec(ctx, deleteGoneSubscription, arg.Now, arg.ID, arg.UserID)
 	return err
 }
 
@@ -207,13 +213,17 @@ func (q *Queries) DeletePushSubscription(ctx context.Context, arg DeletePushSubs
 const getDelivery = `-- name: GetDelivery :one
 SELECT
     d.id, d.attempts, d.notification_id, d.subscription_id, n.type, n.title, n.body, n.deep_link, n.urgent, n.booking_id, n.recipient_user_id,
-    s.endpoint, s.p256dh, s.auth_secret, (s.deleted_at IS NOT NULL)::boolean AS subscription_gone,
-    e.aggregate_version, lower(b.appointment_during)::timestamptz AS start_at, b.version AS booking_version
+    s.endpoint, s.p256dh, s.auth_secret,
+    -- Whoever signs in on a browser takes its subscription over.
+    (s.deleted_at IS NOT NULL OR s.user_id <> n.recipient_user_id)::boolean AS subscription_gone,
+    e.aggregate_version, lower(b.appointment_during)::timestamptz AS start_at, b.version AS booking_version, p.time_zone,
+    (b.status IS NOT DISTINCT FROM 'confirmed')::boolean AS booking_confirmed
 FROM push_deliveries d
 JOIN notifications n ON n.id = d.notification_id
 JOIN push_subscriptions s ON s.id = d.subscription_id
 JOIN outbox_events e ON e.id = n.event_id
 LEFT JOIN bookings b ON b.id = n.booking_id
+LEFT JOIN providers p ON p.id = b.provider_id
 WHERE d.id = $1 AND d.status = 'pending'
 `
 
@@ -236,6 +246,8 @@ type GetDeliveryRow struct {
 	AggregateVersion pgtype.Int4        `json:"aggregate_version"`
 	StartAt          pgtype.Timestamptz `json:"start_at"`
 	BookingVersion   pgtype.Int4        `json:"booking_version"`
+	TimeZone         pgtype.Text        `json:"time_zone"`
+	BookingConfirmed bool               `json:"booking_confirmed"`
 }
 
 // One claimed delivery with what the push needs.
@@ -261,6 +273,8 @@ func (q *Queries) GetDelivery(ctx context.Context, id string) (GetDeliveryRow, e
 		&i.AggregateVersion,
 		&i.StartAt,
 		&i.BookingVersion,
+		&i.TimeZone,
+		&i.BookingConfirmed,
 	)
 	return i, err
 }
@@ -725,11 +739,12 @@ func (q *Queries) ListNotifyMembers(ctx context.Context, arg ListNotifyMembersPa
 }
 
 const lockBookingToken = `-- name: LockBookingToken :one
-SELECT status, lower(appointment_during)::timestamptz AS start_at FROM bookings WHERE id = $1 FOR UPDATE
+SELECT status, version, lower(appointment_during)::timestamptz AS start_at FROM bookings WHERE id = $1 FOR UPDATE
 `
 
 type LockBookingTokenRow struct {
 	Status  string             `json:"status"`
+	Version int32              `json:"version"`
 	StartAt pgtype.Timestamptz `json:"start_at"`
 }
 
@@ -737,7 +752,7 @@ type LockBookingTokenRow struct {
 func (q *Queries) LockBookingToken(ctx context.Context, id string) (LockBookingTokenRow, error) {
 	row := q.db.QueryRow(ctx, lockBookingToken, id)
 	var i LockBookingTokenRow
-	err := row.Scan(&i.Status, &i.StartAt)
+	err := row.Scan(&i.Status, &i.Version, &i.StartAt)
 	return i, err
 }
 
@@ -838,6 +853,7 @@ FROM (
         WHEN bool_or(d.status = 'displayed') THEN 'displayed'
         WHEN bool_or(d.status = 'accepted') THEN 'delivered'
         WHEN bool_or(d.status = 'pending') THEN 'pending'
+        WHEN bool_or(d.status = 'overtaken') THEN 'overtaken'
         ELSE 'failed'
     END AS status
     FROM push_deliveries d WHERE d.notification_id = $2

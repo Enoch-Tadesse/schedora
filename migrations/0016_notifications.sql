@@ -14,7 +14,7 @@ CREATE TABLE notifications (
     urgent             boolean     NOT NULL DEFAULT false,
     marketing          boolean     NOT NULL DEFAULT false,
     delivery_status    text        NOT NULL DEFAULT 'pending' CHECK (delivery_status IN (
-        'pending', 'delivered', 'displayed', 'failed', 'no_subscription'
+        'pending', 'delivered', 'displayed', 'failed', 'overtaken', 'no_subscription'
     )),
     -- When delivery_status last changed: the failed list shows it.
     delivery_status_at timestamptz NOT NULL,
@@ -51,7 +51,7 @@ CREATE TABLE push_deliveries (
     notification_id text        NOT NULL REFERENCES notifications (id),
     subscription_id text        NOT NULL REFERENCES push_subscriptions (id),
     status          text        NOT NULL DEFAULT 'pending' CHECK (status IN (
-        'pending', 'accepted', 'displayed', 'failed', 'gone'
+        'pending', 'accepted', 'displayed', 'failed', 'gone', 'overtaken'
     )),
     attempts        smallint    NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 6),
     next_attempt_at timestamptz,
@@ -140,8 +140,9 @@ CREATE POLICY action_tokens_scope ON action_tokens FOR ALL TO schedora_app
 
 -- +goose StatementBegin
 -- Saves a device. A browser has one endpoint, whoever is signed in: when
--- another account signs in on it, the device and everything still on its way
--- to it leave the previous account. An account keeps its 10 newest devices.
+-- another account signs in on it, the device leaves the previous account, and
+-- the sender drops what was still on its way. An account keeps its 10 newest
+-- devices.
 CREATE FUNCTION push_subscription_save(
     p_id text, p_user_id text, p_session_id uuid, p_endpoint text, p_p256dh text, p_auth_secret text, p_platform text,
     p_now timestamptz
@@ -165,10 +166,6 @@ BEGIN
         created := true;
     ELSE
         SELECT * INTO STRICT v_existing FROM push_subscriptions s WHERE s.endpoint = p_endpoint FOR UPDATE;
-        IF v_existing.user_id <> p_user_id THEN
-            UPDATE push_deliveries d SET status = 'gone', next_attempt_at = NULL, updated_at = p_now
-            WHERE d.subscription_id = v_existing.id AND d.status = 'pending';
-        END IF;
         UPDATE push_subscriptions s
         SET user_id = p_user_id, session_id = p_session_id, p256dh = p_p256dh, auth_secret = p_auth_secret, platform = p_platform,
             created_at = CASE WHEN s.user_id = p_user_id AND s.deleted_at IS NULL THEN s.created_at ELSE p_now END,

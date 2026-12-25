@@ -27,6 +27,8 @@ const (
 	BookingConfirmed  Type = "booking_confirmed"
 	RequestDeclined   Type = "request_declined"
 	RequestExpired    Type = "request_expired"
+	DepositDue        Type = "deposit_due" // approved, but not booked until it is paid
+	DepositExpired    Type = "deposit_expired"
 	Reminder24h       Type = "reminder_24h"
 	Reminder2h        Type = "reminder_2h"
 	BookingMoved      Type = "booking_moved"     // by the customer
@@ -48,7 +50,7 @@ const (
 
 // Types lists the catalog.
 var Types = []Type{
-	BookingConfirmed, RequestDeclined, RequestExpired, Reminder24h, Reminder2h, BookingMoved, BookingChanged,
+	BookingConfirmed, RequestDeclined, RequestExpired, DepositDue, DepositExpired, Reminder24h, Reminder2h, BookingMoved, BookingChanged,
 	BookingShortened, BookingCancelled, MarkedMissed, LateCancelPenalty,
 	NewBooking, ApprovalRequest, CustomerCancelled, CustomerMoved, ProblemReported, ReminderUndelivered,
 	NewSignIn,
@@ -60,7 +62,7 @@ var forBusiness = []Type{NewBooking, ApprovalRequest, CustomerCancelled, Custome
 // urgent types ignore quiet hours. Reminders are planned around quiet hours
 // already, so their pushes must not be held a second time.
 var urgent = []Type{
-	Reminder24h, Reminder2h, BookingChanged, BookingShortened, BookingCancelled, ApprovalRequest, NewSignIn,
+	Reminder24h, Reminder2h, BookingChanged, BookingShortened, BookingCancelled, DepositDue, ApprovalRequest, NewSignIn,
 }
 
 // Urgent reports whether t ignores quiet hours.
@@ -68,6 +70,10 @@ func (t Type) Urgent() bool { return slices.Contains(urgent, t) }
 
 // IsReminder reports whether t is an appointment reminder.
 func (t Type) IsReminder() bool { return t == Reminder24h || t == Reminder2h }
+
+// CarriesLink reports whether the push of t opens the booking without a
+// sign-in (UFS §7).
+func (t Type) CarriesLink() bool { return t.IsReminder() || t == BookingChanged }
 
 // Facts is what a message may say about a booking. All of it is read when the
 // message is written, so it describes the booking as it is now.
@@ -133,6 +139,9 @@ func link(t Type, f Facts) string {
 }
 
 func plain(t Type, f Facts) (title, body string) {
+	if t == NewSignIn { // about an account: there is no booking, and no zone
+		return "New sign-in to your account", "Signed in from " + cut(f.Device, maxPlace) + ". If this was not you, sign that device out."
+	}
 	service, staff, provider, customer := cut(f.Service, maxName), cut(f.Staff, maxName), cut(f.Provider, maxName), cut(f.Customer, maxName)
 	when := f.when(f.Start)
 	what := service + " with " + staff + " at " + provider + ", " + when + "."
@@ -143,6 +152,10 @@ func plain(t Type, f Facts) (title, body string) {
 		return "Request declined", sentences(provider+" declined "+service+", "+when+".", f.reason())
 	case RequestExpired:
 		return "Request expired", provider + " did not answer in time: " + service + ", " + when + ". Nothing is booked."
+	case DepositDue:
+		return "Request approved, deposit needed", sentences(provider+" approved "+service+", "+when+".", "Pay the deposit by "+f.when(f.AnswerBy)+" to keep it.")
+	case DepositExpired:
+		return "Booking expired", "The deposit was not confirmed in time: " + service + " at " + provider + ", " + when + ". Nothing is booked."
 	case Reminder24h, Reminder2h:
 		return "Appointment " + f.relative(), sentences(what, f.place(), stop(cut(f.Notes, maxPlace)))
 	case BookingMoved:
@@ -169,8 +182,6 @@ func plain(t Type, f Facts) (title, body string) {
 		return "Problem reported", customer + " reported a problem with " + service + ", " + when + "."
 	case ReminderUndelivered:
 		return "Reminder not delivered", customer + " may not know about " + service + ", " + when + ". Call to remind them."
-	case NewSignIn:
-		return "New sign-in to your account", "Signed in from " + cut(f.Device, maxPlace) + ". If this was not you, sign that device out."
 	}
 	return "", ""
 }
@@ -184,6 +195,10 @@ func discreet(t Type, f Facts) (title, body string) {
 		return "Appointment reminder", "You have an appointment " + f.relative() + ". " + open
 	case RequestDeclined, RequestExpired:
 		return "Appointment request", "Your request was not accepted. " + open
+	case DepositDue:
+		return "Deposit needed", "Your appointment on " + f.when(f.Start) + " needs a deposit by " + f.when(f.AnswerBy) + ". " + open
+	case DepositExpired:
+		return "Appointment expired", "The deposit for " + f.when(f.Start) + " was not confirmed in time. " + open
 	case BookingConfirmed:
 		return "Appointment confirmed", "Your appointment is " + f.when(f.Start) + ". " + open
 	case BookingCancelled:

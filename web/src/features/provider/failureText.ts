@@ -2,6 +2,8 @@ const labels: Record<string, string> = {
   booking_confirmed: "Confirmation",
   request_declined: "Declined request",
   request_expired: "Expired request",
+  deposit_due: "Deposit needed",
+  deposit_expired: "Expired booking",
   reminder_24h: "24 hour reminder",
   reminder_2h: "2 hour reminder",
   booking_moved: "New time",

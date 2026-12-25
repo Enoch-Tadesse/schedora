@@ -224,9 +224,13 @@ func (b *notifyBooking) notices(event string, by actedBy) []notice {
 			// The desk answered the request; the staff member hears of it now.
 			return []notice{{notify.BookingConfirmed, toCustomer}, {notify.NewBooking, toStaff}}
 		}
+		return []notice{{notify.DepositDue, toCustomer}}
 	case EventBookingDeclined:
 		return []notice{{notify.RequestDeclined, toCustomer}}
 	case EventBookingExpired:
+		if b.Approved || !b.snap.ApprovalRequired {
+			return []notice{{notify.DepositExpired, toCustomer}}
+		}
 		return []notice{{notify.RequestExpired, toCustomer}}
 	case EventBookingRescheduled:
 		if by.isCustomer() {
@@ -324,12 +328,8 @@ func (n *Notifier) deliver(ctx context.Context, tx pgx.Tx, eventID, userID, book
 	out.reachable = true
 	sendAt := now
 	if !m.Urgent {
-		quiet, err := quietHours(ctx, tx)
-		if err != nil {
+		if sendAt, err = holdPush(ctx, tx, loc, start, now); err != nil {
 			return delivered{}, err
-		}
-		if held := quiet.HoldUntil(now, loc); held.Before(start) || !start.After(now) {
-			sendAt = held
 		}
 	}
 	for _, device := range devices {
@@ -341,6 +341,19 @@ func (n *Notifier) deliver(ctx context.Context, tx pgx.Tx, eventID, userID, book
 		}
 	}
 	return out, nil
+}
+
+// holdPush moves the sending time of a push that is not urgent to the end of
+// quiet hours, unless the appointment starts before that.
+func holdPush(ctx context.Context, tx pgx.Tx, loc *time.Location, start, at time.Time) (time.Time, error) {
+	quiet, err := quietHours(ctx, tx)
+	if err != nil {
+		return at, err
+	}
+	if held := quiet.HoldUntil(at, loc); held.Before(start) || !start.After(at) {
+		return held, nil
+	}
+	return at, nil
 }
 
 func quietHours(ctx context.Context, tx pgx.Tx) (booking.QuietHours, error) {
@@ -431,10 +444,18 @@ func FlagUnconfirmedReminders(ctx context.Context, tx pgx.Tx, w *repository.Outb
 		return 0, fmt.Errorf("claim unconfirmed reminders: %w", err)
 	}
 	for _, r := range rows {
-		if booking.Status(r.Status) != booking.Confirmed {
-			// Nobody needs a call about a booking that has ended.
-			if err := q.SetReminderStatus(ctx, sqlcgen.SetReminderStatusParams{ID: r.ID, Status: "undelivered"}); err != nil {
-				return 0, fmt.Errorf("mark reminder undelivered: %w", err)
+		// Nobody needs a call about a booking that has ended, has begun or has
+		// moved to another time.
+		quiet := ""
+		switch {
+		case !r.StartAt.Time.Equal(r.AppointmentStart.Time):
+			quiet = "cancelled"
+		case booking.Status(r.Status) != booking.Confirmed || !r.StartAt.Time.After(now):
+			quiet = "undelivered"
+		}
+		if quiet != "" {
+			if err := q.SetReminderStatus(ctx, sqlcgen.SetReminderStatusParams{ID: r.ID, Status: quiet}); err != nil {
+				return 0, fmt.Errorf("mark reminder %s: %w", quiet, err)
 			}
 			continue
 		}

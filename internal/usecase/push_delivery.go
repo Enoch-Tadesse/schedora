@@ -81,6 +81,7 @@ type parcel struct {
 	payload []byte
 	options push.Options
 	drop    notify.Outcome // set when nothing must be sent
+	link    string         // manage token in the payload
 }
 
 // Deliver sends one claimed delivery and records what came of it.
@@ -97,7 +98,7 @@ func (p *Pusher) Deliver(ctx context.Context, deliveryID string) error {
 		return fmt.Errorf("prepare push %s: %w", deliveryID, err)
 	}
 	if pc.drop != "" {
-		return p.record(ctx, pc.row, pc.drop, nil, 0)
+		return p.record(ctx, pc, pc.drop, nil, 0)
 	}
 	status, sendErr := p.d.Client.Send(ctx, pc.sub, pc.payload, pc.options)
 	if sendErr != nil && ctx.Err() != nil {
@@ -108,7 +109,7 @@ func (p *Pusher) Deliver(ctx context.Context, deliveryID string) error {
 		p.d.Logger.WarnContext(ctx, "push not accepted", "delivery_id", deliveryID, "status", status,
 			"attempt", pc.row.Attempts+1, "outcome", string(outcome), "error", sendErr)
 	}
-	return p.record(context.WithoutCancel(ctx), pc.row, outcome, &status, wait)
+	return p.record(context.WithoutCancel(ctx), pc, outcome, &status, wait)
 }
 
 func (p *Pusher) prepare(ctx context.Context, tx pgx.Tx, deliveryID string) (parcel, error) {
@@ -135,7 +136,7 @@ func (p *Pusher) prepare(ctx context.Context, tx pgx.Tx, deliveryID string) (par
 			return pc, err
 		}
 		if old {
-			pc.drop = notify.Failed
+			pc.drop = notify.Overtaken
 			return pc, nil
 		}
 	}
@@ -147,14 +148,9 @@ func (p *Pusher) prepare(ctx context.Context, tx pgx.Tx, deliveryID string) (par
 		NotificationID: row.NotificationID, Title: row.Title, Body: row.Body, DeepLink: row.DeepLink, Tag: tag,
 		ReceiptToken: p.d.Signer.Receipt(row.ID, now.Add(notify.ReceiptLifetime)),
 	}
-	if typ.IsReminder() {
-		token, err := p.manageToken(ctx, q, row, now)
-		if err != nil {
-			return pc, err
-		}
-		if token != "" {
-			msg.DeepLink = "/m/" + token
-		}
+	if typ.CarriesLink() && row.BookingConfirmed && now.Before(row.StartAt.Time) {
+		pc.link = p.d.Signer.ManageToken(row.NotificationID)
+		msg.DeepLink = "/m/" + pc.link
 	}
 	if typ == notify.ApprovalRequest {
 		if msg.Actions, err = p.actions(ctx, q, row, now); err != nil {
@@ -192,30 +188,41 @@ func topic(tag string) string {
 	return base64.RawURLEncoding.EncodeToString(sum[:24])
 }
 
-// manageToken makes the reminder's manage link the booking's live one. Only
-// its hash is stored; the inbox entry links to the booking page instead.
-func (p *Pusher) manageToken(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.GetDeliveryRow, now time.Time) (string, error) {
-	bookingID := row.BookingID.String
+// openLink makes the manage link of a push the booking's live one, once the
+// push service has the push: until then the customer keeps the link they
+// have. Only the hash is stored; the inbox entry links to the booking page.
+func openLink(ctx context.Context, q *sqlcgen.Queries, pc parcel, now time.Time) error {
+	bookingID := pc.row.BookingID.String
 	b, err := q.LockBookingToken(ctx, bookingID)
 	if err != nil {
-		return "", fmt.Errorf("lock booking: %w", err)
+		return fmt.Errorf("lock booking: %w", err)
 	}
-	if booking.Status(b.Status) != booking.Confirmed || !now.Before(b.StartAt.Time) {
-		return "", nil
+	if booking.Status(b.Status) != booking.Confirmed || b.Version != pc.row.BookingVersion.Int32 || !now.Before(b.StartAt.Time) {
+		return nil // the booking changed while the push was sent
 	}
-	token := p.d.Signer.ManageToken(row.NotificationID)
-	hash := auth.HashToken(token)
-	known, err := q.HasManageToken(ctx, hash)
-	if err != nil || known {
-		return token, err
+	hash := auth.HashToken(pc.link)
+	if known, err := q.HasManageToken(ctx, hash); err != nil || known {
+		return err
 	}
 	if err := q.ConsumeManageToken(ctx, sqlcgen.ConsumeManageTokenParams{BookingID: bookingID, Now: repository.Timestamptz(now)}); err != nil {
-		return "", err
+		return err
 	}
-	return token, q.InsertManageToken(ctx, sqlcgen.InsertManageTokenParams{
+	return q.InsertManageToken(ctx, sqlcgen.InsertManageTokenParams{
 		ID: repository.MustUUIDBytes(id.NewUUIDBytes()), BookingID: bookingID, TokenHash: hash,
 		Now: repository.Timestamptz(now), ExpiresAt: b.StartAt,
 	})
+}
+
+// heldRetry keeps a second attempt out of quiet hours as well.
+func heldRetry(ctx context.Context, tx pgx.Tx, row sqlcgen.GetDeliveryRow, at time.Time) (time.Time, error) {
+	if !row.TimeZone.Valid {
+		return at, nil
+	}
+	loc, err := loadZone(row.TimeZone.String)
+	if err != nil {
+		return at, err
+	}
+	return holdPush(ctx, tx, loc, row.StartAt.Time, at)
 }
 
 // actions issues the single-use token behind Approve and Decline.
@@ -237,11 +244,17 @@ func (p *Pusher) actions(ctx context.Context, q *sqlcgen.Queries, row sqlcgen.Ge
 
 // record stores the outcome of an attempt, or of a delivery dropped without
 // one (status nil), and recomputes the notification.
-func (p *Pusher) record(ctx context.Context, row sqlcgen.GetDeliveryRow, outcome notify.Outcome, status *int, wait time.Duration) error {
+func (p *Pusher) record(ctx context.Context, pc parcel, outcome notify.Outcome, status *int, wait time.Duration) error {
 	return p.d.DB.InTx(ctx, workerScope, func(ctx context.Context, tx pgx.Tx) error {
 		q := repository.Queries(tx)
+		row := pc.row
 		at := p.d.DB.Clock().Now()
 		now := repository.Timestamptz(at)
+		if outcome == notify.Accepted && pc.link != "" {
+			if err := openLink(ctx, q, pc, at); err != nil {
+				return fmt.Errorf("open manage link: %w", err)
+			}
+		}
 		if err := q.LockNotification(ctx, row.NotificationID); err != nil {
 			return err
 		}
@@ -261,7 +274,14 @@ func (p *Pusher) record(ctx context.Context, row sqlcgen.GetDeliveryRow, outcome
 		params := sqlcgen.RecordDeliveryParams{ID: row.ID, Status: string(outcome), Attempts: attempts, Now: now}
 		if outcome == notify.Retry {
 			params.Status = "pending"
-			params.NextAttemptAt = repository.Timestamptz(at.Add(wait))
+			next := at.Add(wait)
+			if !row.Urgent {
+				var err error
+				if next, err = heldRetry(ctx, tx, row, next); err != nil {
+					return err
+				}
+			}
+			params.NextAttemptAt = repository.Timestamptz(next)
 		}
 		if _, err := q.RecordDelivery(ctx, params); err != nil {
 			return fmt.Errorf("record push delivery: %w", err)
@@ -272,7 +292,9 @@ func (p *Pusher) record(ctx context.Context, row sqlcgen.GetDeliveryRow, outcome
 				return err
 			}
 		case notify.Gone:
-			if err := q.DeleteGoneSubscription(ctx, sqlcgen.DeleteGoneSubscriptionParams{ID: row.SubscriptionID, Now: now}); err != nil {
+			if err := q.DeleteGoneSubscription(ctx, sqlcgen.DeleteGoneSubscriptionParams{
+				ID: row.SubscriptionID, UserID: row.RecipientUserID, Now: now,
+			}); err != nil {
 				return err
 			}
 		}

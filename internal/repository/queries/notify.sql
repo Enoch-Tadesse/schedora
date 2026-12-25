@@ -79,13 +79,17 @@ RETURNING d.id;
 -- One claimed delivery with what the push needs.
 SELECT
     d.id, d.attempts, d.notification_id, d.subscription_id, n.type, n.title, n.body, n.deep_link, n.urgent, n.booking_id, n.recipient_user_id,
-    s.endpoint, s.p256dh, s.auth_secret, (s.deleted_at IS NOT NULL)::boolean AS subscription_gone,
-    e.aggregate_version, lower(b.appointment_during)::timestamptz AS start_at, b.version AS booking_version
+    s.endpoint, s.p256dh, s.auth_secret,
+    -- Whoever signs in on a browser takes its subscription over.
+    (s.deleted_at IS NOT NULL OR s.user_id <> n.recipient_user_id)::boolean AS subscription_gone,
+    e.aggregate_version, lower(b.appointment_during)::timestamptz AS start_at, b.version AS booking_version, p.time_zone,
+    (b.status IS NOT DISTINCT FROM 'confirmed')::boolean AS booking_confirmed
 FROM push_deliveries d
 JOIN notifications n ON n.id = d.notification_id
 JOIN push_subscriptions s ON s.id = d.subscription_id
 JOIN outbox_events e ON e.id = n.event_id
 LEFT JOIN bookings b ON b.id = n.booking_id
+LEFT JOIN providers p ON p.id = b.provider_id
 WHERE d.id = @id AND d.status = 'pending';
 
 -- name: LockNotification :exec
@@ -112,6 +116,7 @@ FROM (
         WHEN bool_or(d.status = 'displayed') THEN 'displayed'
         WHEN bool_or(d.status = 'accepted') THEN 'delivered'
         WHEN bool_or(d.status = 'pending') THEN 'pending'
+        WHEN bool_or(d.status = 'overtaken') THEN 'overtaken'
         ELSE 'failed'
     END AS status
     FROM push_deliveries d WHERE d.notification_id = @id
@@ -123,11 +128,11 @@ RETURNING n.delivery_status;
 UPDATE push_subscriptions SET last_success_at = @now WHERE id = @id;
 
 -- name: DeleteGoneSubscription :exec
-UPDATE push_subscriptions SET deleted_at = @now WHERE id = @id AND deleted_at IS NULL;
+UPDATE push_subscriptions SET deleted_at = @now WHERE id = @id AND user_id = @user_id AND deleted_at IS NULL;
 
 -- name: LockBookingToken :one
 -- The booking of a reminder, locked so that its manage token can be replaced.
-SELECT status, lower(appointment_during)::timestamptz AS start_at FROM bookings WHERE id = @id FOR UPDATE;
+SELECT status, version, lower(appointment_during)::timestamptz AS start_at FROM bookings WHERE id = @id FOR UPDATE;
 
 -- name: HasManageToken :one
 SELECT EXISTS (SELECT 1 FROM manage_tokens WHERE token_hash = @token_hash);
@@ -160,7 +165,8 @@ UPDATE reminders SET notification_id = @notification_id WHERE id = @id;
 
 -- name: ClaimUnconfirmedReminders :many
 -- Reminders sent before the cutoff that no device has shown.
-SELECT r.id, r.booking_id, b.provider_id, b.status, b.version
+SELECT r.id, r.booking_id, r.appointment_start, b.provider_id, b.status, b.version,
+       lower(b.appointment_during)::timestamptz AS start_at
 FROM reminders r
 JOIN bookings b ON b.id = r.booking_id
 WHERE r.status = 'queued' AND r.queued_at <= @cutoff

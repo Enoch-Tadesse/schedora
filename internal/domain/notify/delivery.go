@@ -29,6 +29,10 @@ const (
 	Failed   Outcome = "failed"
 )
 
+// Overtaken is a delivery that was never tried, because newer news about the
+// booking had made it pointless.
+const Overtaken Outcome = "overtaken"
+
 // Classify reads the push service's answer to attempt number n; status 0
 // means that no answer came. For Retry it also returns how long to wait.
 func Classify(status, n int) (Outcome, time.Duration) {
