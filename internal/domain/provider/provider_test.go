@@ -306,3 +306,14 @@ func assertProblems(t *testing.T, p *Problems, wantFields []string, wantLimits m
 		t.Fatalf("limits = %v, want %v", p.Limits, wantLimits)
 	}
 }
+
+func TestReliabilityBand_Boundaries(t *testing.T) {
+	t.Parallel()
+	for score, want := range map[float64]string{
+		100: BandReliable, 90: BandReliable, 89.99: BandUsuallyReliable, 70: BandUsuallyReliable, 69.99: "", 0: "",
+	} {
+		if got := ReliabilityBand(score); got != want {
+			t.Errorf("band of %v = %q, want %q", score, got, want)
+		}
+	}
+}
