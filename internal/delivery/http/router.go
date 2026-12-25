@@ -39,6 +39,7 @@ type Server struct {
 	availability  *usecase.AvailabilityService
 	bookings      *usecase.BookingService
 	attachments   *usecase.AttachmentService
+	search        *usecase.SearchService
 	notifications *usecase.NotificationService
 	idempotency   *IdempotencyRunner
 	limiter       Limiter
@@ -56,6 +57,7 @@ type ServerDeps struct {
 	Availability  *usecase.AvailabilityService
 	Bookings      *usecase.BookingService
 	Attachments   *usecase.AttachmentService
+	Search        *usecase.SearchService
 	Notifications *usecase.NotificationService
 	Idempotency   *IdempotencyRunner
 	// Limiter counts what only a handler can attribute; nil means no limit.
@@ -79,6 +81,7 @@ func NewServer(d ServerDeps) *Server {
 		availability:  d.Availability,
 		bookings:      d.Bookings,
 		attachments:   d.Attachments,
+		search:        d.Search,
 		notifications: d.Notifications,
 		idempotency:   d.Idempotency,
 		limiter:       d.Limiter,

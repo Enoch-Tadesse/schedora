@@ -57,6 +57,7 @@ type ProviderView struct {
 	DefaultPolicyVersionID       *string    `json:"default_policy_version_id"`
 	ReliabilityScore             float64    `json:"reliability_score"`
 	RatingAverage                *float64   `json:"rating_average"`
+	PhotoURL                     *string    `json:"photo_url"`
 	AcceptingBookings            bool       `json:"accepting_bookings"`
 	SuspendedAt                  *time.Time `json:"suspended_at"`
 	VerifiedAt                   *time.Time `json:"verified_at"`
@@ -487,6 +488,7 @@ func loadProvider(ctx context.Context, q *sqlcgen.Queries, providerID string) (P
 		ScheduleVersion:              r.ScheduleVersion,
 		DefaultPolicyVersionID:       ptrText(r.DefaultPolicyVersionID),
 		ReliabilityScore:             r.ReliabilityScore,
+		PhotoURL:                     photoURL(r.PhotoAttachmentID),
 		SuspendedAt:                  ptrTime(r.SuspendedAt),
 		VerifiedAt:                   ptrTime(r.VerifiedAt),
 		CreatedAt:                    r.CreatedAt.Time.UTC(),

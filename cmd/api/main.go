@@ -138,6 +138,7 @@ func run() error {
 			Endpoints: push.Endpoints{AllowFake: cfg.Push.FakeURL != ""}, Bookings: bookingSvc,
 		}),
 		Attachments:  usecase.NewAttachmentService(db, clk, files),
+		Search:       usecase.NewSearchService(db, clk, cursorSigner),
 		Logger:       logger,
 		Postgres:     deliveryhttp.PingFunc(pool.Ping),
 		Redis:        deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
@@ -163,6 +164,7 @@ func run() error {
 			Merge(deliveryhttp.AvailabilityRateLimits()).
 			Merge(deliveryhttp.BookingRateLimits()).
 			Merge(deliveryhttp.CaseRateLimits()).
+			Merge(deliveryhttp.SearchRateLimits()).
 			Merge(deliveryhttp.NotificationRateLimits()),
 		JWT:         jwtMgr,
 		Clock:       clk,

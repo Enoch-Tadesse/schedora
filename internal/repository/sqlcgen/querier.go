@@ -166,6 +166,7 @@ type Querier interface {
 	InsertStaffService(ctx context.Context, arg InsertStaffServiceParams) error
 	InsertTimeOff(ctx context.Context, arg InsertTimeOffParams) error
 	InsertWalkIn(ctx context.Context, arg InsertWalkInParams) error
+	IsOwnPhoto(ctx context.Context, arg IsOwnPhotoParams) (bool, error)
 	// Read after the staff row is locked: eligibility may have changed while the
 	// request waited for a schedule change.
 	IsStaffEligible(ctx context.Context, arg IsStaffEligibleParams) (bool, error)
@@ -209,6 +210,8 @@ type Querier interface {
 	ListNotificationFailures(ctx context.Context, arg ListNotificationFailuresParams) ([]ListNotificationFailuresRow, error)
 	// Owners and receptionists of a business, and the staff member's own login.
 	ListNotifyMembers(ctx context.Context, arg ListNotifyMembersParams) ([]ListNotifyMembersRow, error)
+	// Businesses whose stored score differs from their events of the last 90 days.
+	ListOutdatedReliability(ctx context.Context, since pgtype.Timestamptz) ([]string, error)
 	// Newest first. Strikes past expires_at no longer count, even before the
 	// expiry job has run.
 	ListOwnStrikes(ctx context.Context, arg ListOwnStrikesParams) ([]ListOwnStrikesRow, error)
@@ -218,6 +221,7 @@ type Querier interface {
 	ListPolicyOverrides(ctx context.Context, providerID string) ([]ListPolicyOverridesRow, error)
 	ListPolicyVersionsAfter(ctx context.Context, arg ListPolicyVersionsAfterParams) ([]PolicyVersion, error)
 	ListPolicyVersionsFirst(ctx context.Context, arg ListPolicyVersionsFirstParams) ([]PolicyVersion, error)
+	ListProvidersWithoutSlotRefresh(ctx context.Context, providerIds []string) ([]string, error)
 	ListPublicHolidays(ctx context.Context, arg ListPublicHolidaysParams) ([]ListPublicHolidaysRow, error)
 	ListPublicOptions(ctx context.Context, providerID string) ([]ListPublicOptionsRow, error)
 	// Non-deleted services with their effective policy's deposit and live staff.
@@ -274,6 +278,7 @@ type Querier interface {
 	LockStaffRows(ctx context.Context, arg LockStaffRowsParams) ([]string, error)
 	LockUnclaimedWalkIn(ctx context.Context, arg LockUnclaimedWalkInParams) (string, error)
 	LookupAttachment(ctx context.Context, arg LookupAttachmentParams) (LookupAttachmentRow, error)
+	LookupProviderPhoto(ctx context.Context, id string) (LookupProviderPhotoRow, error)
 	MarkAllNotificationsRead(ctx context.Context, arg MarkAllNotificationsReadParams) (int64, error)
 	MarkMemberInviteAccepted(ctx context.Context, arg MarkMemberInviteAcceptedParams) error
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
@@ -289,6 +294,7 @@ type Querier interface {
 	ProviderKnowsPhone(ctx context.Context, arg ProviderKnowsPhoneParams) (bool, error)
 	// Any-staff order: fewest active bookings that day, then ID (FR-010).
 	RankEligibleStaff(ctx context.Context, arg RankEligibleStaffParams) ([]string, error)
+	RecomputeReliability(ctx context.Context, arg RecomputeReliabilityParams) error
 	RecordArrival(ctx context.Context, arg RecordArrivalParams) (int32, error)
 	// A receipt that arrived before the push service's answer stands.
 	RecordDelivery(ctx context.Context, arg RecordDeliveryParams) (int64, error)
@@ -309,8 +315,14 @@ type Querier interface {
 	RotateSessionToken(ctx context.Context, arg RotateSessionTokenParams) (RotateSessionTokenRow, error)
 	// Walk-ins of this business and people it booked in the last 12 months.
 	SearchProviderAttendees(ctx context.Context, arg SearchProviderAttendeesParams) ([]SearchProviderAttendeesRow, error)
+	// Verified businesses around a point with at least one bookable service that
+	// matches the filters (TSP §5.11). Slots inside the minimum notice are stale
+	// and read as none. The order is distance band, earliest slot, reliability,
+	// rating and ID; order_* repeat it as ascending keys for the cursor.
+	SearchProviders(ctx context.Context, arg SearchProvidersParams) ([]SearchProvidersRow, error)
 	SetNoSubscription(ctx context.Context, arg SetNoSubscriptionParams) error
 	SetProviderDefaultPolicy(ctx context.Context, arg SetProviderDefaultPolicyParams) error
+	SetProviderPhoto(ctx context.Context, arg SetProviderPhotoParams) error
 	SetProviderStatus(ctx context.Context, arg SetProviderStatusParams) error
 	SetReminderNotification(ctx context.Context, arg SetReminderNotificationParams) error
 	SetReminderStatus(ctx context.Context, arg SetReminderStatusParams) error

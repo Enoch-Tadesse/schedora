@@ -435,7 +435,7 @@ func (s *BookingService) cancelByDesk(ctx context.Context, tx pgx.Tx, c Caller, 
 	if err != nil {
 		return out, fmt.Errorf("insert reliability event: %w", err)
 	}
-	return out, nil
+	return out, emitReliabilityChanged(ctx, tx, s.d.Outbox, providerID)
 }
 
 func (s *BookingService) endByDesk(ctx context.Context, tx pgx.Tx, c Caller, providerID, bookingID string, expectedVersion int, reason string, ch statusChange) (BookingView, error) {

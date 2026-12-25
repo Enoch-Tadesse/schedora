@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -46,6 +47,27 @@ const (
 
 // ReliabilityWeights are the points each event costs.
 var ReliabilityWeights = map[string]int32{ReliabilityNoShow: 10, ReliabilityCancellation: 3, ReliabilityStaleRefund: 2}
+
+// ReliabilityWindow is how long an event counts.
+const ReliabilityWindow = 90 * 24 * time.Hour
+
+// Reliability bands shown to customers (TSP §5.11).
+const (
+	BandReliable        = "reliable"
+	BandUsuallyReliable = "usually_reliable"
+)
+
+// ReliabilityBand names the badge of a score; empty means no badge.
+func ReliabilityBand(score float64) string {
+	switch {
+	case score >= 90:
+		return BandReliable
+	case score >= 70:
+		return BandUsuallyReliable
+	default:
+		return ""
+	}
+}
 
 // Deposit types.
 const (

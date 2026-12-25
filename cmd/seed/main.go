@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 
 	// Embedded zone database: provider zones must load in minimal images.
@@ -82,6 +83,9 @@ func run() error {
 	}
 	if len(os.Args) == 3 && os.Args[1] == "verify-provider" {
 		return verifyProvider(ctx, conn, os.Args[2])
+	}
+	if len(os.Args) == 3 && os.Args[1] == "search-load" {
+		return seedSearchLoad(ctx, conn, os.Args[2])
 	}
 
 	tx, err := conn.Begin(ctx)
@@ -169,6 +173,62 @@ func verifyProvider(ctx context.Context, conn *pgx.Conn, slug string) error {
 	if tag.RowsAffected() != 1 {
 		return fmt.Errorf("no provider %s waiting for verification", slug)
 	}
+	return nil
+}
+
+// seedSearchLoad adds count synthetic businesses around Addis Ababa, each with
+// three services and next open slots, for tests/load/search.js.
+func seedSearchLoad(ctx context.Context, conn *pgx.Conn, count string) error {
+	n, err := strconv.Atoi(count)
+	if err != nil || n < 1 || n > 99_999 {
+		return fmt.Errorf("%q is not a number from 1 to 99999", count)
+	}
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	for _, s := range []struct {
+		what string
+		sql  string
+		args []any
+	}{
+		// The golden angle spreads the businesses evenly over 25 km.
+		{"providers", `INSERT INTO providers (id, slug, name, category, business_phone_e164, location, landmark, sub_city, region, status,
+				review_count, rating_sum, reliability_score, verified_at, created_at, updated_at)
+			SELECT 'prv_1' || lpad(i::text, 19, '0'), 'load-' || i, (ARRAY['Selam', 'Abay', 'Entoto', 'Sheger', 'Lucy'])[1 + i % 5] || ' Studio ' || i,
+				(ARRAY['salon', 'barber', 'clinic', 'tutor', 'spa', 'other'])[1 + i % 6], '+251911000123',
+				ST_Project(ST_SetSRID(ST_MakePoint(38.7613, 9.0108), 4326)::geography, 25000 * sqrt(i::float8 / $1::int), i * 2.39996),
+				'Behind the market', 'Bole', 'Addis Ababa', 'verified', i % 40, (i % 40) * (3 + i % 3), 100 - i % 41, now(), now(), now()
+			FROM generate_series(1, $1::int) i ON CONFLICT DO NOTHING`, []any{n}},
+		{"policies", `INSERT INTO policy_versions (id, provider_id, cancellation_cutoff_hours, late_cancel_consequence, reschedule_limit,
+				deposit_type, deposit_value, created_by_user_id, created_at)
+			SELECT 'pol_1' || right(p.id, 19), p.id, 24, 'strike', 2, 'none', 0, (SELECT user_id FROM identities WHERE subject = $1), now()
+			FROM providers p WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, []any{ownerSubject}},
+		{"default policies", `UPDATE providers SET default_policy_version_id = 'pol_1' || right(id, 19) WHERE slug LIKE 'load-%'`, nil},
+		{"staff", `INSERT INTO staff (id, provider_id, display_name, created_at, updated_at)
+			SELECT 'stf_1' || right(p.id, 19), p.id, 'Hana', now(), now() FROM providers p WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, nil},
+		{"services", `INSERT INTO services (id, provider_id, name, duration_minutes, price_minor, currency, created_at, updated_at)
+			SELECT 'svc_' || k || right(p.id, 19), p.id, (ARRAY['Haircut', 'Massage', 'Consultation'])[k], 30 * k, 10000 * k + 100 * (right(p.id, 3)::int % 90), 'ETB', now(), now()
+			FROM providers p, generate_series(1, 3) k WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, nil},
+		{"eligibility", `INSERT INTO staff_services (id, provider_id, staff_id, service_id, created_at)
+			SELECT gen_random_uuid(), s.provider_id, 'stf_1' || right(s.provider_id, 19), s.id, now()
+			FROM services s JOIN providers p ON p.id = s.provider_id WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, nil},
+		{"slots", `INSERT INTO next_open_slots (provider_id, service_id, slot_start, staff_id, computed_at)
+			SELECT s.provider_id, s.id, date_trunc('hour', now()) + (24 + right(s.id, 3)::int % 72) * interval '1 hour', 'stf_1' || right(s.provider_id, 19), now()
+			FROM services s JOIN providers p ON p.id = s.provider_id WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, nil},
+	} {
+		if _, err := tx.Exec(ctx, s.sql, s.args...); err != nil {
+			return fmt.Errorf("seed %s: %w", s.what, err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	if _, err := conn.Exec(ctx, `ANALYZE providers, services, staff_services, next_open_slots`); err != nil {
+		return fmt.Errorf("analyze: %w", err)
+	}
+	fmt.Printf("seeded %d businesses to search\n", n)
 	return nil
 }
 

@@ -396,7 +396,8 @@ SELECT
     ST_Y(location::geometry)::float8 AS lat,
     ST_X(location::geometry)::float8 AS lng,
     landmark, sub_city, woreda, time_zone, status, booking_mode,
-    payment_instructions, review_count, rating_sum
+    payment_instructions, review_count, rating_sum,
+    reliability_score::float8 AS reliability_score, photo_attachment_id
 FROM providers
 WHERE slug = @slug AND status IN ('verified', 'suspended') AND deleted_at IS NULL;
 

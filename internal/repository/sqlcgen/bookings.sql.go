@@ -572,7 +572,8 @@ SELECT
     ST_Y(location::geometry)::float8 AS lat,
     ST_X(location::geometry)::float8 AS lng,
     landmark, sub_city, woreda, time_zone, status, booking_mode,
-    payment_instructions, review_count, rating_sum
+    payment_instructions, review_count, rating_sum,
+    reliability_score::float8 AS reliability_score, photo_attachment_id
 FROM providers
 WHERE slug = $1 AND status IN ('verified', 'suspended') AND deleted_at IS NULL
 `
@@ -595,6 +596,8 @@ type GetPublicProviderRow struct {
 	PaymentInstructions pgtype.Text `json:"payment_instructions"`
 	ReviewCount         int32       `json:"review_count"`
 	RatingSum           int32       `json:"rating_sum"`
+	ReliabilityScore    float64     `json:"reliability_score"`
+	PhotoAttachmentID   pgtype.Text `json:"photo_attachment_id"`
 }
 
 func (q *Queries) GetPublicProvider(ctx context.Context, slug string) (GetPublicProviderRow, error) {
@@ -618,6 +621,8 @@ func (q *Queries) GetPublicProvider(ctx context.Context, slug string) (GetPublic
 		&i.PaymentInstructions,
 		&i.ReviewCount,
 		&i.RatingSum,
+		&i.ReliabilityScore,
+		&i.PhotoAttachmentID,
 	)
 	return i, err
 }

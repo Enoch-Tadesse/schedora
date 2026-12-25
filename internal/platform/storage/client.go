@@ -30,6 +30,35 @@ func (c *Client) Put(ctx context.Context, key, contentType string, data []byte) 
 	return c.put(ctx, key, contentType, data, http.StatusOK)
 }
 
+// Get reads the object stored under key, at most limit bytes.
+func (c *Client) Get(ctx context.Context, key string, limit int64) ([]byte, error) {
+	url, err := c.internal.Presign(http.MethodGet, key, putTTL)
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("storage: get %q: request not built", key)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		// The URL in this error is signed and must not reach a log.
+		return nil, fmt.Errorf("storage: get %q: request failed", key)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("storage: get %q: status %d", key, resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, fmt.Errorf("storage: get %q: %w", key, err)
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("storage: get %q: more than %d bytes", key, limit)
+	}
+	return data, nil
+}
+
 // CreateBucket makes the bucket unless it exists. Production buckets are made
 // by the deployment; this is for local stacks and tests.
 func (c *Client) CreateBucket(ctx context.Context) error {

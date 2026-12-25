@@ -410,6 +410,21 @@ func (e CancellationPreviewSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for CategoriesSuccessEnvelopeSuccess.
+const (
+	CategoriesSuccessEnvelopeSuccessTrue CategoriesSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the CategoriesSuccessEnvelopeSuccess enum.
+func (e CategoriesSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case CategoriesSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ClaimCodeSuccessEnvelopeSuccess.
 const (
 	ClaimCodeSuccessEnvelopeSuccessTrue ClaimCodeSuccessEnvelopeSuccess = true
@@ -1640,6 +1655,27 @@ func (e RefreshSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for ReliabilityBand.
+const (
+	LessThannil     ReliabilityBand = "<nil>"
+	Reliable        ReliabilityBand = "reliable"
+	UsuallyReliable ReliabilityBand = "usually_reliable"
+)
+
+// Valid indicates whether the value is a known member of the ReliabilityBand enum.
+func (e ReliabilityBand) Valid() bool {
+	switch e {
+	case LessThannil:
+		return true
+	case Reliable:
+		return true
+	case UsuallyReliable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScheduleChangeKind.
 const (
 	ScheduleChangeKindDayOff      ScheduleChangeKind = "day_off"
@@ -1721,6 +1757,21 @@ const (
 func (e ScheduleSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case ScheduleSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchPageSuccessEnvelopeSuccess.
+const (
+	SearchPageSuccessEnvelopeSuccessTrue SearchPageSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the SearchPageSuccessEnvelopeSuccess enum.
+func (e SearchPageSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case SearchPageSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -2801,6 +2852,21 @@ func (e RemoveMemberParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for SetProviderPhotoParamsXSchedoraClient.
+const (
+	SetProviderPhotoParamsXSchedoraClientWeb SetProviderPhotoParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SetProviderPhotoParamsXSchedoraClient enum.
+func (e SetProviderPhotoParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case SetProviderPhotoParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreatePolicyParamsXSchedoraClient.
 const (
 	CreatePolicyParamsXSchedoraClientWeb CreatePolicyParamsXSchedoraClient = "web"
@@ -3358,6 +3424,23 @@ type CancellationPreviewSuccessEnvelope struct {
 
 // CancellationPreviewSuccessEnvelopeSuccess defines model for CancellationPreviewSuccessEnvelope.Success.
 type CancellationPreviewSuccessEnvelopeSuccess bool
+
+// Categories defines model for Categories.
+type Categories struct {
+	Items []struct {
+		Key   string `json:"key"`
+		Label string `json:"label"`
+	} `json:"items"`
+}
+
+// CategoriesSuccessEnvelope defines model for CategoriesSuccessEnvelope.
+type CategoriesSuccessEnvelope struct {
+	Data    Categories                       `json:"data"`
+	Success CategoriesSuccessEnvelopeSuccess `json:"success"`
+}
+
+// CategoriesSuccessEnvelopeSuccess defines model for CategoriesSuccessEnvelope.Success.
+type CategoriesSuccessEnvelopeSuccess bool
 
 // ClaimAttendeeRequest defines model for ClaimAttendeeRequest.
 type ClaimAttendeeRequest struct {
@@ -4010,6 +4093,7 @@ type Provider struct {
 	MinNoticeMinutes             int                 `json:"min_notice_minutes"`
 	Name                         string              `json:"name"`
 	PaymentInstructions          *string             `json:"payment_instructions"`
+	PhotoUrl                     *string             `json:"photo_url"`
 	RatingAverage                *float32            `json:"rating_average"`
 	Region                       string              `json:"region"`
 	ReliabilityScore             float32             `json:"reliability_score"`
@@ -4071,6 +4155,32 @@ type ProviderBookingSuccessEnvelope struct {
 // ProviderBookingSuccessEnvelopeSuccess defines model for ProviderBookingSuccessEnvelope.Success.
 type ProviderBookingSuccessEnvelopeSuccess bool
 
+// ProviderCard defines model for ProviderCard.
+type ProviderCard struct {
+	Category   string  `json:"category"`
+	DistanceKm float32 `json:"distance_km"`
+
+	// EarliestSlot Null when the next free time is not known; ask for availability.
+	EarliestSlot *struct {
+		ServiceId string    `json:"service_id"`
+		StaffId   string    `json:"staff_id"`
+		Start     time.Time `json:"start"`
+	} `json:"earliest_slot"`
+	Id   string `json:"id"`
+	Name string `json:"name"`
+
+	// PhotoUrl Path of the photo; missing with low_bandwidth or without a photo.
+	PhotoUrl      *string  `json:"photo_url,omitempty"`
+	PriceFrom     Money    `json:"price_from"`
+	RatingAverage *float32 `json:"rating_average"`
+
+	// ReliabilityBand reliable (90 or more), usually_reliable (70 or more), or null for no badge.
+	ReliabilityBand *ReliabilityBand `json:"reliability_band"`
+	ReviewCount     int              `json:"review_count"`
+	Slug            string           `json:"slug"`
+	TimeZone        string           `json:"time_zone"`
+}
+
 // ProviderFailureReport defines model for ProviderFailureReport.
 type ProviderFailureReport struct {
 	AttachmentIds  []string   `json:"attachment_ids"`
@@ -4104,14 +4214,18 @@ type ProviderPage struct {
 	Location            LatLng                  `json:"location"`
 	Name                string                  `json:"name"`
 	PaymentInstructions *string                 `json:"payment_instructions"`
+	PhotoUrl            *string                 `json:"photo_url"`
 	RatingAverage       *float32                `json:"rating_average"`
-	ReviewCount         int                     `json:"review_count"`
-	Services            []ServiceSummary        `json:"services"`
-	Slug                string                  `json:"slug"`
-	Staff               []NamedRef              `json:"staff"`
-	SubCity             string                  `json:"sub_city"`
-	TimeZone            string                  `json:"time_zone"`
-	Woreda              *string                 `json:"woreda"`
+
+	// ReliabilityBand reliable (90 or more), usually_reliable (70 or more), or null for no badge.
+	ReliabilityBand *ReliabilityBand `json:"reliability_band"`
+	ReviewCount     int              `json:"review_count"`
+	Services        []ServiceSummary `json:"services"`
+	Slug            string           `json:"slug"`
+	Staff           []NamedRef       `json:"staff"`
+	SubCity         string           `json:"sub_city"`
+	TimeZone        string           `json:"time_zone"`
+	Woreda          *string          `json:"woreda"`
 }
 
 // ProviderPageBookingMode defines model for ProviderPage.BookingMode.
@@ -4322,6 +4436,9 @@ type RefreshSuccessEnvelope struct {
 // RefreshSuccessEnvelopeSuccess defines model for RefreshSuccessEnvelope.Success.
 type RefreshSuccessEnvelopeSuccess bool
 
+// ReliabilityBand reliable (90 or more), usually_reliable (70 or more), or null for no badge.
+type ReliabilityBand string
+
 // ReplacementCandidate defines model for ReplacementCandidate.
 type ReplacementCandidate struct {
 	DisplayName string `json:"display_name"`
@@ -4486,6 +4603,25 @@ type ScheduleSuccessEnvelope struct {
 // ScheduleSuccessEnvelopeSuccess defines model for ScheduleSuccessEnvelope.Success.
 type ScheduleSuccessEnvelopeSuccess bool
 
+// SearchPage defines model for SearchPage.
+type SearchPage struct {
+	// Alternatives Only on an empty first page.
+	Alternatives *struct {
+		Providers []ProviderCard `json:"providers"`
+	} `json:"alternatives,omitempty"`
+	Items      []ProviderCard `json:"items"`
+	NextCursor *string        `json:"next_cursor"`
+}
+
+// SearchPageSuccessEnvelope defines model for SearchPageSuccessEnvelope.
+type SearchPageSuccessEnvelope struct {
+	Data    SearchPage                       `json:"data"`
+	Success SearchPageSuccessEnvelopeSuccess `json:"success"`
+}
+
+// SearchPageSuccessEnvelopeSuccess defines model for SearchPageSuccessEnvelope.Success.
+type SearchPageSuccessEnvelopeSuccess bool
+
 // Service defines model for Service.
 type Service struct {
 	ArrivalNotes        *string                     `json:"arrival_notes"`
@@ -4597,6 +4733,12 @@ type SessionsPageSuccessEnvelopeSuccess bool
 // SetDefaultPolicyRequest defines model for SetDefaultPolicyRequest.
 type SetDefaultPolicyRequest struct {
 	PolicyVersionId string `json:"policy_version_id"`
+}
+
+// SetProviderPhotoRequest defines model for SetProviderPhotoRequest.
+type SetProviderPhotoRequest struct {
+	// AttachmentId An upload with the purpose provider_photo, or null to remove the photo.
+	AttachmentId *string `json:"attachment_id"`
 }
 
 // Staff defines model for Staff.
@@ -4936,6 +5078,11 @@ type UnsupportedMediaType = ErrorEnvelope
 
 // ValidationFailed defines model for ValidationFailed.
 type ValidationFailed = ErrorEnvelope
+
+// GetQrCodeParams defines parameters for GetQrCode.
+type GetQrCodeParams struct {
+	Size *int `form:"size,omitempty" json:"size,omitempty"`
+}
 
 // UploadAttachmentParams defines parameters for UploadAttachment.
 type UploadAttachmentParams struct {
@@ -5466,6 +5613,15 @@ type ListNotificationFailuresParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// SetProviderPhotoParams defines parameters for SetProviderPhoto.
+type SetProviderPhotoParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient SetProviderPhotoParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// SetProviderPhotoParamsXSchedoraClient defines parameters for SetProviderPhoto.
+type SetProviderPhotoParamsXSchedoraClient string
+
 // ListPoliciesParams defines parameters for ListPolicies.
 type ListPoliciesParams struct {
 	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
@@ -5637,6 +5793,29 @@ type CreateQuoteParams struct {
 // CreateQuoteParamsXSchedoraClient defines parameters for CreateQuote.
 type CreateQuoteParamsXSchedoraClient string
 
+// SearchProvidersParams defines parameters for SearchProviders.
+type SearchProvidersParams struct {
+	Lat      float64  `form:"lat" json:"lat"`
+	Lng      float64  `form:"lng" json:"lng"`
+	RadiusKm *float64 `form:"radius_km,omitempty" json:"radius_km,omitempty"`
+	Category *string  `form:"category,omitempty" json:"category,omitempty"`
+
+	// Q Business name, at least 2 characters.
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// ServiceQ Service name, at least 2 characters.
+	ServiceQ      *string  `form:"service_q,omitempty" json:"service_q,omitempty"`
+	PriceMaxMinor *int64   `form:"price_max_minor,omitempty" json:"price_max_minor,omitempty"`
+	RatingMin     *float64 `form:"rating_min,omitempty" json:"rating_min,omitempty"`
+
+	// LowBandwidth Leaves out photos.
+	LowBandwidth *bool `form:"low_bandwidth,omitempty" json:"low_bandwidth,omitempty"`
+
+	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetStaffFeedParams defines parameters for GetStaffFeed.
 type GetStaffFeedParams struct {
 	// Key Feed key; a missing or wrong key is 404.
@@ -5724,6 +5903,9 @@ type SetDefaultPolicyJSONRequestBody = SetDefaultPolicyRequest
 // CreateMemberInviteJSONRequestBody defines body for CreateMemberInvite for application/json ContentType.
 type CreateMemberInviteJSONRequestBody = CreateMemberInviteRequest
 
+// SetProviderPhotoJSONRequestBody defines body for SetProviderPhoto for application/json ContentType.
+type SetProviderPhotoJSONRequestBody = SetProviderPhotoRequest
+
 // CreatePolicyJSONRequestBody defines body for CreatePolicy for application/json ContentType.
 type CreatePolicyJSONRequestBody = CreatePolicyRequest
 
@@ -5762,6 +5944,12 @@ type ServerInterface interface {
 	// GetHealthz Liveness check
 	// (GET /healthz)
 	GetHealthz(w http.ResponseWriter, r *http.Request)
+	// GetMedia Photo that a business shows
+	// (GET /media/{attachment_id})
+	GetMedia(w http.ResponseWriter, r *http.Request, attachmentId string)
+	// GetQrCode QR code of a business's booking link
+	// (GET /qr/{file})
+	GetQrCode(w http.ResponseWriter, r *http.Request, file string, params GetQrCodeParams)
 	// GetReadyz Readiness check for PostgreSQL and Redis
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
@@ -5831,6 +6019,9 @@ type ServerInterface interface {
 	// RescheduleBooking Move the customer's own confirmed booking
 	// (POST /v1/bookings/{booking_id}/reschedule)
 	RescheduleBooking(w http.ResponseWriter, r *http.Request, bookingId string, params RescheduleBookingParams)
+	// ListCategories Kinds of businesses
+	// (GET /v1/categories)
+	ListCategories(w http.ResponseWriter, r *http.Request)
 	// GetManagedBooking The booking behind a manage link
 	// (GET /v1/manage/{token})
 	GetManagedBooking(w http.ResponseWriter, r *http.Request, token string)
@@ -5966,6 +6157,9 @@ type ServerInterface interface {
 	// ListNotificationFailures Customers whose latest message did not arrive
 	// (GET /v1/providers/{provider_id}/notification-failures)
 	ListNotificationFailures(w http.ResponseWriter, r *http.Request, providerId string, params ListNotificationFailuresParams)
+	// SetProviderPhoto Show or remove the business photo
+	// (PUT /v1/providers/{provider_id}/photo)
+	SetProviderPhoto(w http.ResponseWriter, r *http.Request, providerId string, params SetProviderPhotoParams)
 	// ListPolicies List policy versions, newest first
 	// (GET /v1/providers/{provider_id}/policies)
 	ListPolicies(w http.ResponseWriter, r *http.Request, providerId string, params ListPoliciesParams)
@@ -6035,6 +6229,9 @@ type ServerInterface interface {
 	// CreateQuote Price a booking and run every check except the insert
 	// (POST /v1/quotes)
 	CreateQuote(w http.ResponseWriter, r *http.Request, params CreateQuoteParams)
+	// SearchProviders Businesses around a place
+	// (GET /v1/search/providers)
+	SearchProviders(w http.ResponseWriter, r *http.Request, params SearchProvidersParams)
 	// GetStaffFeed Staff calendar feed
 	// (GET /v1/staff/{staff_id}/calendar.ics)
 	GetStaffFeed(w http.ResponseWriter, r *http.Request, staffId string, params GetStaffFeedParams)
@@ -6046,6 +6243,18 @@ type Unimplemented struct{}
 // GetHealthz Liveness check
 // (GET /healthz)
 func (_ Unimplemented) GetHealthz(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMedia Photo that a business shows
+// (GET /media/{attachment_id})
+func (_ Unimplemented) GetMedia(w http.ResponseWriter, r *http.Request, attachmentId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetQrCode QR code of a business's booking link
+// (GET /qr/{file})
+func (_ Unimplemented) GetQrCode(w http.ResponseWriter, r *http.Request, file string, params GetQrCodeParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6184,6 +6393,12 @@ func (_ Unimplemented) CreateProviderFailureReport(w http.ResponseWriter, r *htt
 // RescheduleBooking Move the customer's own confirmed booking
 // (POST /v1/bookings/{booking_id}/reschedule)
 func (_ Unimplemented) RescheduleBooking(w http.ResponseWriter, r *http.Request, bookingId string, params RescheduleBookingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCategories Kinds of businesses
+// (GET /v1/categories)
+func (_ Unimplemented) ListCategories(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -6457,6 +6672,12 @@ func (_ Unimplemented) ListNotificationFailures(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// SetProviderPhoto Show or remove the business photo
+// (PUT /v1/providers/{provider_id}/photo)
+func (_ Unimplemented) SetProviderPhoto(w http.ResponseWriter, r *http.Request, providerId string, params SetProviderPhotoParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListPolicies List policy versions, newest first
 // (GET /v1/providers/{provider_id}/policies)
 func (_ Unimplemented) ListPolicies(w http.ResponseWriter, r *http.Request, providerId string, params ListPoliciesParams) {
@@ -6595,6 +6816,12 @@ func (_ Unimplemented) CreateQuote(w http.ResponseWriter, r *http.Request, param
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// SearchProviders Businesses around a place
+// (GET /v1/search/providers)
+func (_ Unimplemented) SearchProviders(w http.ResponseWriter, r *http.Request, params SearchProvidersParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetStaffFeed Staff calendar feed
 // (GET /v1/staff/{staff_id}/calendar.ics)
 func (_ Unimplemented) GetStaffFeed(w http.ResponseWriter, r *http.Request, staffId string, params GetStaffFeedParams) {
@@ -6615,6 +6842,74 @@ func (siw *ServerInterfaceWrapper) GetHealthz(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetHealthz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMedia operation middleware
+func (siw *ServerInterfaceWrapper) GetMedia(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "attachment_id" -------------
+	var attachmentId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "attachment_id", chi.URLParam(r, "attachment_id"), &attachmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attachment_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMedia(w, r, attachmentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetQrCode operation middleware
+func (siw *ServerInterfaceWrapper) GetQrCode(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "file" -------------
+	var file string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "file", chi.URLParam(r, "file"), &file, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "file", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetQrCodeParams
+
+	// ------------- Optional query parameter "size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "size", r.URL.Query(), &params.Size, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "size"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "size", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetQrCode(w, r, file, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7761,6 +8056,20 @@ func (siw *ServerInterfaceWrapper) RescheduleBooking(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RescheduleBooking(w, r, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCategories operation middleware
+func (siw *ServerInterfaceWrapper) ListCategories(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCategories(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10231,6 +10540,60 @@ func (siw *ServerInterfaceWrapper) ListNotificationFailures(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// SetProviderPhoto operation middleware
+func (siw *ServerInterfaceWrapper) SetProviderPhoto(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SetProviderPhotoParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient SetProviderPhotoParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetProviderPhoto(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPolicies operation middleware
 func (siw *ServerInterfaceWrapper) ListPolicies(w http.ResponseWriter, r *http.Request) {
 
@@ -11443,6 +11806,169 @@ func (siw *ServerInterfaceWrapper) CreateQuote(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// SearchProviders operation middleware
+func (siw *ServerInterfaceWrapper) SearchProviders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SearchProvidersParams
+
+	// ------------- Required query parameter "lat" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "lat", r.URL.Query(), &params.Lat, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lat"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lat", Err: err})
+		}
+		return
+	}
+
+	// ------------- Required query parameter "lng" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "lng", r.URL.Query(), &params.Lng, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lng"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lng", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "radius_km" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "radius_km", r.URL.Query(), &params.RadiusKm, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "radius_km"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "radius_km", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "service_q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "service_q", r.URL.Query(), &params.ServiceQ, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "service_q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "price_max_minor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "price_max_minor", r.URL.Query(), &params.PriceMaxMinor, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "price_max_minor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "price_max_minor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "rating_min" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rating_min", r.URL.Query(), &params.RatingMin, runtime.BindQueryParameterOptions{Type: "number", Format: "double"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "rating_min"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rating_min", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "low_bandwidth" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "low_bandwidth", r.URL.Query(), &params.LowBandwidth, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "low_bandwidth"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "low_bandwidth", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SearchProviders(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetStaffFeed operation middleware
 func (siw *ServerInterfaceWrapper) GetStaffFeed(w http.ResponseWriter, r *http.Request) {
 
@@ -11660,6 +12186,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/v1/providers/{provider_id}", wrapper.UpdateProvider)
 	})
 	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/v1/providers/{provider_id}/photo", wrapper.SetProviderPhoto)
+	})
+	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/v1/providers/{provider_id}/default-policy", wrapper.SetDefaultPolicy)
 	})
 	r.Group(func(r chi.Router) {
@@ -11730,6 +12259,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/public-holidays", wrapper.ListPublicHolidays)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/categories", wrapper.ListCategories)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/search/providers", wrapper.SearchProviders)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/media/{attachment_id}", wrapper.GetMedia)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/qr/{file}", wrapper.GetQrCode)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/public/providers/{slug}", wrapper.GetPublicProvider)

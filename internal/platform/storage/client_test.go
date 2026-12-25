@@ -46,6 +46,15 @@ func TestClient_StoresWithItsTypeAndSignsDownloads(t *testing.T) {
 	if string(body) != "pixels" || resp.Header.Get("Content-Type") != "image/png" {
 		t.Errorf("download = %q as %s", body, resp.Header.Get("Content-Type"))
 	}
+	if got, err := c.Get(ctx, "evidence/a", 6); err != nil || string(got) != "pixels" {
+		t.Errorf("read back = %q, %v", got, err)
+	}
+	if _, err := c.Get(ctx, "evidence/a", 5); err == nil {
+		t.Error("read more than the limit")
+	}
+	if _, err := c.Get(ctx, "evidence/missing", 6); err == nil || strings.Contains(err.Error(), "Signature") {
+		t.Errorf("missing object = %v, want an error without the signed URL", err)
+	}
 	bare, err := http.Get(strings.SplitN(url, "?", 2)[0]) // #nosec G107 -- test URL
 	if err != nil {
 		t.Fatal(err)

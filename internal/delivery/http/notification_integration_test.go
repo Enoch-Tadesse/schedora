@@ -128,6 +128,7 @@ func (r *notifyRig) newWorker(t *testing.T) (*worker.OutboxDispatcher, *worker.P
 	t.Helper()
 	d := worker.NewOutboxDispatcher(r.workerPool, r.logger, nil)
 	worker.RegisterAvailabilityHandlers(d, nopBumper{}, r.clock)
+	worker.RegisterReliabilityHandler(d, r.clock)
 	worker.RegisterNotificationHandlers(d, usecase.NewNotifier(r.clock))
 	return d, worker.NewPushSender(usecase.NewPusher(usecase.PusherDeps{
 		DB: r.workerPool, Client: r.push, Signer: pushSigner(t), Logger: r.logger, APIBaseURL: "https://api.schedora.test",

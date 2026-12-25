@@ -50,6 +50,16 @@ func (s *memStore) PresignGet(key string) (string, error) {
 	return "https://files.test/" + key + "?signed", nil
 }
 
+func (s *memStore) Get(_ context.Context, key string, _ int64) ([]byte, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	data, ok := s.objects[key]
+	if !ok || s.down {
+		return nil, errors.New("no such object")
+	}
+	return slices.Clone(data), nil
+}
+
 func disputePath(bookingID string) string { return "/v1/bookings/" + bookingID + "/disputes" }
 
 func reportPath(bookingID string) string {

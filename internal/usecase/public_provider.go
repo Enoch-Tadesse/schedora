@@ -11,8 +11,7 @@ import (
 	"github.com/schedora/schedora/internal/repository/sqlcgen"
 )
 
-// PublicProviderView is the TSP §4.4 ProviderPage. photo_url arrives with
-// attachments (S15).
+// PublicProviderView is the TSP §4.4 ProviderPage.
 type PublicProviderView struct {
 	ID                  string              `json:"id"`
 	Slug                string              `json:"slug"`
@@ -29,6 +28,8 @@ type PublicProviderView struct {
 	PaymentInstructions *string             `json:"payment_instructions"`
 	RatingAverage       *float64            `json:"rating_average"`
 	ReviewCount         int                 `json:"review_count"`
+	ReliabilityBand     *string             `json:"reliability_band"`
+	PhotoURL            *string             `json:"photo_url"`
 	AcceptingBookings   bool                `json:"accepting_bookings"`
 	Services            []PublicServiceView `json:"services"`
 	Staff               []NamedView         `json:"staff"`
@@ -73,6 +74,7 @@ func (s *AvailabilityService) GetPublicProvider(ctx context.Context, slug string
 			Location: LatLng{Lat: p.Lat, Lng: p.Lng}, Landmark: p.Landmark, SubCity: p.SubCity,
 			Woreda: nonEmpty(p.Woreda.String), TimeZone: p.TimeZone, BookingMode: p.BookingMode,
 			PaymentInstructions: nonEmpty(p.PaymentInstructions.String), ReviewCount: int(p.ReviewCount),
+			ReliabilityBand: nonEmpty(provider.ReliabilityBand(p.ReliabilityScore)), PhotoURL: photoURL(p.PhotoAttachmentID),
 			AcceptingBookings: p.Status == "verified", Services: []PublicServiceView{}, Staff: []NamedView{},
 		}
 		if p.ReviewCount > 0 {

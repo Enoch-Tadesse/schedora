@@ -453,6 +453,39 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/photo:
+    put:
+      operationId: setProviderPhoto
+      summary: Show or remove the business photo
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetProviderPhotoRequest"
+      responses:
+        "200":
+          description: Updated business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/providers/{provider_id}/default-policy:
     put:
       operationId: setDefaultPolicy
@@ -1247,6 +1280,153 @@ paths:
                 $ref: "#/components/schemas/PublicHolidaysSuccessEnvelope"
         "400":
           $ref: "#/components/responses/ValidationFailed"
+  /v1/categories:
+    get:
+      operationId: listCategories
+      summary: Kinds of businesses
+      tags:
+      - public
+      responses:
+        "200":
+          description: Categories in display order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoriesSuccessEnvelope"
+  /v1/search/providers:
+    get:
+      operationId: searchProviders
+      summary: Businesses around a place
+      description: |
+        Public. Verified businesses with a bookable service, ordered by distance band
+        (up to 2 km, 5 km, further), earliest free time, reliability and rating.
+        The price and the time are those of the services that match the filters.
+        An empty first page brings alternatives within twice the radius.
+      tags:
+      - public
+      parameters:
+      - name: lat
+        in: query
+        required: true
+        schema:
+          type: number
+          format: double
+      - name: lng
+        in: query
+        required: true
+        schema:
+          type: number
+          format: double
+      - name: radius_km
+        in: query
+        schema:
+          type: number
+          format: double
+          minimum: 1
+          maximum: 50
+          default: 5
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        description: Business name, at least 2 characters.
+        schema:
+          type: string
+      - name: service_q
+        in: query
+        description: Service name, at least 2 characters.
+        schema:
+          type: string
+      - name: price_max_minor
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: rating_min
+        in: query
+        schema:
+          type: number
+          format: double
+          minimum: 1
+          maximum: 5
+      - name: low_bandwidth
+        in: query
+        description: Leaves out photos.
+        schema:
+          type: boolean
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of businesses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /media/{attachment_id}:
+    get:
+      operationId: getMedia
+      summary: Photo that a business shows
+      tags:
+      - public
+      parameters:
+      - name: attachment_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The picture
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /qr/{file}:
+    get:
+      operationId: getQrCode
+      summary: QR code of a business's booking link
+      tags:
+      - public
+      parameters:
+      - name: file
+        in: path
+        required: true
+        description: The link name with the ending .png.
+        schema:
+          type: string
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 128
+          maximum: 1024
+          default: 512
+      responses:
+        "200":
+          description: The code
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/public/providers/{slug}:
     get:
       operationId: getPublicProvider
@@ -3648,6 +3828,7 @@ components:
       - default_policy_version_id
       - reliability_score
       - rating_average
+      - photo_url
       - accepting_bookings
       - suspended_at
       - verified_at
@@ -3739,6 +3920,10 @@ components:
         rating_average:
           type:
           - number
+          - "null"
+        photo_url:
+          type:
+          - string
           - "null"
         accepting_bookings:
           type: boolean
@@ -4909,6 +5094,147 @@ components:
           type: array
           items:
             type: string
+    Categories:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - key
+            - label
+            properties:
+              key:
+                type: string
+              label:
+                type: string
+    CategoriesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Categories"
+    ReliabilityBand:
+      type:
+      - string
+      - "null"
+      description: reliable (90 or more), usually_reliable (70 or more), or null for no badge.
+      enum:
+      - reliable
+      - usually_reliable
+      - null
+    ProviderCard:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - category
+      - time_zone
+      - distance_km
+      - rating_average
+      - review_count
+      - price_from
+      - earliest_slot
+      - reliability_band
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        time_zone:
+          type: string
+        distance_km:
+          type: number
+        rating_average:
+          type:
+          - number
+          - "null"
+        review_count:
+          type: integer
+        price_from:
+          $ref: "#/components/schemas/Money"
+        earliest_slot:
+          description: Null when the next free time is not known; ask for availability.
+          oneOf:
+          - type: object
+            required:
+            - start
+            - service_id
+            - staff_id
+            properties:
+              start:
+                type: string
+                format: date-time
+              service_id:
+                type: string
+              staff_id:
+                type: string
+          - type: "null"
+        reliability_band:
+          $ref: "#/components/schemas/ReliabilityBand"
+        photo_url:
+          type: string
+          description: Path of the photo; missing with low_bandwidth or without a photo.
+    SearchPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderCard"
+        next_cursor:
+          type:
+          - string
+          - "null"
+        alternatives:
+          type: object
+          description: Only on an empty first page.
+          required:
+          - providers
+          properties:
+            providers:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProviderCard"
+    SearchPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/SearchPage"
+    SetProviderPhotoRequest:
+      type: object
+      required:
+      - attachment_id
+      properties:
+        attachment_id:
+          type:
+          - string
+          - "null"
+          description: An upload with the purpose provider_photo, or null to remove the photo.
     ProviderPage:
       type: object
       required:
@@ -4927,6 +5253,8 @@ components:
       - payment_instructions
       - rating_average
       - review_count
+      - reliability_band
+      - photo_url
       - accepting_bookings
       - services
       - staff
@@ -4972,6 +5300,12 @@ components:
           - "null"
         review_count:
           type: integer
+        reliability_band:
+          $ref: "#/components/schemas/ReliabilityBand"
+        photo_url:
+          type:
+          - string
+          - "null"
         accepting_bookings:
           type: boolean
         services:

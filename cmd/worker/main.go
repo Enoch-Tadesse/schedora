@@ -65,6 +65,7 @@ func run() error {
 
 	dispatcher := worker.NewOutboxDispatcher(db, logger, m)
 	worker.RegisterAvailabilityHandlers(dispatcher, availcache.New(rdb, ""), clock.System{})
+	worker.RegisterReliabilityHandler(dispatcher, clock.System{})
 	worker.RegisterNotificationHandlers(dispatcher, usecase.NewNotifier(clock.System{}))
 	pushClient, err := push.NewClient(cfg.Push)
 	if err != nil {
@@ -109,6 +110,11 @@ func run() error {
 	})
 	go worker.Daily(ctx, clock.System{}, 2*time.Hour, "strike_expiry", logger, func(ctx context.Context) error {
 		_, err := worker.ExpireStrikes(ctx, db)
+		return err
+	})
+
+	go worker.Daily(ctx, clock.System{}, time.Hour, "reliability_scores", logger, func(ctx context.Context) error {
+		_, err := worker.RecomputeReliability(ctx, db)
 		return err
 	})
 

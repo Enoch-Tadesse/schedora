@@ -26,6 +26,7 @@ var attachmentPurposes = []string{"evidence", "payment_proof", "verification_doc
 type ObjectStore interface {
 	Put(ctx context.Context, key, contentType string, data []byte) error
 	PresignGet(key string) (string, error)
+	Get(ctx context.Context, key string, limit int64) ([]byte, error)
 }
 
 // AttachmentService stores uploaded files and decides who opens them (S10-T02).

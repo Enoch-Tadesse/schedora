@@ -328,6 +328,7 @@ type Provider struct {
 	CreatedAt                    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt                    pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt                    pgtype.Timestamptz `json:"deleted_at"`
+	PhotoAttachmentID            pgtype.Text        `json:"photo_attachment_id"`
 }
 
 type ProviderFailureReport struct {

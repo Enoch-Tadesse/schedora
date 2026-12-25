@@ -312,6 +312,23 @@ export interface paths {
         patch: operations["updateProvider"];
         trace?: never;
     };
+    "/v1/providers/{provider_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Show or remove the business photo */
+        put: operations["setProviderPhoto"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/providers/{provider_id}/default-policy": {
         parameters: {
             query?: never;
@@ -647,6 +664,80 @@ export interface paths {
         };
         /** Public holidays of a Gregorian year */
         get: operations["listPublicHolidays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kinds of businesses */
+        get: operations["listCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Businesses around a place
+         * @description Public. Verified businesses with a bookable service, ordered by distance band
+         *     (up to 2 km, 5 km, further), earliest free time, reliability and rating.
+         *     The price and the time are those of the services that match the filters.
+         *     An empty first page brings alternatives within twice the radius.
+         */
+        get: operations["searchProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Photo that a business shows */
+        get: operations["getMedia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/qr/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** QR code of a business's booking link */
+        get: operations["getQrCode"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1783,6 +1874,7 @@ export interface components {
             default_policy_version_id: string | null;
             reliability_score: number;
             rating_average: number | null;
+            photo_url: string | null;
             accepting_bookings: boolean;
             /** Format: date-time */
             suspended_at: string | null;
@@ -2234,6 +2326,60 @@ export interface components {
             options: components["schemas"]["BookingOption"][];
             eligible_staff_ids: string[];
         };
+        Categories: {
+            items: {
+                key: string;
+                label: string;
+            }[];
+        };
+        CategoriesSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Categories"];
+        };
+        /**
+         * @description reliable (90 or more), usually_reliable (70 or more), or null for no badge.
+         * @enum {string|null}
+         */
+        ReliabilityBand: "reliable" | "usually_reliable" | null;
+        ProviderCard: {
+            id: string;
+            slug: string;
+            name: string;
+            category: string;
+            time_zone: string;
+            distance_km: number;
+            rating_average: number | null;
+            review_count: number;
+            price_from: components["schemas"]["Money"];
+            /** @description Null when the next free time is not known; ask for availability. */
+            earliest_slot: {
+                /** Format: date-time */
+                start: string;
+                service_id: string;
+                staff_id: string;
+            } | null;
+            reliability_band: components["schemas"]["ReliabilityBand"];
+            /** @description Path of the photo; missing with low_bandwidth or without a photo. */
+            photo_url?: string;
+        };
+        SearchPage: {
+            items: components["schemas"]["ProviderCard"][];
+            next_cursor: string | null;
+            /** @description Only on an empty first page. */
+            alternatives?: {
+                providers: components["schemas"]["ProviderCard"][];
+            };
+        };
+        SearchPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["SearchPage"];
+        };
+        SetProviderPhotoRequest: {
+            /** @description An upload with the purpose provider_photo, or null to remove the photo. */
+            attachment_id: string | null;
+        };
         ProviderPage: {
             id: string;
             slug: string;
@@ -2251,6 +2397,8 @@ export interface components {
             payment_instructions: string | null;
             rating_average: number | null;
             review_count: number;
+            reliability_band: components["schemas"]["ReliabilityBand"];
+            photo_url: string | null;
             accepting_bookings: boolean;
             services: components["schemas"]["ServiceSummary"][];
             staff: components["schemas"]["NamedRef"][];
@@ -3554,6 +3702,38 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    setProviderPhoto: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProviderPhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated business */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     setDefaultPolicy: {
         parameters: {
             query?: never;
@@ -4272,6 +4452,115 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationFailed"];
+        };
+    };
+    listCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Categories in display order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoriesSuccessEnvelope"];
+                };
+            };
+        };
+    };
+    searchProviders: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+                radius_km?: number;
+                category?: string;
+                /** @description Business name, at least 2 characters. */
+                q?: string;
+                /** @description Service name, at least 2 characters. */
+                service_q?: string;
+                price_max_minor?: number;
+                rating_min?: number;
+                /** @description Leaves out photos. */
+                low_bandwidth?: boolean;
+                /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of businesses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchPageSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    getMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getQrCode: {
+        parameters: {
+            query?: {
+                size?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The link name with the ending .png. */
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The code */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
         };
     };
     getPublicProvider: {
