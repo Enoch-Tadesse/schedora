@@ -212,6 +212,8 @@ export interface RequestOptions {
   returnTo?: string;
   /** Sent as Idempotency-Key; reuse it when retrying the same user action. */
   idempotencyKey?: string;
+  /** Resolves without data when the answer is a redirect, instead of following it. */
+  checkOnly?: boolean;
   /** Overrides the default timeout (15 seconds for writes, none for reads). */
   timeoutMs?: number;
 }
@@ -257,6 +259,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         credentials: "include",
         headers,
         body: payload,
+        redirect: options.checkOnly ? "manual" : "follow",
         signal: controller?.signal,
       });
       observe(response);
@@ -306,6 +309,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     } else {
       throw initialErr;
     }
+  }
+
+  if (options.checkOnly && res.type === "opaqueredirect") {
+    return undefined as T;
   }
 
   if (!res.ok) {

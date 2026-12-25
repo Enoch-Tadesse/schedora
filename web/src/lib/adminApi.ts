@@ -46,3 +46,24 @@ export const adminApi = {
 
 /** Opens in a new tab: the server redirects to a link that works for five minutes. */
 export const fileHref = (id: string) => `/v1/attachments/${enc(id)}`;
+
+/**
+ * Opens a file in a new tab once this session may see it: the tab itself can
+ * neither refresh the session nor ask for the two-step code. It opens before
+ * the check, since browsers only allow that straight from the click.
+ */
+export async function openFile(id: string): Promise<void> {
+  const tab = window.open("", "_blank");
+  try {
+    await apiRequest<unknown>(fileHref(id), { checkOnly: true });
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+  if (!tab) {
+    window.location.assign(fileHref(id));
+    return;
+  }
+  tab.opener = null;
+  tab.location.replace(fileHref(id));
+}

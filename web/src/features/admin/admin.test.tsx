@@ -110,6 +110,28 @@ describe("application review (ADM-02)", () => {
     expect(sent).toEqual([{ status: "approved", reason: "All fine" }]);
   });
 
+  it("refreshes the session before a document opens, and closes the tab when it may not", async () => {
+    const FILE = "/v1/attachments/att_1";
+    const tab = { opener: window, close: vi.fn(), location: { replace: vi.fn() } };
+    vi.stubGlobal("open", vi.fn(() => tab));
+    // What fetch answers for a redirect that it was told not to follow.
+    const redirect = Object.defineProperties(new Response(null), { type: { value: "opaqueredirect" }, ok: { value: false }, status: { value: 0 } });
+    const answers = [apiError(401, "UNAUTHENTICATED", "expired"), redirect, apiError(404, "NOT_FOUND", "gone")];
+    const mock = open("/admin/applications/pap_1", {
+      [PATH]: detail,
+      [FILE]: () => answers.shift() ?? apiError(500, "INTERNAL_ERROR", "unexpected"),
+      "/v1/auth/refresh": () => ok({}),
+    });
+    const link = await screen.findByRole("link", { name: "Document 1" });
+    fireEvent.click(link);
+    await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith(FILE));
+    expect(mock.mock.calls.filter(([url]) => String(url) === "/v1/auth/refresh")).toHaveLength(1);
+    expect(tab.close).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(await screen.findByText(messages.fileNotOpened)).toBeInTheDocument();
+    expect(tab.close).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects with the missing items and returns to the queue", async () => {
     let sent: unknown;
     open("/admin/applications/pap_1", {
