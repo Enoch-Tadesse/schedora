@@ -150,6 +150,16 @@ func (s *Server) CreateDispute(w http.ResponseWriter, r *http.Request, bookingID
 	})
 }
 
+// ListProviderFailureReports handles GET /v1/bookings/{booking_id}/provider-failure-reports.
+func (s *Server) ListProviderFailureReports(w http.ResponseWriter, r *http.Request, bookingID string) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.bookings.ListReports(r.Context(), c.UserID, bookingID)
+	s.respond(w, r, http.StatusOK, map[string]any{"items": out}, err)
+}
+
 // ListDisputes handles GET /v1/bookings/{booking_id}/disputes.
 func (s *Server) ListDisputes(w http.ResponseWriter, r *http.Request, bookingID string) {
 	c, ok := s.bookingCaller(w, r)

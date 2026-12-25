@@ -1012,7 +1012,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The report about the customer's own booking, if any */
+        get: operations["listProviderFailureReports"];
         put?: never;
         /**
          * Report that the business did not serve the customer
@@ -2943,6 +2944,13 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             resolved_at: string | null;
+        };
+        ProviderFailureReportsSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: {
+                items: components["schemas"]["ProviderFailureReport"][];
+            };
         };
         ProviderFailureReportSuccessEnvelope: {
             /** @enum {boolean} */
@@ -5405,6 +5413,30 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
             429: components["responses"]["RateLimited"];
+        };
+    };
+    listProviderFailureReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description None or one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderFailureReportsSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
     createProviderFailureReport: {

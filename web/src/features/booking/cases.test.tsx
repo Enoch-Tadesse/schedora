@@ -45,6 +45,7 @@ function open(path: string, state: { booking: ReturnType<typeof booking> }, hand
     "/v1/bookings/bkg_1": () => ok(state.booking),
     "/v1/bookings/bkg_1/history": () => ok({ items: [], next_cursor: null }),
     [DISPUTES]: () => ok({ items: [] }),
+    [REPORTS]: () => ok({ items: [] }),
     ...handlers,
   });
   renderApp(path);
@@ -216,7 +217,10 @@ describe("report (CUS-07)", () => {
     vi.setSystemTime(new Date("2026-06-02T07:20:00Z"));
     const state = { booking: booking(during) };
     const sent = open("/bookings/bkg_1", state, {
-      [REPORTS]: () => {
+      [REPORTS]: (init) => {
+        if (init?.method !== "POST") {
+          return ok({ items: [] });
+        }
         state.booking = booking({ ...during, open_report: true });
         return json(201, { success: true, data: { id: "pfr_1" } });
       },
@@ -228,6 +232,17 @@ describe("report (CUS-07)", () => {
     expect(await screen.findByText(messages.reportOpen)).toBeInTheDocument();
     expect(JSON.parse(String(sent(REPORTS)[0]?.body))).toEqual({ description: "The shop was closed.", attachment_ids: [] });
     expect(screen.queryByRole("link", { name: messages.reportProblem })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["upheld", messages.reportDecidedUpheld],
+    ["rejected", messages.reportDecidedRejected],
+  ])("shows the customer an %s report with the note", async (status, text) => {
+    open("/bookings/bkg_1", { booking: booking(during) }, {
+      [REPORTS]: () => ok({ items: [{ id: "pfr_1", status, resolution_note: "We called the shop." }] }),
+    });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.getByText("We called the shop.")).toBeInTheDocument();
   });
 
   it("says when it is too late", async () => {

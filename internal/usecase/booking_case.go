@@ -143,10 +143,39 @@ func disputeView(r sqlcgen.ListBookingDisputesRow) DisputeView {
 	}
 }
 
-// ListDisputes returns the disputes of the customer's own booking: none or one.
+// ListDisputes returns the dispute of a booking of the caller, if any.
 func (s *BookingService) ListDisputes(ctx context.Context, customerID, bookingID string) ([]DisputeView, error) {
 	out := []DisputeView{}
-	err := s.asCustomer(ctx, customerID, func(ctx context.Context, q *sqlcgen.Queries) error {
+	err := s.ownCases(ctx, customerID, bookingID, func(ctx context.Context, q *sqlcgen.Queries) error {
+		rows, err := q.ListBookingDisputes(ctx, bookingID)
+		for _, r := range rows {
+			out = append(out, disputeView(r))
+		}
+		return err
+	})
+	return out, err
+}
+
+// ListReports returns the provider-failure report of a booking of the caller,
+// if any.
+func (s *BookingService) ListReports(ctx context.Context, customerID, bookingID string) ([]ReportView, error) {
+	out := []ReportView{}
+	err := s.ownCases(ctx, customerID, bookingID, func(ctx context.Context, q *sqlcgen.Queries) error {
+		r, err := q.GetBookingReport(ctx, bookingID)
+		if isNotFound(err) {
+			return nil
+		}
+		if err == nil {
+			out = append(out, reportView(r))
+		}
+		return err
+	})
+	return out, err
+}
+
+// ownCases reads the cases of a booking for the account that booked it.
+func (s *BookingService) ownCases(ctx context.Context, customerID, bookingID string, read func(context.Context, *sqlcgen.Queries) error) error {
+	return s.asCustomer(ctx, customerID, func(ctx context.Context, q *sqlcgen.Queries) error {
 		place, err := q.GetBookingPlace(ctx, bookingID)
 		if err != nil {
 			return notFoundOr(err)
@@ -154,16 +183,8 @@ func (s *BookingService) ListDisputes(ctx context.Context, customerID, bookingID
 		if place.BookingAccountID.String != customerID {
 			return errs.New(errs.NotFound)
 		}
-		rows, err := q.ListBookingDisputes(ctx, bookingID)
-		if err != nil {
-			return err
-		}
-		for _, r := range rows {
-			out = append(out, disputeView(r))
-		}
-		return nil
+		return read(ctx, q)
 	})
-	return out, err
 }
 
 // ReportFailure says that the business did not serve the customer (S10-T08).

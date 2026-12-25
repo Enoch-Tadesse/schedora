@@ -115,6 +115,7 @@ export const caseApi = {
   disputes: (bookingId: string) => apiRequest<{ items: Dispute[] }>(`/v1/bookings/${enc(bookingId)}/disputes`),
   dispute: (bookingId: string, body: CreateDisputeRequest, idempotencyKey: string) =>
     apiRequest<Dispute>(`/v1/bookings/${enc(bookingId)}/disputes`, { method: "POST", body, idempotencyKey }),
+  reports: (bookingId: string) => apiRequest<{ items: FailureReport[] }>(`/v1/bookings/${enc(bookingId)}/provider-failure-reports`),
   report: (bookingId: string, body: CreateFailureReportRequest, idempotencyKey: string) =>
     apiRequest<FailureReport>(`/v1/bookings/${enc(bookingId)}/provider-failure-reports`, { method: "POST", body, idempotencyKey }),
   strikes: () => apiRequest<Strikes>("/v1/me/strikes"),

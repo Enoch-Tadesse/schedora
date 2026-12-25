@@ -60,17 +60,38 @@ function PenaltyOrDispute({ booking: b }: { booking: Booking }) {
   return b.dispute_until ? <Penalty booking={b} until={b.dispute_until} /> : null;
 }
 
+/** The open report about the business, or what was decided about it. */
+function Report({ booking: b }: { booking: Booking }) {
+  const now = useNow();
+  const reports = useQuery({
+    queryKey: ["booking", b.id, "reports", b.version],
+    queryFn: () => caseApi.reports(b.id),
+    enabled: !b.open_report && Date.parse(b.appointment.start) <= now,
+  });
+  if (b.open_report) {
+    return (
+      <Notice tone="info">
+        <strong>{messages.reportOpen}</strong>
+        <p>{messages.reportOpenHint}</p>
+      </Notice>
+    );
+  }
+  const decided = reports.data?.items.find((r) => r.status !== "open");
+  return decided ? (
+    <Notice tone="info">
+      <strong>{messages.reportDecided}</strong>
+      <p>{decided.status === "upheld" ? messages.reportDecidedUpheld : messages.reportDecidedRejected}</p>
+      {decided.resolution_note ? <p className="prewrap">{decided.resolution_note}</p> : null}
+    </Notice>
+  ) : null;
+}
+
 /** The penalty, dispute and report states of CUS-02. */
 export function CaseNotices({ booking: b }: { booking: Booking }) {
   return (
     <>
       <PenaltyOrDispute booking={b} />
-      {b.open_report ? (
-        <Notice tone="info">
-          <strong>{messages.reportOpen}</strong>
-          <p>{messages.reportOpenHint}</p>
-        </Notice>
-      ) : null}
+      <Report booking={b} />
     </>
   );
 }

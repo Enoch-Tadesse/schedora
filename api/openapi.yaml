@@ -1928,6 +1928,28 @@ paths:
         "429":
           $ref: "#/components/responses/RateLimited"
   /v1/bookings/{booking_id}/provider-failure-reports:
+    get:
+      operationId: listProviderFailureReports
+      summary: The report about the customer's own booking, if any
+      tags:
+      - cases
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: None or one
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFailureReportsSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
     post:
       operationId: createProviderFailureReport
       summary: Report that the business did not serve the customer
@@ -6631,6 +6653,25 @@ components:
           - string
           - "null"
           format: date-time
+    ProviderFailureReportsSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          type: object
+          required:
+          - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProviderFailureReport"
     ProviderFailureReportSuccessEnvelope:
       type: object
       required:

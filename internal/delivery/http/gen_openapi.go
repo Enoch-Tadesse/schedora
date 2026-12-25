@@ -1550,6 +1550,21 @@ func (e ProviderFailureReportSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for ProviderFailureReportsSuccessEnvelopeSuccess.
+const (
+	ProviderFailureReportsSuccessEnvelopeSuccessTrue ProviderFailureReportsSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ProviderFailureReportsSuccessEnvelopeSuccess enum.
+func (e ProviderFailureReportsSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ProviderFailureReportsSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderPageBookingMode.
 const (
 	ProviderPageBookingModeApproval ProviderPageBookingMode = "approval"
@@ -4751,6 +4766,17 @@ type ProviderFailureReportSuccessEnvelope struct {
 // ProviderFailureReportSuccessEnvelopeSuccess defines model for ProviderFailureReportSuccessEnvelope.Success.
 type ProviderFailureReportSuccessEnvelopeSuccess bool
 
+// ProviderFailureReportsSuccessEnvelope defines model for ProviderFailureReportsSuccessEnvelope.
+type ProviderFailureReportsSuccessEnvelope struct {
+	Data struct {
+		Items []ProviderFailureReport `json:"items"`
+	} `json:"data"`
+	Success ProviderFailureReportsSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ProviderFailureReportsSuccessEnvelopeSuccess defines model for ProviderFailureReportsSuccessEnvelope.Success.
+type ProviderFailureReportsSuccessEnvelopeSuccess bool
+
 // ProviderPage defines model for ProviderPage.
 type ProviderPage struct {
 	AcceptingBookings   bool                    `json:"accepting_bookings"`
@@ -6757,6 +6783,9 @@ type ServerInterface interface {
 	// ListBookingHistory What happened to a booking, newest first
 	// (GET /v1/bookings/{booking_id}/history)
 	ListBookingHistory(w http.ResponseWriter, r *http.Request, bookingId string, params ListBookingHistoryParams)
+	// ListProviderFailureReports The report about the customer's own booking, if any
+	// (GET /v1/bookings/{booking_id}/provider-failure-reports)
+	ListProviderFailureReports(w http.ResponseWriter, r *http.Request, bookingId string)
 	// CreateProviderFailureReport Report that the business did not serve the customer
 	// (POST /v1/bookings/{booking_id}/provider-failure-reports)
 	CreateProviderFailureReport(w http.ResponseWriter, r *http.Request, bookingId string, params CreateProviderFailureReportParams)
@@ -7197,6 +7226,12 @@ func (_ Unimplemented) CreateDispute(w http.ResponseWriter, r *http.Request, boo
 // ListBookingHistory What happened to a booking, newest first
 // (GET /v1/bookings/{booking_id}/history)
 func (_ Unimplemented) ListBookingHistory(w http.ResponseWriter, r *http.Request, bookingId string, params ListBookingHistoryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListProviderFailureReports The report about the customer's own booking, if any
+// (GET /v1/bookings/{booking_id}/provider-failure-reports)
+func (_ Unimplemented) ListProviderFailureReports(w http.ResponseWriter, r *http.Request, bookingId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -9236,6 +9271,32 @@ func (siw *ServerInterfaceWrapper) ListBookingHistory(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListBookingHistory(w, r, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProviderFailureReports operation middleware
+func (siw *ServerInterfaceWrapper) ListProviderFailureReports(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProviderFailureReports(w, r, bookingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13788,6 +13849,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/bookings/{booking_id}/disputes", wrapper.CreateDispute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/bookings/{booking_id}/provider-failure-reports", wrapper.ListProviderFailureReports)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/bookings/{booking_id}/provider-failure-reports", wrapper.CreateProviderFailureReport)

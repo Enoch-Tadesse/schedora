@@ -260,3 +260,33 @@ func TestConcurrencyResolveDispute_OneDecisionStands(t *testing.T) {
 		t.Errorf("ledger entries = %d", n)
 	}
 }
+
+func TestListFailureReports_ShowsTheCustomerTheDecision(t *testing.T) {
+	t.Parallel()
+	h := newProviderHarness(t)
+	tn := h.bookableTenant(t, "own-reports")
+	c, att := h.newCustomer(t, "Selam")
+	b := h.mustBook(t, c, bookBody(tn, att, tue(t, "10:00"), nil))
+	var out items[struct {
+		Status string  `json:"status"`
+		Note   *string `json:"resolution_note"`
+	}]
+	h.must(t, c, http.MethodGet, reportPath(b.ID), nil, &out)
+	if out.Items == nil || len(out.Items) != 0 {
+		t.Errorf("before = %+v, want an empty list", out.Items)
+	}
+	h.clock.Set(b.Appointment.Start.Add(5 * time.Minute))
+	rep := h.mustOpen(t, c, reportPath(b.ID), reportBody())
+	h.mustWrite(t, h.newAdmin(t), resolvePath("provider-failure-reports", rep.ID), decided("rejected"))
+	h.must(t, c, http.MethodGet, reportPath(b.ID), nil, &out)
+	if len(out.Items) != 1 || out.Items[0].Status != "rejected" || out.Items[0].Note == nil || *out.Items[0].Note != "Both sides were heard" {
+		t.Errorf("after = %+v", out.Items)
+	}
+	other, _ := h.newCustomer(t, "Hana")
+	for name, who := range map[string]caller{"another customer": other, "the business": tn.owner} {
+		status, env := h.do(t, who, http.MethodGet, reportPath(b.ID), nil)
+		expectError(t, name, status, env, http.StatusNotFound, "NOT_FOUND")
+	}
+	status, env := h.do(t, caller{}, http.MethodGet, reportPath(b.ID), nil)
+	expectError(t, "signed out", status, env, http.StatusUnauthorized, "UNAUTHENTICATED")
+}
