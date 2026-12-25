@@ -6,6 +6,7 @@ import { messages } from "../../lib/messages";
 import type { AffectedBooking, Schedule } from "../../lib/scheduleApi";
 import { localSpan, startValues, withAllDay } from "./timeOff";
 import { apiError, json, ok, renderApp, stubFetch, type FetchHandler } from "../../test/harness";
+import "../../test/pages";
 
 vi.mock("../../sw/register", () => ({
   registerServiceWorker: vi.fn(),

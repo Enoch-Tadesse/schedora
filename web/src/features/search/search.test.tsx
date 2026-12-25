@@ -244,8 +244,8 @@ describe("PUB-02 Search results", () => {
         : ok({ items: [card("a")], next_cursor: null }),
     );
     renderApp(`/search?${inBole}&radius=900&category=bakery&rating_min=4`);
+    await screen.findByText(messages.filterRemoved); // first: it goes after two seconds
     expect(await screen.findByRole("link", { name: "Shop a" })).toBeInTheDocument();
-    expect(await screen.findByText(messages.filterRemoved)).toBeInTheDocument();
     expect(window.location.search).toBe(`?${inBole}&rating_min=4`);
     expect(sure(asked.at(-1)).get("radius_km")).toBe("5");
   });

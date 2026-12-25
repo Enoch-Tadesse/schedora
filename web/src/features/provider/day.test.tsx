@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { messages } from "../../lib/messages";
 import { apiError, ok, renderApp, stubFetch, type FetchHandler } from "../../test/harness";
+import "../../test/pages";
 
 vi.mock("../../sw/register", () => ({ registerServiceWorker: vi.fn(), applyServiceWorkerUpdate: vi.fn() }));
 

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { messages } from "../../lib/messages";
 import type { Provider } from "../../lib/providerApi";
 import { apiError, ok, renderScreen, stubFetch, type FetchHandler } from "../../test/harness";
+import "../../test/pages";
 import { PhotoSection } from "./PhotoSection";
 import { providerKeys, useProvider } from "./business";
 

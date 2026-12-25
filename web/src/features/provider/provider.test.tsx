@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Membership, User } from "../../lib/api";
 import type { PolicyVersion, Provider, Service } from "../../lib/providerApi";
 import { apiError, json, ok, renderApp, stubFetch } from "../../test/harness";
+import "../../test/pages";
 import { birrToMinor, minorToBirr, suggestSlug } from "./business";
 
 vi.mock("../../sw/register", () => ({

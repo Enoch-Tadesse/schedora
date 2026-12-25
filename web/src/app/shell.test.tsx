@@ -9,6 +9,7 @@ import { useLeaveConfirmation } from "../hooks/useLeaveConfirmation";
 import type { Membership, User } from "../lib/api";
 import { applyServiceWorkerUpdate, registerServiceWorker, type ServiceWorkerHooks } from "../sw/register";
 import { apiError, ok, renderApp, renderScreen, stubFetch } from "../test/harness";
+import "../test/pages";
 import { useTopMessage } from "./contexts";
 import { TOP_MESSAGE_MS } from "./providers";
 
