@@ -360,3 +360,45 @@ describe("claim a walk-in profile (CUS-18)", () => {
     expect(sent("/v1/attendee-claims")).toHaveLength(3);
   });
 });
+
+describe("rescheduling a booking (PRV-14)", () => {
+  const MOVE = `${BASE}/bookings/bkg_1/reschedule`;
+  async function openDrawer(handlers: Record<string, FetchHandler> = {}) {
+    const app = open(PAGE, handlers);
+    fireEvent.click(await screen.findByRole("button", { name: /Abebe/ }));
+    const booked = await screen.findByRole("dialog", { name: "Haircut" });
+    fireEvent.click(within(booked).getByRole("button", { name: messages.reschedule }));
+    const drawer = await screen.findByRole("dialog", { name: messages.reschedule });
+    return { ...app, drawer, move: () => fireEvent.click(within(drawer).getByRole("button", { name: messages.moveBooking })) };
+  }
+
+  it("needs a change and a reason, then moves the booking", async () => {
+    const { drawer, move, sent } = await openDrawer({ [MOVE]: () => ok(booking({ version: 2 })) });
+    expect(within(drawer).getByLabelText("Time")).toHaveValue("10:00");
+    move();
+    expect(within(drawer).getByText(messages.chooseChange)).toBeInTheDocument();
+    expect(within(drawer).getByText("Required")).toBeInTheDocument();
+    expect(sent(MOVE)).toHaveLength(0);
+    fireEvent.change(within(drawer).getByLabelText("Time"), { target: { value: "11:00" } });
+    fireEvent.change(within(drawer).getByLabelText(messages.declineReason), { target: { value: " Hana is ill " } });
+    move();
+    expect(await screen.findByText(messages.bookingMoved)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: messages.reschedule })).not.toBeInTheDocument();
+    expect(sent(MOVE)).toEqual([{ expected_version: 1, start: at("11:00"), reason: "Hana is ill" }]);
+  });
+
+  it("asks why the booking moves outside working hours", async () => {
+    let answers = 0;
+    const { drawer, move, sent } = await openDrawer({
+      [MOVE]: () => (answers++ === 0 ? apiError(422, "OUTSIDE_WORKING_HOURS", "x") : ok(booking({ version: 2 }))),
+    });
+    fireEvent.change(within(drawer).getByLabelText("Time"), { target: { value: "21:00" } });
+    fireEvent.change(within(drawer).getByLabelText(messages.declineReason), { target: { value: "Power cut" } });
+    move();
+    expect(await within(drawer).findByText(messages.reasonForAfterHours)).toBeInTheDocument();
+    fireEvent.change(within(drawer).getByLabelText(messages.afterHoursReason), { target: { value: "Owner agreed" } });
+    move();
+    await waitFor(() => expect(sent(MOVE)).toHaveLength(2));
+    expect(sent(MOVE)[1]).toMatchObject({ start: at("21:00"), override_reason: "Owner agreed" });
+  });
+});

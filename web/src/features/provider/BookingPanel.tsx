@@ -15,9 +15,10 @@ import { historyLabel, paymentLabels, statusLabel, statusTone } from "../booking
 import { providerKeys } from "./business";
 import { ClaimCodeModal } from "./ClaimCodeModal";
 import { ReasonModal } from "./ReasonModal";
+import { RescheduleDrawer } from "./RescheduleDrawer";
 import { approvedText, useApprove } from "./useApprove";
 
-type Dialog = "decline" | "cancel" | "claim" | null;
+type Dialog = "decline" | "cancel" | "claim" | "move" | null;
 
 function Facts({ data }: { data: ProviderBooking }) {
   const b = data.booking;
@@ -70,7 +71,7 @@ function DeskActions({ data, open, reload }: { data: ProviderBooking; open: (d: 
   const b = data.booking;
   const approve = useApprove(b);
   const waiting = b.status === "pending" && b.awaiting_approval;
-  const cancellable = b.status === "confirmed" && Date.parse(b.appointment.start) > Date.now();
+  const changeable = b.status === "confirmed" && Date.parse(b.appointment.start) > Date.now();
   if (writesDisabled) {
     return null;
   }
@@ -98,12 +99,17 @@ function DeskActions({ data, open, reload }: { data: ProviderBooking; open: (d: 
             </Button>
           </>
         ) : null}
+        {changeable ? (
+          <Button variant="secondary" onClick={() => open("move")}>
+            {messages.reschedule}
+          </Button>
+        ) : null}
         {data.claimable ? (
           <Button variant="secondary" onClick={() => open("claim")}>
             {messages.generateClaimCode}
           </Button>
         ) : null}
-        {cancellable ? (
+        {changeable ? (
           <Button variant="danger" onClick={() => open("cancel")}>
             {messages.cancelBooking}
           </Button>
@@ -249,6 +255,9 @@ export function BookingPanel({
       </Modal>
       {b && (dialog === "decline" || dialog === "cancel") ? (
         <EndDialog booking={b} action={dialog} onDone={finish} onStale={stale} onClose={() => setDialog(null)} />
+      ) : null}
+      {b && dialog === "move" ? (
+        <RescheduleDrawer booking={b} onDone={() => finish(messages.bookingMoved)} onStale={stale} onClose={() => setDialog(null)} />
       ) : null}
       {b && dialog === "claim" ? (
         <ClaimCodeModal providerId={providerId} attendeeId={b.attendee.id} onClose={() => setDialog(null)} />

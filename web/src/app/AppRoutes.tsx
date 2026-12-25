@@ -15,8 +15,11 @@ import { ME_QUERY_KEY, useMe, useMemberships } from "../features/auth/useAuth";
 import BookingDetailPage from "../features/booking/BookingDetailPage";
 import BookingFlowPage from "../features/booking/BookingFlowPage";
 import BookingResultPage from "../features/booking/BookingResultPage";
+import ManageBookingPage from "../features/booking/ManageBookingPage";
+import ManageReschedulePage from "../features/booking/ManageReschedulePage";
 import MyBookingsPage from "../features/booking/MyBookingsPage";
 import ProviderPage from "../features/booking/ProviderPage";
+import ReschedulePage from "../features/booking/ReschedulePage";
 import ReviewsDrawer from "../features/booking/ReviewsDrawer";
 import UnknownBookingPage from "../features/booking/UnknownBookingPage";
 import { HomePage } from "../features/home/HomePage";
@@ -87,7 +90,6 @@ function AreaNotFound() {
 /** Addresses from the UFS screen specs that later stages build. */
 const plannedCustomer: Array<[string, string]> = [
   ["/search", "Search results"],
-  ["/bookings/:bookingId/reschedule", "Reschedule"],
   ["/bookings/:bookingId/deposit", "Pay deposit"],
   ["/bookings/:bookingId/dispute", "Dispute"],
   ["/bookings/:bookingId/report", "Report a problem with this appointment"],
@@ -95,8 +97,6 @@ const plannedCustomer: Array<[string, string]> = [
   ["/inbox", "Inbox"],
   ["/family", "Family"],
   ["/invites/guardian/:token", "Accept guardian invite"],
-  ["/m/:token", "Manage booking"],
-  ["/m/:token/reschedule", "Reschedule"],
 ];
 
 const plannedProvider: Array<[string, string]> = [
@@ -182,6 +182,9 @@ export function AppRoutes() {
         <Route path="bookings" element={<MyBookingsPage />} />
         <Route path="bookings/:bookingId" element={<BookingDetailPage />} />
         <Route path="bookings/:bookingId/created" element={<BookingResultPage />} />
+        <Route path="bookings/:bookingId/reschedule" element={<ReschedulePage />} />
+        <Route path="m/:token" element={<ManageBookingPage />} />
+        <Route path="m/:token/reschedule" element={<ManageReschedulePage />} />
         {plannedCustomer.map(([path, name]) => (
           <Route key={path} path={path} element={<PlannedScreen name={name} />} />
         ))}

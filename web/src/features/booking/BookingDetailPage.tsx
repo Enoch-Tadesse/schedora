@@ -12,7 +12,9 @@ import { BookingGate } from "./BookingGate";
 import { CancelModal } from "./CancelModal";
 import {
   areaText,
-  cancellationText,
+  blockTexts,
+  bookingBlock,
+  cancelTermsText,
   deadlineText,
   directionsHref,
   historyLabel,
@@ -85,6 +87,9 @@ function Actions({ booking: b }: { booking: Booking }) {
       {b.status === "pending" ? <p className="small muted">{messages.requestsFixed}</p> : null}
       {cancellable || ended.includes(b.status) ? (
         <div className="cluster">
+          {bookingBlock(b) === null ? (
+            <ButtonLink to={`/bookings/${encodeURIComponent(b.id)}/reschedule`}>{messages.reschedule}</ButtonLink>
+          ) : null}
           {cancellable ? (
             <Button variant="danger" onClick={() => setCancelling(true)}>
               {messages.cancelBooking}
@@ -175,8 +180,8 @@ function Detail({ booking: b }: { booking: Booking }) {
             <p>{messages.cancelRequestFree}</p>
           ) : (
             <>
-              <p>{cancellationText(b.policy.cancellation_cutoff_at, b.policy.late_consequence, b.time_zone)}</p>
-              <p>{reschedulesText(b.policy.reschedules_left)}</p>
+              <p>{cancelTermsText(b.policy, b.time_zone)}</p>
+              <p>{bookingBlock(b) === "cutoff" ? blockTexts.cutoff : reschedulesText(b.policy.reschedules_left)}</p>
             </>
           )}
         </section>

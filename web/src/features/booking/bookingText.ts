@@ -4,7 +4,7 @@ import { fillMessage, messages } from "../../lib/messages";
 
 type Status = Booking["status"];
 
-const statusLabels: Record<Status, string> = {
+export const statusLabels: Record<Status, string> = {
   pending: "Requested",
   confirmed: "Confirmed",
   completed: "Completed",
@@ -88,6 +88,45 @@ export function cancellationText(cutoffAt: string, consequence: string, zone: st
   return `${fillMessage(messages.cancelFreeUntil, { time: formatDateTime(cutoffAt, zone) })} ${late}`;
 }
 
+/** The same for a booking, which the business may have moved: then it is free until the start. */
+export function cancelTermsText(policy: Booking["policy"], zone: string, now = new Date()): string {
+  const { free_cancel_until: free } = policy;
+  return free && new Date(free) > now
+    ? fillMessage(messages.cancelFreeUntil, { time: formatDateTime(free, zone) })
+    : cancellationText(policy.cancellation_cutoff_at, policy.late_consequence, zone, now);
+}
+
+export type RescheduleBlock = "status" | "limit" | "cutoff";
+
+/** Why the customer can't move a booking now (UFS J-C07). The server decides; this only shapes the screen. */
+export function rescheduleBlock(
+  b: { status: Status; start: string; cutoffAt: string; left: number },
+  now = new Date(),
+): RescheduleBlock | null {
+  if (b.status !== "confirmed" || new Date(b.start) <= now) {
+    return "status";
+  }
+  if (b.left <= 0) {
+    return "limit";
+  }
+  return new Date(b.cutoffAt) < now ? "cutoff" : null;
+}
+
+export function bookingBlock(b: Booking): RescheduleBlock | null {
+  return rescheduleBlock({
+    status: b.status,
+    start: b.appointment.start,
+    cutoffAt: b.policy.cancellation_cutoff_at,
+    left: b.policy.reschedules_left,
+  });
+}
+
+export const blockTexts: Record<RescheduleBlock, string> = {
+  status: messages.cannotChange,
+  limit: messages.rescheduleLimit,
+  cutoff: messages.rescheduleCutoff,
+};
+
 export function reschedulesText(count: number): string {
   if (count === 0) {
     return messages.noReschedules;
@@ -100,6 +139,7 @@ const actionLabels: Record<string, string> = {
   approved: "Approved",
   declined: "Declined",
   cancelled: "Cancelled",
+  rescheduled: "Rescheduled",
   expired: "Expired",
   lazy_expired: "Expired",
 };

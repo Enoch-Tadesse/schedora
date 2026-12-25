@@ -27,6 +27,10 @@ export type DeskAttendee = Schemas["DeskAttendee"];
 export type DeskBooking = Schemas["DeskBooking"];
 export type DeskBookingRequest = Schemas["CreateProviderBookingRequest"];
 export type ClaimCode = Schemas["ClaimCode"];
+export type RescheduleBookingRequest = Schemas["RescheduleBookingRequest"];
+export type RescheduleProviderBookingRequest = Schemas["RescheduleProviderBookingRequest"];
+export type ManagedBooking = Schemas["ManagedBooking"];
+export type CancelManagedBookingRequest = Schemas["CancelManagedBookingRequest"];
 export type BookingScope = "upcoming" | "past";
 
 export interface AvailabilityQuery {
@@ -76,9 +80,27 @@ export const bookingApi = {
     apiRequest<CancellationPreview>(`/v1/bookings/${enc(bookingId)}/cancellation-preview`),
   cancel: (bookingId: string, body: CancelBookingRequest, idempotencyKey: string) =>
     apiRequest<Booking>(`/v1/bookings/${enc(bookingId)}/cancel`, { method: "POST", body, idempotencyKey }),
+  reschedule: (bookingId: string, body: RescheduleBookingRequest, idempotencyKey: string) =>
+    apiRequest<Booking>(`/v1/bookings/${enc(bookingId)}/reschedule`, { method: "POST", body, idempotencyKey }),
   history: (bookingId: string, cursor?: string) =>
     apiRequest<HistoryPage>(page(`/v1/bookings/${enc(bookingId)}/history`, { cursor })),
 };
+
+/** One booking through its manage link; no sign-in (TSP §4.7). */
+export const manageApi = {
+  get: (token: string) => apiRequest<ManagedBooking>(manage(token)),
+  availability: (token: string, staff: "current" | "any", fromDate: string, days: number) =>
+    apiRequest<Availability>(page(`${manage(token)}/availability`, { staff, from_date: fromDate, days: String(days) })),
+  cancellationPreview: (token: string) => apiRequest<CancellationPreview>(`${manage(token)}/cancellation-preview`),
+  cancel: (token: string, body: CancelManagedBookingRequest, idempotencyKey: string) =>
+    apiRequest<ManagedBooking>(`${manage(token)}/cancel`, { method: "POST", body, idempotencyKey }),
+  reschedule: (token: string, body: RescheduleBookingRequest, idempotencyKey: string) =>
+    apiRequest<ManagedBooking>(`${manage(token)}/reschedule`, { method: "POST", body, idempotencyKey }),
+};
+
+function manage(token: string): string {
+  return `/v1/manage/${enc(token)}`;
+}
 
 /** Bookings as the business works on them (TSP §4.17). */
 export const deskApi = {
@@ -88,6 +110,8 @@ export const deskApi = {
     apiRequest<Booking>(deskPath(b, "approve"), { method: "POST", body: { expected_version: b.version }, idempotencyKey }),
   decline: (b: Booking, reason: string, idempotencyKey: string) => endBooking(b, "decline", reason, idempotencyKey),
   cancel: (b: Booking, reason: string, idempotencyKey: string) => endBooking(b, "cancel", reason, idempotencyKey),
+  reschedule: (b: Booking, body: RescheduleProviderBookingRequest, idempotencyKey: string) =>
+    apiRequest<Booking>(deskPath(b, "reschedule"), { method: "POST", body, idempotencyKey }),
   calendar: (providerId: string, q: { from: string; to: string; staffId?: string }) =>
     apiRequest<Calendar>(page(`${provider(providerId)}/calendar`, { from: q.from, to: q.to, staff_id: q.staffId })),
   booking: (providerId: string, bookingId: string) =>

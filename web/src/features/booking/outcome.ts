@@ -22,7 +22,7 @@ export interface FailureContext {
   attendeeName: string;
 }
 
-const timing: Record<string, string> = {
+export const timing: Record<string, string> = {
   SLOT_UNAVAILABLE: messages.slotTaken,
   NOTICE_TOO_SHORT: messages.noticeTooShort,
   BEYOND_MAX_ADVANCE: messages.beyondMaxAdvance,
