@@ -68,11 +68,6 @@ export const providerApi = {
     apiRequest<Service>(`${base(providerId)}/services/${enc(serviceId)}`, { method: "PATCH", body }),
   deleteService: (providerId: string, serviceId: string) =>
     apiRequest<Empty>(`${base(providerId)}/services/${enc(serviceId)}`, { method: "DELETE" }),
-  setServiceStaff: (providerId: string, serviceId: string, staffIds: string[]) =>
-    apiRequest<Service>(`${base(providerId)}/services/${enc(serviceId)}/eligible-staff`, {
-      method: "PUT",
-      body: { staff_ids: staffIds },
-    }),
   createOption: (providerId: string, serviceId: string, body: ServiceOptionRequest) =>
     apiRequest<ServiceOption>(`${base(providerId)}/services/${enc(serviceId)}/options`, { method: "POST", body }),
   updateOption: (providerId: string, serviceId: string, optionId: string, body: Partial<ServiceOptionRequest>) =>

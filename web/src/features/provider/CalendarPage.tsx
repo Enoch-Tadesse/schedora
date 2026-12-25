@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useConnectivity } from "../../app/contexts";
 import { Button } from "../../components/Button";
@@ -13,6 +13,7 @@ import { DEFAULT_ZONE, formatDate, formatTimeRange } from "../../lib/format";
 import { fillMessage, messages } from "../../lib/messages";
 import { addDays, localDate } from "../booking/choices";
 import { statusLabel, statusTone } from "../booking/bookingText";
+import type { SchedulesState } from "../schedules/draft";
 import { BookingPanel } from "./BookingPanel";
 import { BusinessGate } from "./BusinessGate";
 import { useStaff } from "./business";
@@ -206,6 +207,7 @@ function CalendarScreen({ business }: { business: Membership }) {
   const { writesDisabled } = useConnectivity();
   const [params, setParams] = useSearchParams();
   const [drawer, setDrawer] = useState<Prefill | null>(null);
+  const navigate = useNavigate();
 
   const today = localDate(new Date(), DEFAULT_ZONE);
   const asked = params.get("date");
@@ -242,6 +244,10 @@ function CalendarScreen({ business }: { business: Membership }) {
     refetchInterval: REFRESH_MS,
   });
   const book = desk && !writesDisabled && (staff.data?.length ?? 0) > 0 ? setDrawer : undefined;
+  const markAbsent = (id: string) => {
+    const state: SchedulesState = { editor: { kind: "time-off", staffId: id, absent: true } };
+    navigate(`/business/schedules?staff=${encodeURIComponent(id)}`, { state });
+  };
   const step = mode === "week" ? 7 : 1;
   const heading = mode === "week" ? `${dayTitle(from, "short")} to ${dayTitle(to, "short")}` : dayTitle(date, "long");
 
@@ -288,6 +294,11 @@ function CalendarScreen({ business }: { business: Membership }) {
           </SelectField>
         ) : null}
         {book ? <Button onClick={() => book({ date, time: "", staffId })}>{messages.newBooking}</Button> : null}
+        {book ? (
+          <Button variant="secondary" onClick={() => markAbsent(staffId || (staff.data?.[0]?.id ?? ""))}>
+            {messages.markAbsent}
+          </Button>
+        ) : null}
       </div>
       {desk ? <RequestsLink providerId={providerId} /> : null}
       <QueryView query={query}>

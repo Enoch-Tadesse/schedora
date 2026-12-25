@@ -22,6 +22,7 @@ import {
   type ServiceOption,
   type Staff,
 } from "../../lib/providerApi";
+import { useEligibilityChange } from "../schedules/useEligibilityChange";
 import { BusinessGate } from "./BusinessGate";
 import { birrToMinor, minorToBirr, providerKeys, toInt, usePolicies, useProvider, useServices, useStaff } from "./business";
 import { policySummary } from "./policyText";
@@ -376,16 +377,13 @@ function EligibleStaff({
   providerId,
   service,
   staff,
-  onChanged,
 }: {
   providerId: string;
   service: Service;
   staff: Staff[];
-  onChanged: () => Promise<void>;
 }) {
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(service.eligible_staff_ids));
-  const write = useWrite();
-  const { showMessage } = useTopMessage();
+  const change = useEligibilityChange(providerId);
   const changed =
     chosen.size !== service.eligible_staff_ids.length || service.eligible_staff_ids.some((id) => !chosen.has(id));
 
@@ -397,13 +395,14 @@ function EligibleStaff({
       return next;
     });
 
-  const save = async () => {
-    const saved = await write.run(() => providerApi.setServiceStaff(providerId, service.id, [...chosen]));
-    if (saved) {
-      showMessage(messages.saved);
-      await onChanged();
-    }
-  };
+  const save = () =>
+    change.start(
+      service.id,
+      staff
+        .filter((s) => chosen.has(s.id) !== service.eligible_staff_ids.includes(s.id))
+        .map((s) => ({ staff: s, performs: chosen.has(s.id) })),
+      `/business/services/${encodeURIComponent(service.id)}`,
+    );
 
   if (staff.length === 0) {
     return (
@@ -420,9 +419,9 @@ function EligibleStaff({
           <span>{s.display_name}</span>
         </label>
       ))}
-      <ActionError failure={write.failure} />
+      <ActionError failure={change.failure} retryIn={change.retryIn} />
       <div className="cluster">
-        <Button variant="secondary" loading={write.pending} disabled={!changed || !write.canRun} onClick={() => void save()}>
+        <Button variant="secondary" loading={change.pending} disabled={!changed || !change.canRun} onClick={() => void save()}>
           Save staff
         </Button>
       </div>
@@ -530,7 +529,6 @@ function Editor({ providerId, serviceId }: { providerId: string; serviceId: stri
                 providerId={providerId}
                 service={service}
                 staff={staff.data}
-                onChanged={refresh}
               />
             ) : (
               <Skeleton rows={2} />

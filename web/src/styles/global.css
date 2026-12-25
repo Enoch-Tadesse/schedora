@@ -1459,3 +1459,58 @@ button.cal-gap:hover {
 .unread-dot[data-on="true"] {
   background: var(--accent-ink);
 }
+
+.day-hours {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--border-default);
+}
+
+.day-hours legend {
+  float: left;
+  padding: 0;
+  font-weight: 600;
+}
+
+.day-hours > .button {
+  justify-self: start;
+}
+
+.time-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.time-row .field__input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* In line with the inputs, below their labels. */
+.time-row > .button {
+  margin-top: 1.875rem;
+}
+
+.list > .week-row {
+  flex-wrap: nowrap;
+}
+
+.week-row > .list__main {
+  flex-basis: 0;
+}
+
+/* The whole field opens the picker on a phone; the icon would cover AM or PM. */
+@media (max-width: 30rem) {
+  .time-row .field__input {
+    padding-inline: var(--space-2);
+  }
+
+  .time-row .field__input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}

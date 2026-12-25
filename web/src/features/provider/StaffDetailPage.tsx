@@ -1,15 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { useTopMessage } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
-import { Button } from "../../components/Button";
+import { Button, ButtonLink } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { QueryView } from "../../components/QueryView";
 import { NotFoundPage } from "../../components/StatusPages";
-import { messages } from "../../lib/messages";
+import { fillMessage, messages } from "../../lib/messages";
 import { providerApi, type Service, type Staff } from "../../lib/providerApi";
+import { newDraft, REVIEW_PATH, type SchedulesState } from "../schedules/draft";
+import { useEligibilityChange } from "../schedules/useEligibilityChange";
 import { BusinessGate } from "./BusinessGate";
 import { providerKeys, useMembers, useServices, useStaff } from "./business";
 import { FeedLinkModal } from "./FeedLinkModal";
@@ -46,28 +48,62 @@ function RenameForm({ providerId, staff }: { providerId: string; staff: Staff })
   );
 }
 
-/** Toggles one service for this staff member by replacing the service's eligible staff. */
-function ServiceToggle({ providerId, staffId, service }: { providerId: string; staffId: string; service: Service }) {
-  const write = useWrite();
-  const queryClient = useQueryClient();
-  const on = service.eligible_staff_ids.includes(staffId);
-  const toggle = async (next: boolean) => {
-    const ids = next
-      ? [...service.eligible_staff_ids, staffId]
-      : service.eligible_staff_ids.filter((id) => id !== staffId);
-    const saved = await write.run(() => providerApi.setServiceStaff(providerId, service.id, ids));
-    if (saved) {
-      await queryClient.invalidateQueries({ queryKey: providerKeys.all(providerId) });
-    }
-  };
+/** The services this person performs. Taking one away may need a review first. */
+function ServiceChoice({ providerId, staff, services }: { providerId: string; staff: Staff; services: Service[] }) {
+  const change = useEligibilityChange(providerId);
+  const toggle = (serviceId: string, performs: boolean) =>
+    change.start(serviceId, [{ staff, performs }], `/business/team/staff/${encodeURIComponent(staff.id)}`);
   return (
-    <li>
-      <label className="check-row">
-        <input type="checkbox" checked={on} disabled={!write.canRun} onChange={(e) => void toggle(e.target.checked)} />
-        <span>{service.name}</span>
-      </label>
-      <ActionError failure={write.failure} />
-    </li>
+    <>
+      <ul className="list">
+        {services.map((service) => (
+          <li key={service.id}>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={service.eligible_staff_ids.includes(staff.id)}
+                disabled={!change.canRun}
+                onChange={(e) => void toggle(service.id, e.target.checked)}
+              />
+              <span>{service.name}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <ActionError failure={change.failure} retryIn={change.retryIn} />
+    </>
+  );
+}
+
+/** Owners record an absence or take the calendar away; both go through PRV-21. */
+function StaffActions({ providerId, staff }: { providerId: string; staff: Staff }) {
+  const navigate = useNavigate();
+  const absence: SchedulesState = { editor: { kind: "time-off", staffId: staff.id, absent: true } };
+  return (
+    <section className="card stack" aria-labelledby="remove-heading">
+      <h2 id="remove-heading">{messages.removeStaff}</h2>
+      <p className="muted">{messages.removeStaffHint}</p>
+      <div className="cluster">
+        <ButtonLink variant="secondary" to={`/business/schedules?staff=${encodeURIComponent(staff.id)}`} state={absence}>
+          {messages.markAbsent}
+        </ButtonLink>
+        <Button
+          variant="danger"
+          onClick={() =>
+            navigate(REVIEW_PATH, {
+              state: newDraft({
+                providerId,
+                summary: [fillMessage(messages.removeStaffChange, { name: staff.display_name })],
+                changes: [{ type: "remove_staff", staff_id: staff.id }],
+                back: "/business/team",
+              }),
+            })
+          }
+        >
+          {messages.removeStaff}
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -114,11 +150,7 @@ function StaffDetail({ providerId, staffId, owner }: { providerId: string; staff
                   list.length === 0 ? (
                     <p className="muted">No services yet.</p>
                   ) : owner ? (
-                    <ul className="list">
-                      {list.map((svc) => (
-                        <ServiceToggle key={svc.id} providerId={providerId} staffId={s.id} service={svc} />
-                      ))}
-                    </ul>
+                    <ServiceChoice providerId={providerId} staff={s} services={list} />
                   ) : (
                     <ul className="list">
                       {list
@@ -132,13 +164,14 @@ function StaffDetail({ providerId, staffId, owner }: { providerId: string; staff
               </QueryView>
             </section>
             <p>
-              <Link to="/business/schedules">Working hours and time off</Link>
+              <Link to={`/business/schedules?staff=${encodeURIComponent(s.id)}`}>Working hours and time off</Link>
             </p>
             <div>
               <Button variant="secondary" onClick={() => setFeedOpen(true)}>
                 {messages.getFeedLink}
               </Button>
             </div>
+            {owner ? <StaffActions providerId={providerId} staff={s} /> : null}
             {feedOpen ? <FeedLinkModal providerId={providerId} staffId={s.id} onClose={() => setFeedOpen(false)} /> : null}
             {inviting ? (
               <InviteModal providerId={providerId} staff={items} presetStaffId={s.id} onClose={() => setInviting(false)} />

@@ -38,6 +38,8 @@ import ServiceEditorPage from "../features/provider/ServiceEditorPage";
 import ServicesPage from "../features/provider/ServicesPage";
 import StaffDetailPage from "../features/provider/StaffDetailPage";
 import TeamPage from "../features/provider/TeamPage";
+import ReviewChangesPage from "../features/schedules/ReviewChangesPage";
+import SchedulesPage from "../features/schedules/SchedulesPage";
 import { registerAuthHandlers } from "../lib/api";
 import { forgetDevice } from "../lib/push";
 import { AppShell } from "./AppShell";
@@ -139,8 +141,6 @@ const plannedCustomer: Array<[string, string]> = [
 const plannedProvider: Array<[string, string]> = [
   ["application", "Application"],
   ["setup", "Setup checklist"],
-  ["schedules", "Schedules"],
-  ["schedules/review", "Review changes"],
   ["ledger", "Ledger"],
   ["insights", "Insights"],
   ["reviews", "Reviews"],
@@ -237,6 +237,8 @@ export function AppRoutes() {
           <Route path="services" element={<ServicesPage />} />
           <Route path="services/:serviceId" element={<ServiceEditorPage />} />
           <Route path="policies" element={<PoliciesPage />} />
+          <Route path="schedules" element={<SchedulesPage />} />
+          <Route path="schedules/review" element={<ReviewChangesPage />} />
           <Route path="team" element={<TeamPage />} />
           <Route path="team/staff/:staffId" element={<StaffDetailPage />} />
           <Route path="settings" element={<BusinessSettingsPage />} />
