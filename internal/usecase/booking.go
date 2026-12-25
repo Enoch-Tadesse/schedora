@@ -32,6 +32,13 @@ const (
 	EventBookingRescheduled = "booking.rescheduled"
 )
 
+// BookingEvents lists every booking event: only these can be emitted, and the
+// worker registers a handler for each.
+var BookingEvents = []string{
+	EventBookingCreated, EventBookingApproved, EventBookingDeclined,
+	EventBookingExpired, EventBookingCancelled, EventBookingRescheduled,
+}
+
 // BookingEventPayload names the booking; consumers read its current state.
 type BookingEventPayload struct {
 	BookingID  string `json:"booking_id"`
@@ -515,6 +522,9 @@ func writeHistory(ctx context.Context, q *sqlcgen.Queries, e historyEntry, now t
 // emitBooking records a booking event with the booking's version, so stale
 // events can be dropped.
 func emitBooking(ctx context.Context, tx pgx.Tx, w *repository.OutboxWriter, event, bookingID, providerID string, status booking.Status, version int32) error {
+	if !slices.Contains(BookingEvents, event) {
+		return fmt.Errorf("unknown booking event %q", event)
+	}
 	_, err := w.Write(ctx, tx, "booking", bookingID, &version, event,
 		BookingEventPayload{BookingID: bookingID, ProviderID: providerID, Status: string(status)})
 	return err
