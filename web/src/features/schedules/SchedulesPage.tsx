@@ -261,7 +261,7 @@ function SchedulesScreen({ business }: { business: Membership }) {
       };
 
   return (
-    <section className="page page--narrow">
+    <section className="page">
       <header className="page__header">
         <h1>Schedules</h1>
       </header>
@@ -273,7 +273,7 @@ function SchedulesScreen({ business }: { business: Membership }) {
           return (
             <>
               {desk && all.length > 1 ? (
-                <SelectField label="Staff" value={chosen} onChange={(e) => setParams(e.target.value ? { staff: e.target.value } : {}, { replace: true })}>
+                <SelectField className="sm:max-w-xs" label="Staff" value={chosen} onChange={(e) => setParams(e.target.value ? { staff: e.target.value } : {}, { replace: true })}>
                   <option value="">{messages.allStaff}</option>
                   {all.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -282,23 +282,25 @@ function SchedulesScreen({ business }: { business: Membership }) {
                   ))}
                 </SelectField>
               ) : null}
-              <CalendarSection providerId={providerId} staffId="" name={messages.openingHours} owner={owner} desk={desk} on={on} />
-              {all.length === 0 ? <p className="muted">{messages.noStaffYet}</p> : null}
-              {shown.map((s) => (
-                <CalendarSection key={s.id} providerId={providerId} staffId={s.id} name={s.display_name} owner={owner} desk={desk} on={on} />
-              ))}
-              {editor ? (
-                <OpenEditor
-                  key={`${editor.kind} ${editor.staffId}`}
-                  providerId={providerId}
-                  editor={editor}
-                  name={nameOf(editor.staffId)}
-                  staff={all}
-                  owner={owner}
-                  review={review}
-                  onClose={() => void show(null)}
-                />
-              ) : null}
+              <div className="columns columns--wide">
+                <CalendarSection providerId={providerId} staffId="" name={messages.openingHours} owner={owner} desk={desk} on={on} />
+                {all.length === 0 ? <p className="muted">{messages.noStaffYet}</p> : null}
+                {shown.map((s) => (
+                  <CalendarSection key={s.id} providerId={providerId} staffId={s.id} name={s.display_name} owner={owner} desk={desk} on={on} />
+                ))}
+                {editor ? (
+                  <OpenEditor
+                    key={`${editor.kind} ${editor.staffId}`}
+                    providerId={providerId}
+                    editor={editor}
+                    name={nameOf(editor.staffId)}
+                    staff={all}
+                    owner={owner}
+                    review={review}
+                    onClose={() => void show(null)}
+                  />
+                ) : null}
+              </div>
             </>
           );
         }}

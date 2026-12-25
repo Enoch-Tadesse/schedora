@@ -1,11 +1,19 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cn } from "cn";
 import { Link, type LinkProps } from "react-router-dom";
 
-export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
+import { Button as BaseButton, buttonVariants } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
-function classes(variant: ButtonVariant, block: boolean | undefined, extra: string | undefined): string {
-  return ["button", `button--${variant}`, block ? "button--block" : "", extra ?? ""].filter(Boolean).join(" ");
-}
+export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger" | "inverse";
+
+const variants = {
+  primary: "default",
+  secondary: "outline",
+  quiet: "ghost",
+  danger: "destructive",
+  inverse: "inverse",
+} as const;
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -15,27 +23,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
 
-export function Button({
-  variant = "primary",
-  block,
-  loading = false,
-  disabled,
-  className,
-  type = "button",
-  children,
-  ...rest
-}: ButtonProps) {
+export function Button({ variant = "primary", block, loading = false, disabled, className, type = "button", children, ...rest }: ButtonProps) {
   return (
-    <button
+    <BaseButton
       {...rest}
       type={type}
-      className={classes(variant, block, className)}
+      variant={variants[variant]}
+      className={cn(block && "w-full", className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
     >
-      {loading ? <span className="button__spinner" aria-hidden="true" /> : null}
+      {loading ? <Spinner role={undefined} aria-label={undefined} aria-hidden="true" data-icon="inline-start" /> : null}
       {children}
-    </button>
+    </BaseButton>
   );
 }
 
@@ -45,5 +45,15 @@ export interface ButtonLinkProps extends LinkProps {
 }
 
 export function ButtonLink({ variant = "primary", block, className, ...rest }: ButtonLinkProps) {
-  return <Link {...rest} className={classes(variant, block, className)} />;
+  return <Link {...rest} className={cn(buttonVariants({ variant: variants[variant] }), block && "w-full", className)} />;
+}
+
+export interface ButtonAnchorProps extends React.ComponentProps<"a"> {
+  variant?: ButtonVariant;
+  block?: boolean;
+}
+
+/** An address outside the app: a phone number, directions, a file or a sign-in. */
+export function ButtonAnchor({ variant = "secondary", block, className, ...rest }: ButtonAnchorProps) {
+  return <a {...rest} className={cn(buttonVariants({ variant: variants[variant] }), block && "w-full", className)} />;
 }

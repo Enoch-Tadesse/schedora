@@ -135,5 +135,5 @@ test("a signed-in customer reschedules from the booking page", async ({ page }) 
   // Frees the time for the next run.
   await page.getByRole("button", { name: "Cancel booking" }).click();
   await page.getByRole("dialog", { name: "Cancel booking" }).getByRole("button", { name: "Cancel booking" }).click();
-  await expect(page.locator(".chip", { hasText: "Cancelled" })).toBeVisible();
+  await expect(page.locator("[data-slot='badge']", { hasText: "Cancelled" })).toBeVisible();
 });

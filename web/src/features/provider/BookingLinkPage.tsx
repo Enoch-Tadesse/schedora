@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useTopMessage } from "../../app/contexts";
-import { Button, ButtonLink } from "../../components/Button";
+import { Button, ButtonAnchor, ButtonLink } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { Notice } from "../../components/Notice";
 import { QueryView } from "../../components/QueryView";
@@ -57,9 +57,9 @@ function BookingLink({ provider: p }: { provider: Membership["provider"] }) {
               ) : null}
               {live ? (
                 <>
-                  <a className="button button--secondary" href={`${link.qr_png_url}?size=${PRINT_SIZE}`} download={`${p.slug}-qr.png`}>
+                  <ButtonAnchor href={`${link.qr_png_url}?size=${PRINT_SIZE}`} download={`${p.slug}-qr.png`}>
                     {messages.downloadQr}
-                  </a>
+                  </ButtonAnchor>
                   <ButtonLink variant="secondary" to={`/p/${encodeURIComponent(p.slug)}`}>
                     {messages.seePage}
                   </ButtonLink>

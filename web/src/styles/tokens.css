@@ -1,5 +1,6 @@
 /*
- * Schedora design tokens (TSP Appendix C, decision 28).
+ * Schedora design tokens (TSP Appendix C). The palette is a dragon fruit on
+ * stone: pitaya skin, leaf scales, white flesh, black seeds, travertine.
  * Light first; dark follows the device. Every text and surface pair here
  * meets WCAG 2.2 AA (4.5:1 for body text, 3:1 for large text and UI shapes).
  */
@@ -27,66 +28,64 @@
 :root {
   color-scheme: light dark;
 
-  /* Brand (owner-set): midnight navy, dark blue, sunset orange. */
-  --brand-navy: #0e1836;
-  --brand-blue: #2f5fa7;
-  --brand-orange: #ff6b35;
-
-  /* Dusk band: the header is always navy, in both themes. */
-  --band-top: #0e1836;
-  --band-bottom: #1c2f66;
-  --band-glow: rgb(47 95 167 / 0.75);
-  --horizon: rgb(255 107 53 / 0.55);
-  --band-text: #f3f6fc;
-  --band-text-secondary: #b9c6e4;
-  --band-control: rgb(255 255 255 / 0.08);
-  --band-control-hover: rgb(255 255 255 / 0.16);
+  /* The fruit. These four never change with the theme. */
+  --pitaya: #bd1150;
+  --pitaya-deep: #8c0a3a;
+  --leaf: #3b441a;
+  --leaf-bright: #c3d15c;
+  --leaf-tip: #7d9124;
+  --seed: #201619;
+  --flesh: #fffdfd;
 
   /* Surfaces */
-  --surface-background: #f4f7fc;
+  --surface-background: #faf7f4;
   --surface-raised: #ffffff;
-  --surface-sunken: #e8eef8;
-  --surface-overlay: rgb(14 24 54 / 0.45);
-  --border-default: #d3dbea;
-  --border-strong: #a9b6cf;
+  --surface-sunken: #f2ebe4;
+  --surface-overlay: rgb(32 22 25 / 0.5);
+  --border-default: #e6dcd3;
+  --border-strong: #96857a;
 
   /* Text */
-  --text-primary: #0e1836;
-  --text-secondary: #46557a;
+  --text-primary: #201619;
+  --text-secondary: #685a5c;
   --text-on-primary: #ffffff;
-  --text-on-accent: #0e1836;
 
   /* Actions */
-  --primary: #2f5fa7;
-  --primary-hover: #254d8a;
-  --primary-fill: #2f5fa7;
-  --primary-fill-hover: #254d8a;
-  --primary-soft: #e3ebf8;
-  --accent: #ff6b35;
-  --accent-ink: #b23f12;
-  --accent-soft: #ffe7dc;
+  --primary: #b30f4b;
+  --primary-hover: #8c0a3a;
+  --primary-fill: #bd1150;
+  --primary-fill-hover: #9f0d43;
+  --primary-soft: #fce9f0;
 
   /* Status: always paired with an icon and a text label. */
-  --success: #1d7a4b;
-  --success-soft: #e1f3e9;
-  --warning: #8f5b00;
-  --warning-soft: #fdf0d5;
-  --danger: #b4232c;
-  --danger-soft: #fbe4e5;
-  --info: #2f5fa7;
-  --info-soft: #e3ebf8;
+  --success: #4c5a14;
+  --success-soft: #eef2d6;
+  --warning: #855000;
+  --warning-soft: #fcefd6;
+  --danger: #a3280f;
+  --danger-soft: #fbe9e3;
+  --info: #57494b;
+  --info-soft: #f2ebe4;
 
-  --focus-ring: #2f5fa7;
+  --focus-ring: #bd1150;
 
-  /* Type: Onest throughout, rank by weight; fixed rem scale (about 1.2). */
-  --font-sans: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --type-display: 700 1.75rem / 2.25rem var(--font-sans);
-  --type-title: 600 1.375rem / 1.75rem var(--font-sans);
-  --type-heading: 600 1.125rem / 1.5rem var(--font-sans);
-  --type-body: 400 1rem / 1.5rem var(--font-sans);
-  --type-small: 400 0.875rem / 1.25rem var(--font-sans);
-  --type-caption: 500 0.75rem / 1rem var(--font-sans);
-  --tracking-tight: -0.02em;
+  /* Navigation. Each area has its own ground: flesh, leaf, seed. */
+  --nav: #ffffff;
+  --nav-text: #201619;
+  --nav-muted: #685a5c;
+  --nav-hover: #f2ebe4;
+  --nav-active: #fce9f0;
+  --nav-active-text: #8c0a3a;
+  --nav-border: #e6dcd3;
+
+  /* Type: Onest throughout, rank by size on pages and by weight inside them. */
+  --font-onest: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --type-display: 750 2.375rem / 2.625rem var(--font-onest);
+  --type-title: 700 1.625rem / 2rem var(--font-onest);
+  --type-heading: 650 1.1875rem / 1.625rem var(--font-onest);
+  --type-body: 400 1rem / 1.5rem var(--font-onest);
+  --type-small: 400 0.875rem / 1.25rem var(--font-onest);
+  --type-caption: 550 0.75rem / 1rem var(--font-onest);
 
   /* Spacing: 4 px grid. */
   --space-1: 0.25rem;
@@ -98,21 +97,39 @@
   --space-7: 3rem;
   --space-8: 4rem;
   --screen-padding: 1rem;
-  --content-customer: 45rem;
-  --content-workspace: 80rem;
+  --content-customer: 78rem;
+  --content-workspace: 90rem;
+  --band-height: 4rem;
 
-  /* Shape and elevation: borders in light mode, lighter surfaces in dark. */
-  --radius-control: 999px;
-  --radius-field: 0.75rem;
-  --radius-card: 1rem;
-  --radius-sheet: 1.25rem;
-  --shadow-overlay: 0 12px 32px -8px rgb(14 24 54 / 0.35);
+  /* Shape: small radii for controls, a wide curve for pictures. */
+  --radius-control: 0.625rem;
+  --radius-field: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-sheet: 1.125rem;
+  --elevation-raised: 0 1px 2px rgb(32 22 25 / 0.05), 0 8px 24px -16px rgb(32 22 25 / 0.2);
+  --elevation-overlay: 0 24px 56px -20px rgb(60 10 30 / 0.45);
   --touch-target: 2.75rem;
 
-  /* Motion: 150 to 200 ms, exponential ease-out. */
+  /* Motion: 150 to 260 ms, exponential ease-out. */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --duration-fast: 150ms;
-  --duration-base: 200ms;
+  --duration-base: 260ms;
+
+  /* The names shadcn/ui components use. */
+  --background: var(--surface-background);
+  --foreground: var(--text-primary);
+  --card: var(--surface-raised);
+  --card-foreground: var(--text-primary);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-secondary);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-primary);
+  --accent: var(--surface-sunken);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--danger);
+  --border: var(--border-default);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
 }
 
 @media (min-width: 40rem) {
@@ -121,43 +138,54 @@
   }
 }
 
+@media (min-width: 64rem) {
+  :root {
+    --screen-padding: 2.5rem;
+    --band-height: 4.75rem;
+    --type-display: 750 3.75rem / 3.875rem var(--font-onest);
+    --type-title: 700 2.125rem / 2.5rem var(--font-onest);
+    --type-heading: 650 1.25rem / 1.75rem var(--font-onest);
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
-    --band-top: #070c1f;
-    --band-bottom: #182b60;
-    --horizon: rgb(255 125 77 / 0.8);
+    --surface-background: #181113;
+    --surface-raised: #22191c;
+    --surface-sunken: #2d2226;
+    --surface-overlay: rgb(8 4 6 / 0.65);
+    --border-default: #3c2f33;
+    --border-strong: #8a767c;
 
-    --surface-background: #0e1836;
-    --surface-raised: #16224a;
-    --surface-sunken: #0a1129;
-    --surface-overlay: rgb(4 8 20 / 0.6);
-    --border-default: #2a3a68;
-    --border-strong: #46588c;
+    --text-primary: #f8f0f2;
+    --text-secondary: #c0aeb3;
 
-    --text-primary: #eef2fa;
-    --text-secondary: #a9b6d3;
-    --text-on-primary: #ffffff;
-    --text-on-accent: #0e1836;
+    --primary: #ff86ae;
+    --primary-hover: #ffabc7;
+    --primary-fill: #c4155a;
+    --primary-fill-hover: #d92a6e;
+    --primary-soft: #45142a;
 
-    --primary: #7fa6e6;
-    --primary-hover: #a3c0ef;
-    --primary-fill: #2f5fa7;
-    --primary-fill-hover: #3a6cb8;
-    --primary-soft: #1d2d5e;
-    --accent: #ff7d4d;
-    --accent-ink: #ff9a73;
-    --accent-soft: #3a2230;
+    --success: #c3d15c;
+    --success-soft: #2f3515;
+    --warning: #f0bd62;
+    --warning-soft: #3d2e14;
+    --danger: #ff9c84;
+    --danger-soft: #45201a;
+    --info: #d9cacd;
+    --info-soft: #2d2226;
 
-    --success: #5fd39a;
-    --success-soft: #133a32;
-    --warning: #f2c14e;
-    --warning-soft: #3a3220;
-    --danger: #ff8a8f;
-    --danger-soft: #3d1d2a;
-    --info: #7fa6e6;
-    --info-soft: #1d2d5e;
+    --focus-ring: #ff86ae;
 
-    --focus-ring: #7fa6e6;
-    --shadow-overlay: 0 12px 32px -8px rgb(0 0 0 / 0.6);
+    --nav: #1f1619;
+    --nav-text: #f8f0f2;
+    --nav-muted: #c0aeb3;
+    --nav-hover: #2d2226;
+    --nav-active: #45142a;
+    --nav-active-text: #ffabc7;
+    --nav-border: #3c2f33;
+
+    --elevation-raised: none;
+    --elevation-overlay: 0 24px 56px -20px rgb(0 0 0 / 0.8);
   }
 }

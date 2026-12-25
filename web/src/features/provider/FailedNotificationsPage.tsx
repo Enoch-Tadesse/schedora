@@ -1,8 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
 
 import { useLowBandwidth } from "../../app/contexts";
-import { Button } from "../../components/Button";
+import { Button, ButtonAnchor, ButtonLink } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { QueryView } from "../../components/QueryView";
 import { NotFoundPage } from "../../components/StatusPages";
@@ -27,13 +26,13 @@ function Failure({ item: f, zone }: { item: NotificationFailure; zone: string })
       </div>
       <div className="cluster">
         {f.customer_phone_e164 ? (
-          <a className="button button--primary" href={`tel:${f.customer_phone_e164}`} aria-label={`${messages.call} ${f.customer_first_name}`}>
+          <ButtonAnchor variant="primary" href={`tel:${f.customer_phone_e164}`} aria-label={`${messages.call} ${f.customer_first_name}`}>
             {messages.call}
-          </a>
+          </ButtonAnchor>
         ) : null}
-        <Link className="button button--secondary" to={`/business/calendar?date=${date}&booking=${encodeURIComponent(f.booking_id)}`}>
+        <ButtonLink variant="secondary" to={`/business/calendar?date=${date}&booking=${encodeURIComponent(f.booking_id)}`}>
           {messages.openBooking}
-        </Link>
+        </ButtonLink>
       </div>
     </li>
   );

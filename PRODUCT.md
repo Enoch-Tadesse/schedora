@@ -43,7 +43,7 @@ Small Ethiopian service businesses take bookings by phone, paper and chat today,
 ## Brand Commitments
 
 - Name: Schedora.
-- Brand colours set by the owner: Midnight Navy `#0E1836` and Dark Blue `#2F5FA7` as the base, Sunset Orange `#FF6B35` as the accent. References: `inspirations/` (a dusk navy-to-blue scene with one orange sun; a rounded, pill-based mobile calendar; a calm sidebar scheduling app).
+- Brand colours set by the owner from a photo of dragon fruit: pitaya magenta `#BD1150`, leaf olive `#3B441A`, white flesh, seed black and warm stone. Layout inspiration: a ski booking site with a photo hero, a compact search card and results beside a map.
 - Typeface: Onest, self-hosted.
 - Theme: light first, dark when the device asks.
 - Voice: plain, calm and specific. Errors say what happened and what to do next.

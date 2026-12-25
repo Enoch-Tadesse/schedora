@@ -1,6 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Browser, circleMarker, map as createMap, tileLayer } from "leaflet";
+import { Browser, divIcon, map as createMap, marker, tileLayer } from "leaflet";
 import "leaflet/dist/leaflet.css";
+
+import { pinHtml } from "./pin";
 
 export interface PlaceMapProps {
   lat: number;
@@ -17,12 +19,12 @@ export default function PlaceMap({ lat, lng, label }: PlaceMapProps): ReactNode 
     }
     // One finger scrolls the page on a phone, not the map.
     const map = createMap(box.current, { scrollWheelZoom: false, dragging: !Browser.mobile }).setView([lat, lng], 16);
+    map.attributionControl.setPrefix(false);
     tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
-    const color = getComputedStyle(document.documentElement).getPropertyValue("--accent-ink").trim() || "#b23f12";
-    circleMarker([lat, lng], { radius: 10, color: "#ffffff", weight: 3, fillColor: color, fillOpacity: 1, interactive: false }).addTo(map);
+    marker([lat, lng], { icon: divIcon({ className: "map-pin", html: pinHtml, iconSize: [42, 42], iconAnchor: [4, 40] }), interactive: false, keyboard: false }).addTo(map);
     return () => {
       map.remove();
     };

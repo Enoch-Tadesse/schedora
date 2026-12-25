@@ -169,7 +169,7 @@ describe("PRV-22 Services", () => {
     renderApp("/business/services");
     const row = (await screen.findByText("Braids")).closest("li") as HTMLElement;
     expect(within(row).getByText("No staff")).toBeInTheDocument();
-    expect(within(row).getByText("Not bookable", { selector: ".chip" })).toBeInTheDocument();
+    expect(within(row).getByText("Not bookable", { selector: "[data-slot='badge']" })).toBeInTheDocument();
   });
 
   it("invites owners to add the first service", async () => {

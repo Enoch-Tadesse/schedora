@@ -41,7 +41,7 @@ export function TimeStep({ page, choices, service, change, next }: StepProps & {
 
   return (
     <div className="stack">
-      <SelectField label="Staff" value={choices.staffId} onChange={(e) => change({ staffId: e.target.value })}>
+      <SelectField className="sm:max-w-xs" label="Staff" value={choices.staffId} onChange={(e) => change({ staffId: e.target.value })}>
         <option value="">{messages.anyStaff}</option>
         {staff.map((s) => (
           <option key={s.id} value={s.id}>

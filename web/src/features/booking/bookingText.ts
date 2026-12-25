@@ -26,11 +26,12 @@ export function statusLabel(b: StatusFields): string {
   return awaitsDeposit(b) ? "Waiting for deposit" : statusLabels[b.status];
 }
 
-export function statusTone(b: Pick<Booking, "status">): string {
+/** The badge variant of a status; its text always says the status too. */
+export function statusTone(b: Pick<Booking, "status">): "success" | "warning" | "neutral" {
   if (b.status === "confirmed" || b.status === "completed") {
-    return "chip chip--success";
+    return "success";
   }
-  return b.status === "pending" ? "chip chip--warning" : "chip";
+  return b.status === "pending" ? "warning" : "neutral";
 }
 
 export function resultHeadline(b: Booking): string {

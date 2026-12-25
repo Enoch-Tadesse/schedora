@@ -115,7 +115,7 @@ function Details({ provider: p, onSaved }: { provider: Provider; onSaved: (p: Pr
         <Button variant="secondary" onClick={() => setEditing(true)}>
           {messages.correctDetails}
         </Button>
-        {p.status === "verified" ? <Link to={`/p/${encodeURIComponent(p.slug)}`}>{messages.seePage}</Link> : null}
+        {p.status === "verified" ? <Link to={`/p/${encodeURIComponent(p.slug)}`}>{messages.seeBusinessPage}</Link> : null}
       </div>
       {editing ? (
         <CorrectModal

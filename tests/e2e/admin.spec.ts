@@ -17,7 +17,7 @@ test("a business completes its setup, is approved on the second try and can be b
   await page.goto("/business/setup");
   await expect(page.getByText("5 of 8 done")).toBeVisible();
   await expectNoSeriousViolations(page);
-  await page.getByRole("link", { name: "Application" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Application" }).click();
   await page.locator('input[type="file"]').setInputFiles([pdf("licence.pdf")]);
   await expect(page.getByText("licence.pdf", { exact: true })).toBeVisible();
   await expectNoSeriousViolations(page);

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
+import { Notice } from "../../components/Notice";
 import { useTopMessage } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
 import { Button } from "../../components/Button";
@@ -105,9 +106,9 @@ function AffectedCard({
         <p className="small muted">{affectedReasons[b.reason]}</p>
       </div>
       {error ? (
-        <p className="notice notice--danger" role="alert">
+        <Notice tone="danger" role="alert">
           {error}
-        </p>
+        </Notice>
       ) : null}
       {b.movable ? (
         <SelectField
@@ -236,7 +237,7 @@ function ReviewForm({ draft, preview, reload }: { draft: Draft; preview: Schedul
             ? messages.oneAffected
             : fillMessage(messages.manyAffected, { count: affected.length })}
       </p>
-      {affected.length > 0 ? <p className="notice notice--info">{messages.customersToldFree}</p> : null}
+      {affected.length > 0 ? <Notice tone="info">{messages.customersToldFree}</Notice> : null}
       <ul className="plain-list stack">
         {affected.map((b) => {
           const eligible = services.data?.find((s) => s.id === b.service_id)?.eligible_staff_ids ?? [];

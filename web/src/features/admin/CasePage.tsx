@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { Badge } from "@/components/ui/badge";
 import { useTopMessage } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
 import { Button, ButtonLink } from "../../components/Button";
@@ -118,66 +119,72 @@ function Case({ detail: d, reload }: { detail: AdminCaseDetail; reload: () => vo
         </p>
         {outcome ? null : <p className="small muted">{waitingText(d.case.age_hours)}</p>}
       </header>
-      <section className="card stack" aria-labelledby="claim-heading">
-        <h2 id="claim-heading">{messages.customerSays}</h2>
-        {dispute ? <strong>{claimTexts[dispute.claim_type]}</strong> : null}
-        <p className="prewrap">{dispute?.reason ?? report?.description}</p>
-        <h3>{messages.evidence}</h3>
-        <Files files={d.evidence} />
-      </section>
-      <section className="card stack" aria-labelledby="booking-heading">
-        <h2 id="booking-heading">{messages.theBooking}</h2>
-        <dl className="facts">
-          <dt>Status</dt>
-          <dd>
-            <span className={statusTone(b)}>{statusLabel(b)}</span>
-          </dd>
-          {dispute ? (
-            <>
-              <dt>Penalty</dt>
-              <dd>{penaltyText(b)}</dd>
-            </>
-          ) : null}
-          <dt>Service</dt>
-          <dd>
-            {b.service.name}, {b.staff.display_name}
-          </dd>
-          <dt>Time</dt>
-          <dd className="tabular">{formatDateTime(b.appointment.start, zone)}</dd>
-          <dt>Price</dt>
-          <dd>{formatMoney(b.snapshot.total.amount_minor, b.snapshot.total.currency)}</dd>
-          {b.payment_status === "not_required" ? null : (
-            <>
-              <dt>Deposit</dt>
-              <dd>{paymentLabels[b.payment_status]}</dd>
-            </>
+      <div className="split split--even">
+        <div className="page">
+          <section className="card stack" aria-labelledby="claim-heading">
+            <h2 id="claim-heading">{messages.customerSays}</h2>
+            {dispute ? <strong>{claimTexts[dispute.claim_type]}</strong> : null}
+            <p className="prewrap">{dispute?.reason ?? report?.description}</p>
+            <h3>{messages.evidence}</h3>
+            <Files files={d.evidence} />
+          </section>
+          <section className="card stack" aria-labelledby="booking-heading">
+            <h2 id="booking-heading">{messages.theBooking}</h2>
+            <dl className="facts">
+              <dt>Status</dt>
+              <dd>
+                <Badge variant={statusTone(b)}>{statusLabel(b)}</Badge>
+              </dd>
+              {dispute ? (
+                <>
+                  <dt>Penalty</dt>
+                  <dd>{penaltyText(b)}</dd>
+                </>
+              ) : null}
+              <dt>Service</dt>
+              <dd>
+                {b.service.name}, {b.staff.display_name}
+              </dd>
+              <dt>Time</dt>
+              <dd className="tabular">{formatDateTime(b.appointment.start, zone)}</dd>
+              <dt>Price</dt>
+              <dd>{formatMoney(b.snapshot.total.amount_minor, b.snapshot.total.currency)}</dd>
+              {b.payment_status === "not_required" ? null : (
+                <>
+                  <dt>Deposit</dt>
+                  <dd>{paymentLabels[b.payment_status]}</dd>
+                </>
+              )}
+            </dl>
+          </section>
+          <section className="card stack" aria-labelledby="history-heading">
+            <h2 id="history-heading">{messages.whatHappened}</h2>
+            <ol className="list">
+              {d.history.map((h) => (
+                <li key={h.id}>
+                  <span className="list__main">
+                    <strong>{historyLabel(h)}</strong>
+                    <span className="small muted">
+                      {h.actor_display_name}, {formatDateTime(h.created_at, zone)}
+                    </span>
+                    {h.reason ? <span className="small">{h.reason}</span> : null}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+        <div className="split__side">
+          {outcome ? (
+            <Notice tone="info">
+              <strong>{outcomeTexts[outcome]?.label ?? outcome}</strong>
+              {note ? <p className="prewrap">{note}</p> : null}
+            </Notice>
+          ) : (
+            <Decide detail={d} reload={reload} />
           )}
-        </dl>
-      </section>
-      <section className="card stack" aria-labelledby="history-heading">
-        <h2 id="history-heading">{messages.whatHappened}</h2>
-        <ol className="list">
-          {d.history.map((h) => (
-            <li key={h.id}>
-              <span className="list__main">
-                <strong>{historyLabel(h)}</strong>
-                <span className="small muted">
-                  {h.actor_display_name}, {formatDateTime(h.created_at, zone)}
-                </span>
-                {h.reason ? <span className="small">{h.reason}</span> : null}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-      {outcome ? (
-        <Notice tone="info">
-          <strong>{outcomeTexts[outcome]?.label ?? outcome}</strong>
-          {note ? <p className="prewrap">{note}</p> : null}
-        </Notice>
-      ) : (
-        <Decide detail={d} reload={reload} />
-      )}
+        </div>
+      </div>
     </>
   );
 }

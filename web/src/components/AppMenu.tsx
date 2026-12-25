@@ -8,7 +8,7 @@ import { useLogout, useMe, useMemberships } from "../features/auth/useAuth";
 import { useUnread } from "../features/notifications/useUnread";
 import type { Membership } from "../lib/api";
 import { fillMessage, messages } from "../lib/messages";
-import { Button } from "./Button";
+import { Button, ButtonLink } from "./Button";
 import { Icon } from "./Icon";
 import { Skeleton } from "./Skeleton";
 
@@ -89,9 +89,9 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
   const go = useCallback(
     (to: string) => {
       onOpenChange(false);
-      navigate(to, { replace: menuEntryIsCurrent() });
+      navigate(to, { replace: menuEntryIsCurrent(), state: { area } });
     },
-    [navigate, onOpenChange],
+    [area, navigate, onOpenChange],
   );
 
   const signInTarget = location.pathname.startsWith("/sign-in")
@@ -267,8 +267,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
             {messages.signOut}
           </Button>
         ) : (
-          <Link
-            className="button button--primary button--block"
+          <ButtonLink block
             to={signInTarget}
             onClick={(event) => {
               event.preventDefault();
@@ -277,7 +276,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
           >
             <Icon name="signIn" />
             {messages.signIn}
-          </Link>
+          </ButtonLink>
         )}
       </div>
     </dialog>

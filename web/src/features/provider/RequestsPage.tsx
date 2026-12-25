@@ -116,7 +116,7 @@ function Requests({ providerId }: { providerId: string }) {
   });
   const reload = () => void queryClient.invalidateQueries({ queryKey: key });
   return (
-    <section className="page">
+    <section className="page page--column">
       <header className="page__header">
         <h1>Requests</h1>
       </header>

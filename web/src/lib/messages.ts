@@ -5,6 +5,7 @@
 export const messages = {
   // GLB-01 App menu
   menu: "Menu",
+  pages: "Pages",
   closeMenu: "Close menu",
   appMenu: "App menu",
   signIn: "Sign in",
@@ -132,7 +133,17 @@ export const messages = {
   whatFor: "What are you looking for?",
   lastSearched: "Your last search",
   nextBooking: "Your next booking",
+  yourBooking: "Your booking",
   searchResults: "Search results",
+  resultsMap: "Results on a map",
+  lastResults: "That is everything within {km} km.",
+  bookableNear: "Bookable near {area}",
+  bookableInCity: "Bookable in Addis Ababa",
+  seeAll: "See all",
+  nextTime: "Next: {time}",
+  ownerTitle: "Run your own chair, clinic or studio on Schedora",
+  ownerPitch: "List your services, set your team's hours and take bookings on a calendar that can't be double-booked.",
+  footerLine: "Appointments with salons, barbers, clinics and tutors in Ethiopia.",
   whereToSearch: "Where should we search?",
   whereToSearchHint: "Choose an area to see businesses nearby.",
   filters: "Filters",
@@ -638,6 +649,7 @@ export const messages = {
   qrCode: "QR code for {name}",
   downloadQr: "Download QR code",
   seePage: "See your page",
+  seeBusinessPage: "See the business page",
 
   // ADM-01 Queues
   queues: "Queues",

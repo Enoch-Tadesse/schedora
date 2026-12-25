@@ -1,5 +1,8 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { Icon } from "./Icon";
 
 export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
@@ -28,11 +31,10 @@ export function Field({ label, error, hint, id, ref, className, ...input }: Fiel
           {hint}
         </p>
       ) : null}
-      <input
+      <Input
         {...input}
         ref={ref}
         id={inputId}
-        className="field__input"
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
       />
@@ -46,7 +48,7 @@ export function Field({ label, error, hint, id, ref, className, ...input }: Fiel
   );
 }
 
-export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "id"> {
+export interface SelectFieldProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "id" | "size"> {
   label: string;
   error?: string | null;
   hint?: string;
@@ -69,15 +71,14 @@ export function SelectField({ label, error, hint, id, className, children, ...se
           {hint}
         </p>
       ) : null}
-      <select
+      <NativeSelect
         {...select}
         id={inputId}
-        className="field__input"
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
       >
         {children}
-      </select>
+      </NativeSelect>
       {error ? (
         <p className="field__error" id={errorId}>
           <Icon name="error" />
@@ -110,11 +111,10 @@ export function TextAreaField({ label, error, hint, id, className, ...area }: Te
           {hint}
         </p>
       ) : null}
-      <textarea
+      <Textarea
         rows={3}
         {...area}
         id={inputId}
-        className="field__input"
         aria-invalid={error ? true : undefined}
         aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
       />

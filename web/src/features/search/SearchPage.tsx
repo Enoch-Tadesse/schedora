@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { useLowBandwidth, useTopMessage } from "../../app/contexts";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
 import { ServerErrorPage } from "../../components/StatusPages";
+import { DESKTOP, useMediaQuery } from "../../hooks/useMediaQuery";
 import { categoryLabels } from "../../lib/categories";
-import { messages } from "../../lib/messages";
+import { fillMessage, messages } from "../../lib/messages";
 import { describeReadError, describeWriteError } from "../../lib/outcomes";
-import { searchApi, type SearchQuery } from "../../lib/searchApi";
+import { searchApi, type ProviderCard, type SearchQuery } from "../../lib/searchApi";
 import { AreaModal } from "./AreaModal";
 import { areaAt } from "./areas";
 import { FiltersDrawer } from "./FiltersDrawer";
@@ -19,7 +22,19 @@ import { filterTexts, paramOfField, parseSearch, searchPath } from "./query";
 import { ResultCard } from "./ResultCard";
 import { useArea } from "./useArea";
 
-function Results({ query: q, onBad }: { query: SearchQuery; onBad: (params: string[]) => void }) {
+const ResultsMap = lazy(() => import("../../components/ResultsMap"));
+
+interface ResultsProps {
+  query: SearchQuery;
+  onBad: (params: string[]) => void;
+  /** Tells the map what the list holds. */
+  onCards: (cards: ProviderCard[]) => void;
+  onPoint: (id: string | null) => void;
+}
+
+const NO_CARDS: ProviderCard[] = [];
+
+function Results({ query: q, onBad, onCards, onPoint }: ResultsProps) {
   const { enabled: lowBandwidth } = useLowBandwidth();
   const query = useInfiniteQuery({
     queryKey: ["search", q, lowBandwidth],
@@ -37,6 +52,12 @@ function Results({ query: q, onBad }: { query: SearchQuery; onBad: (params: stri
     }
   }, [badKey, onBad]);
 
+  const data = query.data;
+  const cards = useMemo(() => data?.pages.flatMap((p) => p.items) ?? NO_CARDS, [data]);
+  const nearby = data?.pages[0]?.alternatives?.providers ?? NO_CARDS;
+  const shown = cards.length > 0 ? cards : nearby;
+  useEffect(() => onCards(shown), [shown, onCards]);
+
   if (query.isPending || badKey) {
     return <Skeleton />;
   }
@@ -51,8 +72,6 @@ function Results({ query: q, onBad }: { query: SearchQuery; onBad: (params: stri
     ) : null;
   }
 
-  const cards = query.data.pages.flatMap((p) => p.items);
-  const nearby = query.data.pages[0]?.alternatives?.providers ?? [];
   if (cards.length === 0) {
     return (
       <>
@@ -60,9 +79,9 @@ function Results({ query: q, onBad }: { query: SearchQuery; onBad: (params: stri
         {nearby.length > 0 ? (
           <section className="stack" aria-labelledby="nearby-title">
             <h2 id="nearby-title">{messages.furtherAway}</h2>
-            <ul className="plain-list stack">
+            <ul className="results">
               {nearby.map((c) => (
-                <ResultCard key={c.id} card={c} />
+                <ResultCard key={c.id} card={c} onPoint={onPoint} />
               ))}
             </ul>
           </section>
@@ -72,9 +91,9 @@ function Results({ query: q, onBad }: { query: SearchQuery; onBad: (params: stri
   }
   return (
     <>
-      <ul className="plain-list stack" aria-label={messages.searchResults}>
+      <ul className="results" aria-label={messages.searchResults}>
         {cards.map((c) => (
-          <ResultCard key={c.id} card={c} />
+          <ResultCard key={c.id} card={c} onPoint={onPoint} />
         ))}
       </ul>
       {query.isFetchNextPageError ? (
@@ -88,7 +107,9 @@ function Results({ query: q, onBad }: { query: SearchQuery; onBad: (params: stri
             {messages.loadMore}
           </Button>
         </div>
-      ) : null}
+      ) : (
+        <p className="small muted">{fillMessage(messages.lastResults, { km: q.radiusKm })}</p>
+      )}
     </>
   );
 }
@@ -101,6 +122,10 @@ export default function SearchPage() {
   const { area: remembered, setArea } = useArea();
   const [open, setOpen] = useState<"area" | "filters" | null>(null);
   const { query, filters, bad } = parseSearch(params);
+  const { enabled: lowBandwidth } = useLowBandwidth();
+  const withMap = useMediaQuery(DESKTOP) && !lowBandwidth && query !== null;
+  const [cards, setCards] = useState<ProviderCard[]>(NO_CARDS);
+  const [pointed, setPointed] = useState<string | null>(null);
 
   // What cannot be used is taken out of the address, with a notice.
   const drop = useCallback(
@@ -137,28 +162,54 @@ export default function SearchPage() {
   const active = [kind, place, ...filterTexts(filters)].filter((text) => typeof text === "string");
 
   return (
-    <section className="page">
-      <header className="page__header">
-        <h1>{messages.searchResults}</h1>
+    <section className={withMap ? "bleed search search--map" : "bleed search"}>
+      <div className="search__list">
+        <header className="grid gap-4">
+          <h1>{messages.searchResults}</h1>
+          <div className="cluster">
+            <Button variant="secondary" onClick={() => setOpen("filters")}>
+              <Icon name="limits" />
+              {messages.filters}
+            </Button>
+            <Button variant="secondary" onClick={() => setOpen("area")}>
+              <Icon name="pin" />
+              {query ? messages.changeArea : messages.chooseArea}
+            </Button>
+          </div>
+          {query ? (
+            <ul className="flex flex-wrap gap-2" aria-label={messages.activeFilters}>
+              {active.map((text) => (
+                <Badge key={text} asChild className="min-h-7 px-2.5 text-sm">
+                  <li>{text}</li>
+                </Badge>
+              ))}
+            </ul>
+          ) : null}
+        </header>
         {query ? (
-          <ul className="cluster plain-list" aria-label={messages.activeFilters}>
-            {active.map((text) => (
-              <li key={text} className="chip">
-                {text}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </header>
-      <div className="cluster">
-        <Button variant="secondary" onClick={() => setOpen("filters")}>
-          {messages.filters}
-        </Button>
-        <Button variant="secondary" onClick={() => setOpen("area")}>
-          {query ? messages.changeArea : messages.chooseArea}
-        </Button>
+          <Results query={query} onBad={drop} onCards={setCards} onPoint={setPointed} />
+        ) : (
+          <EmptyState title={messages.whereToSearch}>{messages.whereToSearchHint}</EmptyState>
+        )}
       </div>
-      {query ? <Results query={query} onBad={drop} /> : <EmptyState title={messages.whereToSearch}>{messages.whereToSearchHint}</EmptyState>}
+      {withMap && query ? (
+        <div className="search__map">
+          <Suspense fallback={null}>
+            <ResultsMap
+              center={query}
+              places={cards}
+              activeId={pointed}
+              label={messages.resultsMap}
+              onOpen={(id) => {
+                const slug = cards.find((c) => c.id === id)?.slug;
+                if (slug) {
+                  navigate(`/p/${encodeURIComponent(slug)}`);
+                }
+              }}
+            />
+          </Suspense>
+        </div>
+      ) : null}
       {open === "filters" ? (
         <FiltersDrawer
           filters={filters}

@@ -2,7 +2,10 @@ import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 
-import { Button, ButtonLink } from "../../components/Button";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonAnchor, ButtonLink } from "../../components/Button";
+import { DateTile } from "../../components/DateTile";
+import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
 import { bookingApi, type Booking } from "../../lib/bookingApi";
@@ -124,87 +127,96 @@ function Detail({ booking: b }: { booking: Booking }) {
   const upcoming = b.status === "confirmed" && Date.parse(b.appointment.start) > now;
   const place = `${b.location.landmark}, ${areaText(b.location.sub_city, b.location.woreda)}`;
   return (
-    <article className="page">
-      <header className="page__header">
-        <h1>{b.service.name}</h1>
-        <p>
-          <Link to={`/p/${encodeURIComponent(b.provider.slug)}`}>{b.provider.name}</Link>
-        </p>
-        <div>
-          <span className={statusTone(b)}>{statusLabel(b)}</span>
-        </div>
-      </header>
-      {deadline ? <Notice tone="info">{deadline}</Notice> : null}
-      {b.status_reason ? (
-        <Notice tone="info">
-          <strong>Reason</strong>
-          <p className="prewrap">{b.status_reason}</p>
-        </Notice>
-      ) : null}
-      <CaseNotices booking={b} />
-      <dl className="facts card">
-        <dt>Date</dt>
-        <dd>{formatDate(b.appointment.start, b.time_zone)}</dd>
-        <dt>Time</dt>
-        <dd>{formatTimeRange(b.appointment.start, b.appointment.end, b.time_zone)}</dd>
-        <dt>Staff</dt>
-        <dd>{b.staff.display_name}</dd>
-        <dt>For</dt>
-        <dd>{b.attendee.display_name}</dd>
-        {b.snapshot.options.length > 0 ? (
-          <>
-            <dt>Options</dt>
-            <dd>{b.snapshot.options.map((o) => o.name).join(", ")}</dd>
-          </>
+    <article className="split">
+      <div className="page">
+        <header className="flex items-start gap-4 lg:gap-5">
+          <DateTile at={b.appointment.start} zone={b.time_zone} className="lg:w-18" />
+          <div className="grid gap-1.5">
+            <h1>{b.service.name}</h1>
+            <p>
+              <Link to={`/p/${encodeURIComponent(b.provider.slug)}`}>{b.provider.name}</Link>
+            </p>
+            <div>
+              <Badge variant={statusTone(b)}>{statusLabel(b)}</Badge>
+            </div>
+          </div>
+        </header>
+        {deadline ? <Notice tone="info">{deadline}</Notice> : null}
+        {b.status_reason ? (
+          <Notice tone="info">
+            <strong>Reason</strong>
+            <p className="prewrap">{b.status_reason}</p>
+          </Notice>
         ) : null}
-        <dt>Place</dt>
-        <dd>{place}</dd>
-        {b.arrival_notes ? (
-          <>
-            <dt>On arrival</dt>
-            <dd className="prewrap">{b.arrival_notes}</dd>
-          </>
-        ) : null}
-      </dl>
-      <div className="cluster">
-        <a className="button button--secondary" href={directionsHref(b.location.lat, b.location.lng)}>
-          Directions
-        </a>
-        <a className="button button--secondary" href={`tel:${b.provider.business_phone_e164}`}>
-          Call {b.provider.business_phone_e164}
-        </a>
-        {upcoming ? <AddToCalendar booking={b} /> : null}
-        {upcoming || b.status === "pending" ? <TurnOnReminders /> : null}
-      </div>
-      <dl className="facts card tabular">
-        <dt>Total</dt>
-        <dd>{money(b.snapshot.total)}</dd>
-        {b.payment_status !== "not_required" ? (
-          <>
-            <dt>Deposit</dt>
-            <dd>
-              {money(b.snapshot.deposit)}, {paymentLabels[b.payment_status].toLowerCase()}
-            </dd>
-            <dt>Balance at the business</dt>
-            <dd>{money(b.balance)}</dd>
-          </>
-        ) : null}
-      </dl>
-      {active ? (
-        <section className="stack stack--tight" aria-labelledby="changes-title">
-          <h2 id="changes-title">Changing your mind</h2>
-          {b.status === "pending" ? (
-            <p>{messages.cancelRequestFree}</p>
-          ) : (
+        <CaseNotices booking={b} />
+        <dl className="facts card">
+          <dt>Date</dt>
+          <dd>{formatDate(b.appointment.start, b.time_zone)}</dd>
+          <dt>Time</dt>
+          <dd>{formatTimeRange(b.appointment.start, b.appointment.end, b.time_zone)}</dd>
+          <dt>Staff</dt>
+          <dd>{b.staff.display_name}</dd>
+          <dt>For</dt>
+          <dd>{b.attendee.display_name}</dd>
+          {b.snapshot.options.length > 0 ? (
             <>
-              <p>{cancelTermsText(b.policy, b.time_zone)}</p>
-              <p>{bookingBlock(b) === "cutoff" ? blockTexts.cutoff : reschedulesText(b.policy.reschedules_left)}</p>
+              <dt>Options</dt>
+              <dd>{b.snapshot.options.map((o) => o.name).join(", ")}</dd>
             </>
-          )}
-        </section>
-      ) : null}
-      <Actions booking={b} />
-      <History booking={b} />
+          ) : null}
+          <dt>Place</dt>
+          <dd>{place}</dd>
+          {b.arrival_notes ? (
+            <>
+              <dt>On arrival</dt>
+              <dd className="prewrap">{b.arrival_notes}</dd>
+            </>
+          ) : null}
+        </dl>
+        <div className="cluster">
+          <ButtonAnchor href={directionsHref(b.location.lat, b.location.lng)}>
+            <Icon name="route" />
+            Directions
+          </ButtonAnchor>
+          <ButtonAnchor href={`tel:${b.provider.business_phone_e164}`}>
+            <Icon name="phone" />
+            Call {b.provider.business_phone_e164}
+          </ButtonAnchor>
+          {upcoming ? <AddToCalendar booking={b} /> : null}
+          {upcoming || b.status === "pending" ? <TurnOnReminders /> : null}
+        </div>
+        <History booking={b} />
+      </div>
+      <div className="split__side card stack">
+        <dl className="facts tabular">
+          <dt>Total</dt>
+          <dd className="text-lg">{money(b.snapshot.total)}</dd>
+          {b.payment_status !== "not_required" ? (
+            <>
+              <dt>Deposit</dt>
+              <dd>
+                {money(b.snapshot.deposit)}, {paymentLabels[b.payment_status].toLowerCase()}
+              </dd>
+              <dt>Balance at the business</dt>
+              <dd>{money(b.balance)}</dd>
+            </>
+          ) : null}
+        </dl>
+        {active ? (
+          <section className="stack stack--tight border-t pt-5" aria-labelledby="changes-title">
+            <h2 id="changes-title">Changing your mind</h2>
+            {b.status === "pending" ? (
+              <p>{messages.cancelRequestFree}</p>
+            ) : (
+              <>
+                <p>{cancelTermsText(b.policy, b.time_zone)}</p>
+                <p>{bookingBlock(b) === "cutoff" ? blockTexts.cutoff : reschedulesText(b.policy.reschedules_left)}</p>
+              </>
+            )}
+          </section>
+        ) : null}
+        <Actions booking={b} />
+      </div>
     </article>
   );
 }

@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { messages } from "../lib/messages";
 import { Icon } from "./Icon";
 
@@ -7,9 +8,9 @@ export function ReliabilityBadge({ band }: { band: string | null }) {
     return null;
   }
   return (
-    <span className={band === "reliable" ? "chip chip--success" : "chip"}>
+    <Badge variant={band === "reliable" ? "success" : "neutral"}>
       <Icon name="shield" />
       {band === "reliable" ? messages.reliable : messages.usuallyReliable}
-    </span>
+    </Badge>
   );
 }

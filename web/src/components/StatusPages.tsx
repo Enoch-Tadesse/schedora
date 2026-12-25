@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useUpdate } from "../app/contexts";
 import { messages } from "../lib/messages";
 import { Button, ButtonLink } from "./Button";
+import { Mark } from "./Mark";
 
 function useFocusHeading() {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -22,7 +23,7 @@ export function NotFoundPage({ home = "/" }: NotFoundPageProps) {
   const heading = useFocusHeading();
   return (
     <section className="status-page" aria-labelledby="status-title">
-      <div className="status-page__mark" data-tone="calm" aria-hidden="true" />
+      <Mark className="status-page__mark" />
       <h1 id="status-title" ref={heading} tabIndex={-1}>
         {messages.notFound}
       </h1>
@@ -43,7 +44,7 @@ export function ServerErrorPage({ requestId, onRetry, retrying = false }: Server
   const heading = useFocusHeading();
   return (
     <section className="status-page" aria-labelledby="status-title">
-      <div className="status-page__mark" aria-hidden="true" />
+      <Mark className="status-page__mark" />
       <h1 id="status-title" ref={heading} tabIndex={-1}>
         {messages.serverError}
       </h1>
@@ -66,7 +67,7 @@ export function UpdateRequiredPage() {
   const heading = useFocusHeading();
   return (
     <section className="status-page" aria-labelledby="status-title">
-      <div className="status-page__mark" aria-hidden="true" />
+      <Mark className="status-page__mark" />
       <h1 id="status-title" ref={heading} tabIndex={-1}>
         {messages.updateRequired}
       </h1>

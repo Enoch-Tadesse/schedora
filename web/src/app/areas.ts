@@ -28,6 +28,17 @@ export function areaForPath(pathname: string): Area {
   return "customer";
 }
 
+/** The inbox belongs to every area, so a link to it says which one it was opened from. */
+export function areaForLocation({ pathname, state }: { pathname: string; state: unknown }): Area {
+  if (pathname === "/inbox" && typeof state === "object" && state !== null && "area" in state) {
+    const { area } = state;
+    if (area === "provider" || area === "admin") {
+      return area;
+    }
+  }
+  return areaForPath(pathname);
+}
+
 export interface Destination {
   id: string;
   label: string;

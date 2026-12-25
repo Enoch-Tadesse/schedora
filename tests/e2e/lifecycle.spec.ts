@@ -76,7 +76,7 @@ test("a request is approved, then cancelled on time", async ({ browser, page }) 
   await expectNoSeriousViolations(page);
   await dialog.getByRole("button", { name: "Cancel booking" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator(".chip", { hasText: "Cancelled" })).toBeVisible();
+  await expect(page.locator("[data-slot='badge']", { hasText: "Cancelled" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Book again" })).toBeVisible();
 });
 
@@ -99,7 +99,7 @@ test("a late cancellation names the strike and needs an acknowledgement", async 
   await dialog.getByRole("checkbox", { name: "I understand and want to cancel" }).check();
   await dialog.getByRole("button", { name: "Cancel booking" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator(".chip", { hasText: "Cancelled" })).toBeVisible();
+  await expect(page.locator("[data-slot='badge']", { hasText: "Cancelled" })).toBeVisible();
 });
 
 test("the business declines a request with a reason the customer reads", async ({ browser, page }) => {
@@ -116,7 +116,7 @@ test("the business declines a request with a reason the customer reads", async (
   await desk.context().close();
 
   await page.reload();
-  await expect(page.locator(".chip", { hasText: "Declined" })).toBeVisible();
+  await expect(page.locator("[data-slot='badge']", { hasText: "Declined" })).toBeVisible();
   await expect(page.getByText("Closed for a family event").first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Book again" })).toHaveAttribute("href", PROVIDER);
 });

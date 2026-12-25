@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Calendar, CalendarBooking } from "../../lib/bookingApi";
-import { bookingFlags, bookingsOn, calendarDates, dayOffLabel, daySegments, isDate, localTime, weekStart, zonedInstant } from "./calendar";
+import { bookingFlags, bookingsOn, calendarDates, dayOffLabel, daySegments, gridHours, isDate, localTime, placeSegments, weekStart, zonedInstant } from "./calendar";
 
 const ZONE = "Africa/Addis_Ababa";
 const DAY = "2026-06-02";
@@ -120,4 +120,31 @@ it("lists only the flags that are set", () => {
     "Report open",
     "After hours",
   ]);
+});
+
+describe("the day grid", () => {
+  const hours = (cal: Calendar) => {
+    const { start, end } = gridHours(cal, DAY);
+    return `${localTime(start, ZONE)}-${localTime(end, ZONE)}`;
+  };
+
+  it("covers working time and bookings in whole hours", () => {
+    expect(hours(calendar({ working: [{ staff_id: "stf_1", during: during("08:30", "17:15") }] }))).toBe("08:00-18:00");
+    expect(hours(calendar({ items: [booking("late", "18:40", "19:20")] }))).toBe("09:00-20:00");
+    expect(hours(calendar({ working: [] }))).toBe("09:00-17:00");
+  });
+
+  it("puts overlapping bookings side by side and the rest at full width", () => {
+    const cal = calendar({
+      items: [booking("a", "09:00", "10:00", { status: "cancelled" }), booking("b", "09:30", "10:30"), booking("c", "11:00", "11:30")],
+      working: [],
+    });
+    const lanes = placeSegments(daySegments(cal, "stf_1", DAY, Date.parse(t("12:00")))).map((p) => `${p.lane}/${p.lanes}`);
+    expect(lanes).toEqual(["0/2", "1/2", "0/1"]);
+  });
+
+  it("does not split back-to-back bookings", () => {
+    const cal = calendar({ items: [booking("a", "09:00", "10:00"), booking("b", "10:00", "11:00")], working: [] });
+    expect(placeSegments(daySegments(cal, "stf_1", DAY, 0)).map((p) => p.lanes)).toEqual([1, 1]);
+  });
 });

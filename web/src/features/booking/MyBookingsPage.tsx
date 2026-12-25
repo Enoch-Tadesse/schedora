@@ -1,8 +1,10 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { Badge } from "@/components/ui/badge";
 import { useLowBandwidth } from "../../app/contexts";
 import { Button, ButtonLink } from "../../components/Button";
+import { DateTile } from "../../components/DateTile";
 import { EmptyState } from "../../components/EmptyState";
 import { Notice } from "../../components/Notice";
 import { ServerErrorPage } from "../../components/StatusPages";
@@ -18,7 +20,8 @@ import { statusLabel, statusTone } from "./bookingText";
 function Item({ booking: b, myName }: { booking: Booking; myName: string | undefined }) {
   const attendee = b.attendee.display_name === myName ? null : `for ${b.attendee.display_name}`;
   return (
-    <li className="list__row">
+    <li className="flex-nowrap!">
+      <DateTile at={b.appointment.start} zone={b.time_zone} />
       <div className="list__main">
         <Link to={`/bookings/${encodeURIComponent(b.id)}`}>
           <strong>{b.service.name}</strong>
@@ -26,7 +29,7 @@ function Item({ booking: b, myName }: { booking: Booking; myName: string | undef
         <span className="small">{[b.provider.name, attendee].filter(Boolean).join(", ")}</span>
         <span className="small muted">{formatDateTime(b.appointment.start, b.time_zone)}</span>
       </div>
-      <span className={statusTone(b)}>{statusLabel(b)}</span>
+      <Badge variant={statusTone(b)}>{statusLabel(b)}</Badge>
     </li>
   );
 }
@@ -88,7 +91,7 @@ export default function MyBookingsPage() {
   const scope: BookingScope = params.get("scope") === "past" ? "past" : "upcoming";
   return (
     <SignedIn>
-      <section className="page">
+      <section className="page page--column">
         <header className="page__header">
           <h1>{messages.myBookings}</h1>
         </header>

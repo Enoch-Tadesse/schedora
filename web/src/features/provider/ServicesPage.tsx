@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { QueryView } from "../../components/QueryView";
@@ -59,8 +60,8 @@ function ServiceRow({ service, deposit, owner }: { service: Service; deposit: st
         ) : null}
       </div>
       <div className="cluster">
-        {service.sensitive ? <span className="chip">Discreet</span> : null}
-        {service.bookable ? <span className="chip chip--success">Bookable</span> : <span className="chip chip--warning">Not bookable</span>}
+        {service.sensitive ? <Badge>Discreet</Badge> : null}
+        {service.bookable ? <Badge variant="success">Bookable</Badge> : <Badge variant="warning">Not bookable</Badge>}
       </div>
     </li>
   );
@@ -74,18 +75,18 @@ function ServicesList({ providerId, owner }: { providerId: string; owner: boolea
 
   return (
     <section className="page">
-      <header className="page__header">
+      <div className="page__top">
         <h1>Services</h1>
-      </header>
-      {owner ? (
-        <div className="cluster">
-          <ButtonLink to="/business/services/new">New service</ButtonLink>
-          <label className="check-row">
-            <input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} />
-            <span>Show deleted</span>
-          </label>
-        </div>
-      ) : null}
+        {owner ? (
+          <div className="cluster">
+            <label className="check-row mr-2">
+              <input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} />
+              <span>Show deleted</span>
+            </label>
+            <ButtonLink to="/business/services/new">New service</ButtonLink>
+          </div>
+        ) : null}
+      </div>
       <QueryView query={services} home="/business/calendar">
         {(items) =>
           items.length === 0 ? (
@@ -94,7 +95,7 @@ function ServicesList({ providerId, owner }: { providerId: string; owner: boolea
               action={owner ? <ButtonLink to="/business/services/new">New service</ButtonLink> : undefined}
             />
           ) : (
-            <ul className="list">
+            <ul className="list card">
               {items.map((s) => (
                 <ServiceRow
                   key={s.id}

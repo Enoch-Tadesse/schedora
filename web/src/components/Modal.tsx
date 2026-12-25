@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export interface ModalProps {
   title: string;
@@ -35,12 +36,14 @@ export function Modal({ title, onClose, children, variant = "modal" }: ModalProp
     };
   }, []);
 
-  return (
+  // Outside the page: a sticky column there would keep the shade below the header.
+  return createPortal(
     <div className={variant === "drawer" ? "modal-scrim modal-scrim--drawer" : "modal-scrim"} role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={box} className="dialog stack" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <h2 id={titleId}>{title}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

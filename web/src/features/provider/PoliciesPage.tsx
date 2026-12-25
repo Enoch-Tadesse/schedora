@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 
+import { Badge } from "@/components/ui/badge";
 import { useTopMessage } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
 import { Button } from "../../components/Button";
@@ -232,7 +233,7 @@ function PolicyRow({
       </div>
       <div className="cluster">
         {policy.in_use_as_default ? (
-          <span className="chip chip--success">Default</span>
+          <Badge variant="success">Default</Badge>
         ) : (
           <Button variant="secondary" loading={write.pending} disabled={!write.canRun} onClick={() => void makeDefault()}>
             Make default
@@ -249,11 +250,11 @@ function Policies({ providerId }: { providerId: string }) {
   const [drawer, setDrawer] = useState(false);
   return (
     <section className="page">
-      <header className="page__header">
-        <h1>Policies</h1>
-        <p className="page__lede">{messages.policyNote}</p>
-      </header>
-      <div className="cluster">
+      <div className="page__top">
+        <header className="page__header">
+          <h1>Policies</h1>
+          <p className="page__lede">{messages.policyNote}</p>
+        </header>
         <Button onClick={() => setDrawer(true)}>New version</Button>
       </div>
       <QueryView query={policies} home="/business/calendar">
@@ -261,7 +262,7 @@ function Policies({ providerId }: { providerId: string }) {
           items.length === 0 ? (
             <EmptyState title={messages.policiesEmpty} />
           ) : (
-            <ul className="list">
+            <ul className="list card">
               {items.map((p) => (
                 <PolicyRow key={p.id} providerId={providerId} policy={p} services={services.data ?? []} />
               ))}

@@ -206,6 +206,7 @@ function Review({ page, choices, service, change, sendBack, user, attendees }: P
         </p>
       )}
 
+      <div className="grid items-start gap-4 xl:grid-cols-2">
       <dl className="facts card">
         <dt>Service</dt>
         <dd>{[service.name, ...option.map((o) => o.name)].join(", ")}</dd>
@@ -225,7 +226,6 @@ function Review({ page, choices, service, change, sendBack, user, attendees }: P
 
       {quote.isPending ? <Skeleton rows={2} /> : null}
       {q ? (
-        <>
           <dl className="facts card tabular">
             <dt>{service.name}</dt>
             <dd>{money(q.price)}</dd>
@@ -248,6 +248,10 @@ function Review({ page, choices, service, change, sendBack, user, attendees }: P
               </>
             ) : null}
           </dl>
+      ) : null}
+      </div>
+      {q ? (
+        <>
           {q.deposit_deadline_at ? (
             <section className="stack stack--tight" aria-labelledby="deposit-title">
               <h2 id="deposit-title">Deposit</h2>

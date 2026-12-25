@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Badge } from "@/components/ui/badge";
 import { useConnectivity, useTopMessage } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
-import { Button } from "../../components/Button";
+import { Button, ButtonAnchor } from "../../components/Button";
 import { Modal } from "../../components/Modal";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
@@ -236,7 +237,7 @@ export function BookingPanel({
         {data && b ? (
           <>
             <div>
-              <span className={statusTone(b)}>{statusLabel(b)}</span>
+              <Badge variant={statusTone(b)}>{statusLabel(b)}</Badge>
             </div>
             {b.status_reason ? (
               <Notice tone="info">
@@ -247,9 +248,9 @@ export function BookingPanel({
             <Facts data={data} />
             {data.attendee.phone_e164 ? (
               <div>
-                <a className="button button--secondary" href={`tel:${data.attendee.phone_e164}`}>
+                <ButtonAnchor href={`tel:${data.attendee.phone_e164}`}>
                   {messages.call}
-                </a>
+                </ButtonAnchor>
               </div>
             ) : null}
             {b.open_report ? <Notice tone="warning">{messages.reportOpenDesk}</Notice> : null}

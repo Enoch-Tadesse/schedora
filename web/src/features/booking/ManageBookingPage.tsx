@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 
+import { Badge } from "@/components/ui/badge";
 import { useTopMessage } from "../../app/contexts";
-import { Button, ButtonLink } from "../../components/Button";
+import { Button, ButtonAnchor, ButtonLink } from "../../components/Button";
 import { Field } from "../../components/Field";
 import { Notice } from "../../components/Notice";
 import type { ManagedBooking } from "../../lib/bookingApi";
@@ -51,7 +52,7 @@ function Manage({ token, booking: b }: { token: string; booking: ManagedBooking 
         <h1>{b.service_name}</h1>
         <p>{b.provider_name}</p>
         <div>
-          <span className={statusTone(b)}>{statusLabels[b.status]}</span>
+          <Badge variant={statusTone(b)}>{statusLabels[b.status]}</Badge>
         </div>
       </header>
       {newLink && active ? <NewLink url={newLink} /> : null}
@@ -66,13 +67,12 @@ function Manage({ token, booking: b }: { token: string; booking: ManagedBooking 
         <dd>{b.landmark}</dd>
       </dl>
       <div className="cluster">
-        <a
-          className="button button--secondary"
+        <ButtonAnchor
           rel="noreferrer"
           href={directionsHref(b.location.lat, b.location.lng)}
         >
           Directions
-        </a>
+        </ButtonAnchor>
         {me.data ? (
           <ButtonLink variant="secondary" to="/bookings">
             {messages.myBookings}

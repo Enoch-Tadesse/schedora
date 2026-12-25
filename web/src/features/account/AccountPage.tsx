@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { Input } from "@/components/ui/input";
+import { Notice } from "../../components/Notice";
+import { Button, ButtonAnchor, ButtonLink } from "../../components/Button";
 import { ApiError, authApi, type User } from "../../lib/api";
 import { messages } from "../../lib/messages";
 import { RecoveryCodesModal } from "../auth/RecoveryCodesModal";
@@ -71,9 +74,8 @@ function AccountProfileForm({ user, showNotice }: ProfileFormProps) {
         <label className="field__label" htmlFor="account-display-name">
           Name
         </label>
-        <input
+        <Input
           id="account-display-name"
-          className="field__input"
           value={displayName}
           maxLength={80}
           onChange={(e) => setDisplayName(e.target.value)}
@@ -84,9 +86,9 @@ function AccountProfileForm({ user, showNotice }: ProfileFormProps) {
         <label className="field__label" htmlFor="account-phone">
           Phone number
         </label>
-        <input
+        <Input
           id="account-phone"
-          className="field__input tabular"
+          className="tabular"
           inputMode="tel"
           value={phone}
           placeholder="+251911234567"
@@ -104,9 +106,9 @@ function AccountProfileForm({ user, showNotice }: ProfileFormProps) {
       ) : null}
 
       <div className="cluster">
-        <button className="button button--primary" type="submit" disabled={saving || !isDirty} aria-busy={saving || undefined}>
+        <Button type="submit" disabled={saving || !isDirty} aria-busy={saving || undefined}>
           Save
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -203,13 +205,13 @@ export function AccountPage({ showNotice }: AccountPageProps) {
   ];
 
   return (
-    <div className="page page--narrow">
+    <div className="page settings mx-auto w-full">
       <h1>Account</h1>
 
       {callbackError === "IDENTITY_IN_USE" ? (
-        <p role="alert" className="notice notice--warning">
+        <Notice tone="warning" role="alert">
           That Telegram or Google account already belongs to another Schedora account.
-        </p>
+        </Notice>
       ) : null}
 
       <section className="card" aria-labelledby="profile-heading">
@@ -224,9 +226,9 @@ export function AccountPage({ showNotice }: AccountPageProps) {
       <section className="card" aria-labelledby="linked-heading">
         <h2 id="linked-heading">Linked sign-ins</h2>
         {identityError ? (
-          <p role="alert" className="notice notice--danger">
+          <Notice tone="danger" role="alert">
             {identityError}
-          </p>
+          </Notice>
         ) : null}
         <ul className="list">
           {providers.map(({ idp, label }) => {
@@ -243,27 +245,26 @@ export function AccountPage({ showNotice }: AccountPageProps) {
                 {linked ? (
                   confirmUnlinkId === linked.id ? (
                     <div className="cluster">
-                      <button
-                        className="button button--danger"
-                        type="button"
+                      <Button
+                        variant="danger"
                         disabled={busyAction}
                         onClick={() => void handleUnlink(linked.id)}
                       >
                         Confirm unlink
-                      </button>
-                      <button className="button button--quiet" type="button" onClick={() => setConfirmUnlinkId(null)}>
+                      </Button>
+                      <Button variant="quiet" onClick={() => setConfirmUnlinkId(null)}>
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   ) : (
-                    <button className="button button--secondary" type="button" onClick={() => setConfirmUnlinkId(linked.id)}>
+                    <Button variant="secondary" onClick={() => setConfirmUnlinkId(linked.id)}>
                       Unlink
-                    </button>
+                    </Button>
                   )
                 ) : (
-                  <a className="button button--secondary" href={`/v1/me/identities/${idp}/link?return_to=${encodeURIComponent("/account")}`}>
+                  <ButtonAnchor href={`/v1/me/identities/${idp}/link?return_to=${encodeURIComponent("/account")}`}>
                     Link
-                  </a>
+                  </ButtonAnchor>
                 )}
               </li>
             );
@@ -292,21 +293,20 @@ export function AccountPage({ showNotice }: AccountPageProps) {
           <h2 id="mfa-heading">Two-step verification</h2>
           <p className="muted">{user.totp_enrolled ? "Enabled" : "Not set up"}</p>
           {mfaError ? (
-            <p role="alert" className="notice notice--danger">
+            <Notice tone="danger" role="alert">
               {mfaError}
-            </p>
+            </Notice>
           ) : null}
           {user.totp_enrolled ? (
-            <button
-              className="button button--secondary"
-              type="button"
+            <Button
+              variant="secondary"
               disabled={busyAction}
               onClick={() => void handleRegenerateCodes()}
             >
               New recovery codes
-            </button>
+            </Button>
           ) : (
-            <Link className="button button--primary" to="/verify/setup?return_to=%2Faccount">Set up two-step verification</Link>
+            <ButtonLink to="/verify/setup?return_to=%2Faccount">Set up two-step verification</ButtonLink>
           )}
         </section>
       ) : null}
@@ -314,17 +314,17 @@ export function AccountPage({ showNotice }: AccountPageProps) {
       <section className="card" aria-labelledby="claim-heading">
         <h2 id="claim-heading">Walk-in bookings</h2>
         <p className="muted">Booked at a front desk before? Add those bookings to your account.</p>
-        <button className="button button--secondary" type="button" onClick={() => setClaiming(true)}>
+        <Button variant="secondary" onClick={() => setClaiming(true)}>
           {messages.claimProfile}
-        </button>
+        </Button>
       </section>
       {claiming ? <ClaimModal onClose={() => setClaiming(false)} /> : null}
 
       <section className="card" aria-labelledby="security-links-heading">
         <h2 id="security-links-heading">Security</h2>
-        <Link className="button button--secondary" to="/account/devices">
+        <ButtonLink variant="secondary" to="/account/devices">
           Signed-in devices
-        </Link>
+        </ButtonLink>
       </section>
 
       {regeneratedCodes ? (

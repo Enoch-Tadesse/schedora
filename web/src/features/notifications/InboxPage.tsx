@@ -46,7 +46,7 @@ function Inbox() {
   const readAll = useMutation({ mutationFn: notificationApi.readAll, onSuccess: reload });
   const unread = query.data?.pages[0]?.unread_count ?? 0;
   return (
-    <section className="page">
+    <section className="page page--column">
       <header className="page__header">
         <h1>{messages.inbox}</h1>
       </header>

@@ -1,4 +1,4 @@
-import { Button } from "../../components/Button";
+import { Button, ButtonAnchor } from "../../components/Button";
 import type { Booking } from "../../lib/bookingApi";
 import { downloadCalendarFile, googleCalendarHref } from "../../lib/calendarFile";
 import { messages } from "../../lib/messages";
@@ -10,9 +10,9 @@ export function AddToCalendar({ booking }: { booking: Booking }) {
       <Button variant="secondary" onClick={() => downloadCalendarFile(booking)}>
         {messages.addToCalendar}
       </Button>
-      <a className="button button--secondary" href={googleCalendarHref(booking)} target="_blank" rel="noreferrer">
+      <ButtonAnchor href={googleCalendarHref(booking)} target="_blank" rel="noreferrer">
         {messages.googleCalendar}
-      </a>
+      </ButtonAnchor>
     </>
   );
 }

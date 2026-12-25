@@ -7,7 +7,7 @@ import { addDays } from "../booking/choices";
 
 export type CalendarMode = "day" | "week";
 
-interface Span {
+export interface Span {
   start: number;
   end: number;
 }
@@ -145,4 +145,51 @@ export const dayTitle = (date: string, style: "long" | "short") => formatDate(`$
 export function calendarHeading(mode: CalendarMode, dates: string[]): string {
   const [from = "", to = from] = [dates[0], dates[dates.length - 1]];
   return mode === "week" ? `${dayTitle(from, "short")} to ${dayTitle(to, "short")}` : dayTitle(from, "long");
+}
+
+const HOUR = 60 * MINUTE;
+
+/** The whole hours the day grid covers: everyone's working time and bookings, 9 to 17 when there is neither. */
+export function gridHours(cal: Calendar, date: string): Span {
+  const zone = cal.time_zone;
+  const midnight = zonedInstant(date, "00:00", zone);
+  const spans = onDate([...cal.working.map((w) => toSpan(w.during)), ...cal.items.map((b) => toSpan(b.appointment))], date, zone);
+  if (spans.length === 0) {
+    return { start: midnight + 9 * HOUR, end: midnight + 17 * HOUR };
+  }
+  // Counted from midnight, so that zones with half hours keep whole hours.
+  const start = Math.floor((Math.min(...spans.map((s) => s.start)) - midnight) / HOUR);
+  const end = Math.ceil((Math.max(...spans.map((s) => s.end)) - midnight) / HOUR);
+  return { start: midnight + start * HOUR, end: midnight + end * HOUR };
+}
+
+export interface Placed {
+  segment: Segment;
+  lane: number;
+  lanes: number;
+}
+
+/** Segments that overlap, such as a cancelled booking and the time it freed, sit side by side. */
+export function placeSegments(segments: Segment[]): Placed[] {
+  const placed: Placed[] = [];
+  let group: Placed[] = [];
+  let ends: number[] = [];
+  const close = () => {
+    group.forEach((p) => (p.lanes = ends.length));
+    group = [];
+    ends = [];
+  };
+  for (const segment of segments) {
+    if (ends.length > 0 && ends.every((end) => end <= segment.start)) {
+      close();
+    }
+    const free = ends.findIndex((end) => end <= segment.start);
+    const lane = free === -1 ? ends.length : free;
+    ends[lane] = segment.end;
+    const next = { segment, lane, lanes: 1 };
+    group.push(next);
+    placed.push(next);
+  }
+  close();
+  return placed;
 }

@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useConnectivity } from "../../app/contexts";
 import { Button } from "../../components/Button";
 import { Field, SelectField } from "../../components/Field";
+import { Icon } from "../../components/Icon";
 import { Notice } from "../../components/Notice";
 import { QueryView } from "../../components/QueryView";
 import type { Membership } from "../../lib/api";
@@ -51,8 +52,8 @@ function RequestsLink({ providerId }: { providerId: string }) {
   }
   const shown = query.data?.next_cursor ? `${count}+` : String(count);
   return (
-    <p>
-      <Link to="/business/requests">
+    <p className="flex min-h-11 items-center lg:ml-auto">
+      <Link className="font-semibold" to="/business/requests">
         {count === 1 ? messages.oneRequestWaiting : fillMessage(messages.requestsWaiting, { count: shown })}
       </Link>
     </p>
@@ -120,23 +121,24 @@ function CalendarScreen({ business }: { business: Membership }) {
 
   return (
     <section className="page">
-      <header className="page__header">
-        <h1>{messages.calendar}</h1>
-        <p>{heading}</p>
-      </header>
+      <div className="page__top">
+        <header>
+          <h1>{messages.calendar}</h1>
+          <p className="text-lg text-muted-foreground">{heading}</p>
+        </header>
+        {book ? (
+          <div className="cluster">
+            <Button variant="secondary" onClick={() => markAbsent(staffId || (staff.data?.[0]?.id ?? ""))}>
+              {messages.markAbsent}
+            </Button>
+            <Button onClick={() => book({ date, time: "", staffId })}>
+              <Icon name="plus" />
+              {messages.newBooking}
+            </Button>
+          </div>
+        ) : null}
+      </div>
       <div className="cal-tools">
-        <div className="cluster">
-          <Button variant="secondary" onClick={() => update({ date: addDays(date, -step) })}>
-            <Short text={mode === "week" ? messages.previousWeek : messages.previousDay} />
-          </Button>
-          <Button variant="secondary" onClick={() => update({ date: null })}>
-            {messages.today}
-          </Button>
-          <Button variant="secondary" onClick={() => update({ date: addDays(date, step) })}>
-            <Short text={mode === "week" ? messages.nextWeek : messages.nextDay} />
-          </Button>
-        </div>
-        <Field label="Date" type="date" value={date} onChange={(e) => isDate(e.target.value) && update({ date: e.target.value })} />
         <div className="segmented" role="group" aria-label="View">
           {(["day", "week"] as const).map((m) => (
             <button
@@ -150,8 +152,22 @@ function CalendarScreen({ business }: { business: Membership }) {
             </button>
           ))}
         </div>
+        <div className="flex gap-2">
+          <Button variant="secondary" className="px-3.5" onClick={() => update({ date: addDays(date, -step) })}>
+            <Icon name="previous" />
+            <Short text={mode === "week" ? messages.previousWeek : messages.previousDay} />
+          </Button>
+          <Button variant="secondary" className="px-3.5" onClick={() => update({ date: null })}>
+            {messages.today}
+          </Button>
+          <Button variant="secondary" className="px-3.5" onClick={() => update({ date: addDays(date, step) })}>
+            <Short text={mode === "week" ? messages.nextWeek : messages.nextDay} />
+            <Icon name="next" />
+          </Button>
+        </div>
+        <Field className="cal-tool" label="Date" type="date" value={date} onChange={(e) => isDate(e.target.value) && update({ date: e.target.value })} />
         {(staff.data?.length ?? 0) > 1 ? (
-          <SelectField label="Staff" value={staffId} onChange={(e) => update({ staff: e.target.value || null })}>
+          <SelectField className="cal-tool" label="Staff" value={staffId} onChange={(e) => update({ staff: e.target.value || null })}>
             <option value="">{messages.allStaff}</option>
             {staff.data?.map((s) => (
               <option key={s.id} value={s.id}>
@@ -160,14 +176,8 @@ function CalendarScreen({ business }: { business: Membership }) {
             ))}
           </SelectField>
         ) : null}
-        {book ? <Button onClick={() => book({ date, time: "", staffId })}>{messages.newBooking}</Button> : null}
-        {book ? (
-          <Button variant="secondary" onClick={() => markAbsent(staffId || (staff.data?.[0]?.id ?? ""))}>
-            {messages.markAbsent}
-          </Button>
-        ) : null}
+        {desk ? <RequestsLink providerId={providerId} /> : null}
       </div>
-      {desk ? <RequestsLink providerId={providerId} /> : null}
       {!online && !loaded ? (
         <>
           <Notice tone="info">{messages.dayNotLoaded}</Notice>

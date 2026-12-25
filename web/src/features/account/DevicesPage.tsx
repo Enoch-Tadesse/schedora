@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Badge } from "@/components/ui/badge";
+import { Notice } from "../../components/Notice";
+import { Button } from "../../components/Button";
 import { ApiError, authApi, type Session } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import { forgetDevice } from "../../lib/push";
@@ -94,18 +97,18 @@ export function DevicesPage({ showNotice }: DevicesPageProps) {
         </p> : null}
 
       {sessionsQuery.isError ? (
-        <div role="alert" className="notice notice--danger">
+        <Notice tone="danger" role="alert">
           <p>Could not load signed-in devices.</p>
-          <button className="button button--secondary" type="button" onClick={() => void sessionsQuery.refetch()}>
+          <Button variant="secondary" className="mt-2" onClick={() => void sessionsQuery.refetch()}>
             Retry
-          </button>
-        </div>
+          </Button>
+        </Notice>
       ) : null}
 
       {actionError ? (
-        <p role="alert" className="notice notice--danger">
+        <Notice tone="danger" role="alert">
           {actionError}
-        </p>
+        </Notice>
       ) : null}
 
       {allItems.length > 0 ? (
@@ -113,9 +116,9 @@ export function DevicesPage({ showNotice }: DevicesPageProps) {
           {allItems.map((session) => (
             <li key={session.id} className="list__row">
               <div className="list__main">
-                <div>
+                <div className="cluster">
                   <strong>{session.device_label}</strong>
-                  {session.current ? <span className="chip chip--success"> This device</span> : null}
+                  {session.current ? <Badge variant="success">This device</Badge> : null}
                 </div>
                 <div className="small muted">
                   Last used {formatDateTime(session.last_used_at)}
@@ -123,14 +126,13 @@ export function DevicesPage({ showNotice }: DevicesPageProps) {
                   Network {session.ip_prefix}
                 </div>
               </div>
-              <button
-                className="button button--secondary"
-                type="button"
+              <Button
+                variant="secondary"
                 disabled={revokingId === session.id}
                 onClick={() => void handleRevoke(session)}
               >
                 Sign out
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -139,9 +141,9 @@ export function DevicesPage({ showNotice }: DevicesPageProps) {
       ) : null}
 
       {nextCursor ? (
-        <button className="button button--quiet" type="button" disabled={loadingMore} onClick={() => void handleLoadMore()}>
+        <Button variant="quiet" disabled={loadingMore} onClick={() => void handleLoadMore()}>
           {loadingMore ? "Loading..." : "Load more"}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
