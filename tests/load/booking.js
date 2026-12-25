@@ -7,6 +7,9 @@
 // one business allows a customer. A sign-in counts twice against the limit per
 // address, so start the API with SIGNIN_RATE_LIMIT_PER_MINUTE=100 or more. The
 // run fills real calendar time: use a throwaway database.
+//
+// Each customer also saves a device at the fake push service, so the run
+// doubles as the load for NFR-005 (messages within 60 seconds, S12-AC6).
 import http from 'k6/http';
 import exec from 'k6/execution';
 import { check } from 'k6';
@@ -16,6 +19,11 @@ const PROVIDER = __ENV.PROVIDER_ID || 'prv_seed0000000000000001';
 const SERVICE = __ENV.SERVICE_ID || 'svc_seed0000000000000001';
 const CUSTOMERS = 40;
 const PER_CUSTOMER = 2;
+// A made-up browser's public key and secret; nobody reads these pushes.
+const DEVICE_KEYS = {
+  p256dh: 'BDLF03Eb8QSERTjA3ljsli1VqYucKval7PKujN08-ulvJUPT7HGqGGy0pFT-T3ihCZNRegalrTrc3HiGSQcBUTo',
+  auth: 'dSyFvm60tNWBm3F43_5YmQ',
+};
 
 export const options = {
   scenarios: {
@@ -48,6 +56,8 @@ export default function (data) {
   const login = http.get(`${BASE}/v1/auth/telegram/start?return_to=%2F`);
   login.submitForm({ fields: { sub: `tg_load_${Date.now()}_${n}`, name: `Load ${n}` }, params: { redirects: 1 } });
   const attendee = http.get(`${BASE}/v1/me/attendees`, { headers }).json('data.items.0.id');
+  const device = { endpoint: `https://push.localhost/send/load-${Date.now()}-${n}`, keys: DEVICE_KEYS, platform: 'android' };
+  check(http.post(`${BASE}/v1/me/push-subscriptions`, JSON.stringify(device), { headers }), { 'device is saved': (r) => r.status === 201 });
 
   for (let i = 0; i < PER_CUSTOMER; i += 1) {
     // Half the list apart, so one customer never overlaps themselves.
