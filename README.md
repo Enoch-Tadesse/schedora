@@ -1,6 +1,39 @@
 # Schedora
 
-Schedora is a mobile-first booking marketplace PWA for Ethiopia. Customers discover salons, barbers, clinics, and tutors and book time slots; providers manage staff calendars backed by PostgreSQL exclusion constraints so double-booking is impossible.
+A booking marketplace for Ethiopia, built phone first. Customers find salons, barbers, clinics and tutors and book a time. Businesses run staff calendars that cannot be double-booked, because PostgreSQL refuses the second booking.
+
+Go, PostgreSQL 17 with PostGIS, Redis, React 19 and TypeScript, installable as a PWA.
+
+| Find a place | See what it offers | Pick a time | Manage the booking |
+|---|---|---|---|
+| ![Search results with the earliest free time of each business](.github/screenshots/search.jpg) | ![A business page with its services and prices](.github/screenshots/provider.jpg) | ![Free times of one day](.github/screenshots/times.jpg) | ![A confirmed booking](.github/screenshots/booking.jpg) |
+
+**The front desk's day**
+
+![Staff calendar with completed and coming bookings](.github/screenshots/calendar.jpg)
+
+| Leave that hits two bookings: decide each before it counts | An admin decides a disputed no-show |
+|---|---|
+| ![Review of the bookings that a day off affects](.github/screenshots/review.jpg) | ![A dispute with evidence, history and possible decisions](.github/screenshots/dispute.jpg) |
+
+## Try the demo
+
+You need Docker with Compose v2 on Linux (the app containers use the host network) and free ports 5173, 8080, 8090, 8091, 5432, 6379, 9000 and 9001.
+
+```bash
+docker compose --profile demo up -d --build
+```
+
+Open http://localhost:5173, choose "Continue with Telegram" and pick an account. The sign-in page is a local stand-in, so no Telegram account is needed.
+
+| Account | What to look at |
+|---|---|
+| Rahel Tesfaye, customer | Search for a spa in Bole, book a time, move it, cancel it. "My bookings" has past and coming ones. |
+| Meron Alemu, front desk | Today's calendar of Piassa Barbers, a walk-in booking, and three requests waiting for an answer. |
+| Abebe Kebede, business owner | Give Hana a day off next week and see which bookings it affects. Services, policies, team and the QR code are in the menu. |
+| Tsion Girma, platform admin | Two applications with documents, a disputed no-show with a receipt, and a report about a locked gate. |
+
+The owner and the admin are asked for a two-step code: http://localhost:8090/code shows the current one. All businesses, people and documents in the demo are made up, and the shop pictures are drawings.
 
 ## Fifty customers, one slot
 
@@ -17,6 +50,41 @@ go test -race -v -run 'TestConcurrencyBooking_FiftyCustomersOneSlot$' ./internal
 
 One customer gets the booking, 49 are told the time is taken, and one row exists. CI runs every concurrency test 20 times and the nightly job runs them 100 times.
 
+## How it works
+
+- **The database keeps the calendar honest.** Two exclusion constraints on `tstzrange` stop overlapping bookings of a staff member (cleaning time included) and of a customer. Application code never decides whether a time is free.
+- **Retries are safe.** Booking and case changes need an `Idempotency-Key`. A lost answer can be asked for again without booking twice.
+- **Changing working hours shows its consequences first.** A preview lists every booking that loses its time. The change is saved together with a decision for each, or not at all.
+- **Messages leave through an outbox.** Push messages and cache updates are written in the same transaction as the booking and sent by a separate worker, so a crash loses neither.
+- **Tenants are separated in the database.** Row-level security limits every transaction to its customer or business. Somebody else's booking answers `404`, never `403`.
+- **One contract.** `api/openapi.yaml` generates the Go server types and the TypeScript client. A test walks the contract and calls every business and admin route as each role.
+- **Time zones and money are explicit.** Times are stored in UTC, and local times exist only in schedule rules with the zone of the business. Money is whole minor units.
+
+```mermaid
+flowchart LR
+  PWA["React PWA and service worker"] -->|"/v1, JSON"| API["Go API"]
+  API --> PG[("PostgreSQL + PostGIS")]
+  API --> Redis[("Redis: free times, rate limits")]
+  API --> S3[("S3 storage: photos, evidence")]
+  PG -->|outbox| Worker["Go worker: messages and scheduled jobs"]
+  Worker --> Push["Web Push"]
+  Worker --> PG
+  Push --> PWA
+```
+
+## What is tested
+
+- About 350 Go tests. Everything that touches SQL runs against a real PostgreSQL in a container; the database is never mocked.
+- 35 concurrency tests that fire simultaneous requests and check the exact outcome.
+- 374 frontend tests, and 28 browser tests that also check accessibility with axe.
+- CI runs the newest migration up, down and up again.
+
+## What is not built yet
+
+Paying deposits, reviews, family profiles, an incident mode, and account deletion. Businesses can describe a deposit in their policy, but customers cannot pay it in the app.
+
+# Development
+
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) and Docker Compose v2
@@ -31,13 +99,9 @@ One customer gets the booking, 49 are told the time is taken, and one row exists
 
 ## Run everything in Docker
 
-```bash
-docker compose up -d --build
-```
+`docker compose up -d --build` starts the same as the demo, without the sample data. Stop `npm run dev` first; it uses the same port. Run it again after changing code. Signing keys are random for each API start, so restarting the API signs everyone out.
 
-Then open http://localhost:5173 (stop `npm run dev` first; it uses the same port). This builds and starts the database, Redis, MinIO, the fake sign-in and push services, migrations, the API, the worker and the web app (Linux; the app services use the host network). Sign in with "Continue with Telegram" or "Continue with Google", then press Continue on the fake sign-in page. After changing code, run the same command again. Signing keys are random for each API start, so restarting the API signs everyone out.
-
-## Quick start
+## Work on the code
 
 1. Copy the example environment file:
 
@@ -116,7 +180,8 @@ Then open http://localhost:5173 (stop `npm run dev` first; it uses the same port
    It creates the verified "Bole Hair Studio" with two staff, three services,
    an option and a default policy. Its owner is the fake sign-in service's
    default Telegram user, so choosing "Continue" on the fake sign-in page
-   signs you in as that owner.
+   signs you in as that owner. `go run ./cmd/seed demo` adds the demo data on
+   top.
 
 9. Optional: measure booking latency with [k6](https://k6.io/). It fills real
    calendar time, so use a throwaway database, and start the API with
@@ -160,9 +225,3 @@ grants in its migration: `SELECT app_grant_read_write('table')`, or
 | `web/src/sw/` | Workbox service worker |
 | `tests/load/` | k6 load test scripts |
 | `tests/e2e/` | Playwright end-to-end specs |
-| `docs/adr/` | Architecture decision records |
-| `docs/diagrams/` | Mermaid diagram sources |
-| `docs/prd/` | Product requirements (`schedora.md`) |
-| `docs/spec/` | Technical specification (`schedora-tech-spec.md`) |
-| `docs/ui/` | UI flow specification (`UI_FLOW_SPEC.md`) |
-| `docs/plan/` | Stage implementation plan (`IMPLEMENTATION_PLAN.md`) |
