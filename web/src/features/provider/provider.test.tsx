@@ -265,6 +265,19 @@ describe("PRV-26 to PRV-28 Team", () => {
     expect(bodyOf(call?.[1])).toEqual({ role: "staff", staff_id: "stf_1" });
   });
 
+  it("says how long to wait when the day's invites are used up", async () => {
+    signedIn("owner", {
+      "/v1/providers/prv_1/staff": () => ok({ items: [] }),
+      "/v1/providers/prv_1/members": () => ok({ items: [] }),
+      "/v1/providers/prv_1/member-invites": () => apiError(429, "RATE_LIMITED", "Too many requests.", { "Retry-After": "8640" }),
+    });
+    renderApp("/business/team");
+    fireEvent.click(await screen.findByRole("button", { name: "Invite a member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create link" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Too many attempts. Try again in 3 hours.");
+  });
+
   it("explains LAST_OWNER when removing the only owner", async () => {
     signedIn("owner", {
       "/v1/providers/prv_1/staff": () => ok({ items: [] }),

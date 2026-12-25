@@ -3,6 +3,7 @@
 // describeReadError, writes through describeWriteError.
 
 import { ApiError, NetworkError } from "./api";
+import { formatWait } from "./format";
 import { fillMessage, messages } from "./messages";
 
 export type Outcome =
@@ -89,7 +90,7 @@ export function describeReadError(error: unknown): ReadView {
     case "rate-limited":
       return {
         view: "inline",
-        message: fillMessage(messages.rateLimited, { seconds: outcome.retryAfterSeconds }),
+        message: fillMessage(messages.rateLimited, { wait: formatWait(outcome.retryAfterSeconds) }),
         retryAfterSeconds: outcome.retryAfterSeconds,
       };
     case "conflict":
@@ -138,7 +139,7 @@ export function describeWriteError(error: unknown): WriteFailure {
       return { message: messages.updateRequired, updateRequired: true };
     case "rate-limited":
       return {
-        message: fillMessage(messages.rateLimited, { seconds: outcome.retryAfterSeconds }),
+        message: fillMessage(messages.rateLimited, { wait: formatWait(outcome.retryAfterSeconds) }),
         retryAfterSeconds: outcome.retryAfterSeconds,
       };
     case "server":

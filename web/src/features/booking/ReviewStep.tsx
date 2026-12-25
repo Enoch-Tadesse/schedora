@@ -11,7 +11,7 @@ import { Skeleton } from "../../components/Skeleton";
 import { useRetryCountdown } from "../../hooks/useRetryCountdown";
 import type { User } from "../../lib/api";
 import { bookingApi, type Attendee, type Quote, type ServiceSummary } from "../../lib/bookingApi";
-import { formatDate, formatDateTime, formatMoney, formatTimeRange } from "../../lib/format";
+import { formatDate, formatDateTime, formatMoney, formatTimeRange, formatWait } from "../../lib/format";
 import { fillMessage, messages } from "../../lib/messages";
 import { useMe } from "../auth/useAuth";
 import { sendBooking } from "./attempt";
@@ -46,7 +46,7 @@ function LimitArea({ failure, retryIn, onChooseTime, onRetry }: {
   }
   const { limit } = failure;
   const message =
-    failure.retryAfterSeconds !== undefined ? fillMessage(messages.rateLimited, { seconds: retryIn }) : limit.message;
+    failure.retryAfterSeconds !== undefined ? fillMessage(messages.rateLimited, { wait: formatWait(retryIn) }) : limit.message;
   return (
     <Notice
       tone="danger"

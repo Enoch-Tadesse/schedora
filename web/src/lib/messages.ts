@@ -60,7 +60,7 @@ export const messages = {
 
   // UFS §2.2 and §2.3 outcomes
   itemGone: "This item is no longer available",
-  rateLimited: "Too many attempts. Try again in {seconds} seconds.",
+  rateLimited: "Too many attempts. Try again in {wait}.",
   writeFailed: "Something went wrong. Check before trying again.",
   bookingChanged: "This booking changed",
   refresh: "Refresh",
