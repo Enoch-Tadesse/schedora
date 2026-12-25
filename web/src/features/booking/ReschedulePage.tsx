@@ -35,7 +35,6 @@ function Reschedule({ booking: b }: { booking: Booking }) {
     (body: RescheduleBookingRequest, key: string) => bookingApi.reschedule(b.id, body, key),
     [b.id],
   );
-  const optionIds = b.snapshot.options.map((o) => o.id);
 
   if (block === "status") {
     return null;
@@ -63,15 +62,9 @@ function Reschedule({ booking: b }: { booking: Booking }) {
         block={block}
         staff={staff}
         currentStaffId={b.staff.id}
-        slotsKey={[b.provider.id, "reschedule", b.id]}
+        slotsKey={["reschedule", b.id]}
         loadSlots={(staffId, fromDate) =>
-          bookingApi.availability(b.provider.id, {
-            serviceId: b.service.id,
-            optionIds,
-            staffId: staffId || undefined,
-            fromDate,
-            days: RANGE_DAYS,
-          })
+          bookingApi.rescheduleTimes(b.id, { staffId: staffId || undefined, fromDate, days: RANGE_DAYS })
         }
         send={send}
         onDone={(done) => {

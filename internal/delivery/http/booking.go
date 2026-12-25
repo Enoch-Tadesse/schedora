@@ -35,9 +35,13 @@ func BookingRateLimits() RouteLimits {
 		Subject: manageTokenSubject,
 	}
 	return RouteLimits{
-		"POST /v1/bookings":                           write,
-		"POST /v1/bookings/{booking_id}/cancel":       write,
-		"POST /v1/bookings/{booking_id}/reschedule":   write,
+		"POST /v1/bookings":                         write,
+		"POST /v1/bookings/{booking_id}/cancel":     write,
+		"POST /v1/bookings/{booking_id}/reschedule": write,
+		"GET /v1/bookings/{booking_id}/availability": {
+			Limit:   ratelimit.Limit{Name: "reschedule_times", Capacity: 120, Window: time.Minute},
+			Subject: accountSubject,
+		},
 		"GET /v1/manage/{token}":                      link,
 		"GET /v1/manage/{token}/availability":         link,
 		"GET /v1/manage/{token}/cancellation-preview": link,
@@ -173,6 +177,29 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request, _ CreateB
 		}, usecase.AcceptedTerms{PolicyVersionID: b.PolicyVersionId, TotalMinor: b.AcceptedTotalMinor}, limits)
 		return http.StatusCreated, out, err
 	})
+}
+
+// GetRescheduleTimes handles GET /v1/bookings/{booking_id}/availability.
+func (s *Server) GetRescheduleTimes(w http.ResponseWriter, r *http.Request, bookingID string, params GetRescheduleTimesParams) {
+	c, ok := s.bookingCaller(w, r)
+	if !ok {
+		return
+	}
+	q := rescheduleTimesQuery(params.FromDate, params.Days)
+	q.StaffID = derefString(params.StaffId)
+	out, err := s.bookings.RescheduleTimes(r.Context(), c.UserID, bookingID, q)
+	s.respond(w, r, http.StatusOK, out, err)
+}
+
+func rescheduleTimesQuery(fromDate string, days *int) usecase.RescheduleTimesQuery {
+	q := usecase.RescheduleTimesQuery{FromDate: fromDate}
+	if days != nil {
+		q.Days = *days
+		if q.Days == 0 {
+			q.Days = -1 // asking for no days is an error, not the default
+		}
+	}
+	return q
 }
 
 // RescheduleBooking handles POST /v1/bookings/{booking_id}/reschedule.

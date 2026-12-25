@@ -156,27 +156,6 @@ func (s *BookingService) ManagedPreviewCancel(ctx context.Context, l ManageLink)
 	return out, err
 }
 
-// ManagedAvailability is the availability query for moving the booking: the
-// booked service and options with the current staff member, or with anyone.
-func (s *BookingService) ManagedAvailability(ctx context.Context, l ManageLink, anyStaff bool) (AvailabilityQuery, error) {
-	var out AvailabilityQuery
-	err := s.withLink(ctx, l, func(ctx context.Context, q *sqlcgen.Queries) error {
-		b, err := lockBooking(ctx, q, l.ref.BookingID, s.d.Clock.Now())
-		if err != nil {
-			return err
-		}
-		out = AvailabilityQuery{ProviderID: b.ProviderID, ServiceID: b.ServiceID}
-		if !anyStaff {
-			out.StaffID = b.StaffID
-		}
-		for _, o := range b.snap.Options {
-			out.OptionIDs = append(out.OptionIDs, o.ID)
-		}
-		return nil
-	})
-	return out, err
-}
-
 // CancelByLink cancels through a manage link inside the idempotency
 // transaction (S09-T04). The customer's rules apply; history names the link.
 func (s *BookingService) CancelByLink(ctx context.Context, tx pgx.Tx, l ManageLink, requestID string, r CancelRequest) (ManagedBookingView, error) {

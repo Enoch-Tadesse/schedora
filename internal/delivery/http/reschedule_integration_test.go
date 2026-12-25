@@ -561,3 +561,123 @@ func TestConcurrencyManageLink_OneActionCounts(t *testing.T) {
 		t.Fatalf("outcomes = %v", got)
 	}
 }
+
+// starts are the offered starts of one day.
+func starts(t *testing.T, a availabilityJSON) []string {
+	t.Helper()
+	if len(a.Days) != 1 {
+		t.Fatalf("days = %d, want 1", len(a.Days))
+	}
+	return localTimes(t, a.Days[0].Slots)
+}
+
+// The offered times follow what the move itself accepts: the terms the booking
+// was made on, not those of a new booking.
+func TestRescheduleAvailability_FollowsTheBookingsOwnTerms(t *testing.T) {
+	t.Parallel()
+	day := nextTue(t, "10:00").In(addis(t)).Format(time.DateOnly)
+	tests := []struct {
+		name   string
+		change func(h *providerHarness, tn tenant)
+		want   []string
+		not    []string
+	}{
+		{"its own time does not block it", nil, []string{"09:45", "10:15", "10:30"}, []string{"10:00"}},
+		{"a removed option", func(h *providerHarness, tn tenant) {
+			h.exec(t, `UPDATE service_options SET deleted_at = now() WHERE id = $1`, tn.optionID)
+		}, []string{"10:30"}, nil},
+		{"a removed service", func(h *providerHarness, tn tenant) {
+			h.exec(t, `UPDATE services SET deleted_at = now() WHERE id = $1`, tn.serviceID)
+		}, []string{"10:30"}, nil},
+		{"staff who no longer do the service", func(h *providerHarness, tn tenant) {
+			h.exec(t, `DELETE FROM staff_services WHERE service_id = $1`, tn.serviceID)
+		}, []string{"10:30"}, nil},
+		// The booking takes 45 minutes or more, so 11:30 does not fit before noon.
+		{"a service made shorter", func(h *providerHarness, tn tenant) {
+			h.exec(t, `UPDATE services SET duration_minutes = 15 WHERE id = $1`, tn.serviceID)
+		}, []string{"10:30"}, []string{"11:30", "11:45"}},
+		{"a suspended business", func(h *providerHarness, tn tenant) {
+			h.exec(t, `UPDATE providers SET status = 'suspended' WHERE id = $1`, tn.providerID)
+		}, []string{"10:30"}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			h := newProviderHarness(t)
+			tn := h.bookableTenant(t, "salon")
+			c, att := h.newCustomer(t, "Selam")
+			b := h.mustBook(t, c, bookBody(tn, att, nextTue(t, "10:00"), map[string]any{"option_ids": []string{tn.optionID}, "accepted_total_minor": 60000}))
+			if tt.change != nil {
+				tt.change(h, tn)
+			}
+			query := "availability?days=1&from_date=" + day
+			var byLink availabilityJSON
+			h.must(t, anonymous, http.MethodGet, managePath(h.link(t, b.ID), query), nil, &byLink)
+			got := starts(t, byLink)
+			for _, w := range tt.want {
+				if !slices.Contains(got, w) {
+					t.Errorf("%s is not offered in %v", w, got)
+				}
+			}
+			for _, w := range tt.not {
+				if slices.Contains(got, w) {
+					t.Errorf("%s is offered in %v", w, got)
+				}
+			}
+			var signedIn availabilityJSON
+			h.must(t, c, http.MethodGet, "/v1/bookings/"+b.ID+"/"+query+"&staff_id="+tn.staffID, nil, &signedIn)
+			if !slices.Equal(starts(t, signedIn), got) {
+				t.Errorf("signed in: %v, by link: %v", starts(t, signedIn), got)
+			}
+			// Every offered time is one the move accepts.
+			if status, env := h.write(t, c, reschedulePath(b.ID), moveBody(1, nextTue(t, "10:30"), nil)); status != 200 {
+				t.Errorf("move to an offered time = %d %+v", status, env.Error)
+			}
+		})
+	}
+}
+
+// A confirmed booking needs no second approval, so the approval cutoff does not
+// hide times from its customer.
+func TestRescheduleAvailability_IgnoresTheApprovalCutoff(t *testing.T) {
+	t.Parallel()
+	h := newProviderHarness(t)
+	tn := h.bookableTenant(t, "salon")
+	c, att := h.newCustomer(t, "Selam")
+	b := h.mustBook(t, c, bookBody(tn, att, nextTue(t, "10:00"), nil))
+	h.exec(t, `UPDATE providers SET booking_mode = 'approval', approval_cutoff_minutes = 720, min_notice_minutes = 60 WHERE id = $1`, tn.providerID)
+	h.clock.Set(tue(t, "06:00"))
+	var a availabilityJSON
+	h.must(t, anonymous, http.MethodGet, managePath(h.link(t, b.ID), "availability?days=1&from_date="+tue(t, "10:00").In(addis(t)).Format(time.DateOnly)), nil, &a)
+	if got := starts(t, a); !slices.Contains(got, "10:00") {
+		t.Errorf("10:00 today is not offered in %v", got)
+	}
+	h.mustMove(t, c, reschedulePath(b.ID), moveBody(1, tue(t, "10:00"), nil))
+}
+
+// Only the booking's own customer sees its times, and only while it can move.
+func TestRescheduleAvailability_Refusals(t *testing.T) {
+	t.Parallel()
+	h := newProviderHarness(t)
+	tn := h.bookableTenant(t, "salon")
+	c, att := h.newCustomer(t, "Selam")
+	other, _ := h.newCustomer(t, "Abel")
+	b := h.mustBook(t, c, bookBody(tn, att, nextTue(t, "10:00"), nil))
+	path := "/v1/bookings/" + b.ID + "/availability?from_date=2026-06-09"
+	status, env := h.do(t, other, http.MethodGet, path, nil)
+	expectError(t, "another customer", status, env, 404, "NOT_FOUND")
+	status, env = h.do(t, tn.owner, http.MethodGet, path, nil)
+	expectError(t, "the owner", status, env, 404, "NOT_FOUND")
+	status, env = h.do(t, anonymous, http.MethodGet, path, nil)
+	expectError(t, "signed out", status, env, 401, "UNAUTHENTICATED")
+	for name, query := range map[string]string{
+		"no date": "?days=1", "a bad date": "?from_date=June", "no days": "?from_date=2026-06-09&days=0", "too many days": "?from_date=2026-06-09&days=15",
+		"unknown staff": "?from_date=2026-06-09&staff_id=" + id.New(id.Staff),
+	} {
+		status, env = h.do(t, c, http.MethodGet, "/v1/bookings/"+b.ID+"/availability"+query, nil)
+		expectError(t, name, status, env, 400, "VALIDATION_FAILED")
+	}
+	h.mustWrite(t, c, cancelPath(b.ID), cancelBody(1, false))
+	status, env = h.do(t, c, http.MethodGet, path, nil)
+	expectError(t, "a cancelled booking", status, env, 409, "INVALID_TRANSITION")
+}

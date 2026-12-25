@@ -51,24 +51,11 @@ func (s *Server) GetManagedBooking(w http.ResponseWriter, r *http.Request, token
 // GetManagedAvailability handles GET /v1/manage/{token}/availability.
 func (s *Server) GetManagedAvailability(w http.ResponseWriter, r *http.Request, token string, params GetManagedAvailabilityParams) {
 	l, ok := s.manageLink(w, r, token)
-	if !ok || !s.requireAvailability(w, r) {
+	if !ok {
 		return
 	}
-	q, err := s.bookings.ManagedAvailability(r.Context(), l, params.Staff != nil && *params.Staff == "any")
-	if err != nil {
-		WriteError(w, r, s.logger, err)
-		return
-	}
-	q.FromDate = params.FromDate
-	if params.Days != nil {
-		q.Days = *params.Days
-	}
-	out, err := s.availability.GetAvailability(r.Context(), q)
-	if e, known := errs.As(err); known && e.Code == errs.NotFound {
-		// The service or staff member is no longer offered. That is not a wrong
-		// link, so it must not look like one.
-		out, err = usecase.AvailabilityView{TimeZone: "UTC", Days: []usecase.AvailabilityDayView{}}, nil
-	}
+	q := rescheduleTimesQuery(params.FromDate, params.Days)
+	out, err := s.bookings.ManagedRescheduleTimes(r.Context(), l, params.Staff != nil && *params.Staff == "any", q)
 	s.respond(w, r, http.StatusOK, out, err)
 }
 

@@ -1483,6 +1483,57 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
+  /v1/bookings/{booking_id}/availability:
+    get:
+      operationId: getRescheduleTimes
+      summary: Times the booking could move to
+      description: >-
+        Follows the terms the booking was made on: its length and buffers as booked,
+        and its own time counted as free.
+      tags:
+      - bookings
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from_date
+        in: query
+        required: true
+        description: First local date in the provider's zone, YYYY-MM-DD.
+        schema:
+          type: string
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 14
+      - name: staff_id
+        in: query
+        required: false
+        description: Omit for anyone who does the service.
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Times by local date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilitySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /v1/bookings/{booking_id}/reschedule:
     post:
       operationId: rescheduleBooking
@@ -2046,6 +2097,8 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "410":
           $ref: "#/components/responses/Gone"
         "429":

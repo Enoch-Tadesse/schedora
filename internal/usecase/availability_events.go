@@ -82,7 +82,7 @@ func NextOpenSlot(ctx context.Context, tx pgx.Tx, providerID, serviceID string, 
 	last := availability.DateOf(now.Add(w.MaxAdvance).In(t.loc))
 	for from := first; !from.After(last); from = from.AddDays(slotSearchChunk) {
 		days := min(slotSearchChunk, from.DaysUntil(last)+1)
-		perStaff, err := computeSlots(ctx, tx, t, t.staffIDs, from, days, now)
+		perStaff, err := computeSlots(ctx, tx, t, t.staffIDs, from, days, now, nil)
 		if err != nil {
 			return time.Time{}, "", false, err
 		}

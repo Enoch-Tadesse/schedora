@@ -3956,6 +3956,16 @@ type CreateBookingParams struct {
 // CreateBookingParamsXSchedoraClient defines parameters for CreateBooking.
 type CreateBookingParamsXSchedoraClient string
 
+// GetRescheduleTimesParams defines parameters for GetRescheduleTimes.
+type GetRescheduleTimesParams struct {
+	// FromDate First local date in the provider's zone, YYYY-MM-DD.
+	FromDate string `form:"from_date" json:"from_date"`
+	Days     *int   `form:"days,omitempty" json:"days,omitempty"`
+
+	// StaffId Omit for anyone who does the service.
+	StaffId *string `form:"staff_id,omitempty" json:"staff_id,omitempty"`
+}
+
 // CancelBookingParams defines parameters for CancelBooking.
 type CancelBookingParams struct {
 	// XSchedoraClient Required on every state-changing request (CSRF check).
@@ -4508,6 +4518,9 @@ type ServerInterface interface {
 	// GetBooking One booking of the signed-in customer
 	// (GET /v1/bookings/{booking_id})
 	GetBooking(w http.ResponseWriter, r *http.Request, bookingId string)
+	// GetRescheduleTimes Times the booking could move to
+	// (GET /v1/bookings/{booking_id}/availability)
+	GetRescheduleTimes(w http.ResponseWriter, r *http.Request, bookingId string, params GetRescheduleTimesParams)
 	// CancelBooking Cancel the customer's own booking
 	// (POST /v1/bookings/{booking_id}/cancel)
 	CancelBooking(w http.ResponseWriter, r *http.Request, bookingId string, params CancelBookingParams)
@@ -4768,6 +4781,12 @@ func (_ Unimplemented) CreateBooking(w http.ResponseWriter, r *http.Request, par
 // GetBooking One booking of the signed-in customer
 // (GET /v1/bookings/{booking_id})
 func (_ Unimplemented) GetBooking(w http.ResponseWriter, r *http.Request, bookingId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetRescheduleTimes Times the booking could move to
+// (GET /v1/bookings/{booking_id}/availability)
+func (_ Unimplemented) GetRescheduleTimes(w http.ResponseWriter, r *http.Request, bookingId string, params GetRescheduleTimesParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5725,6 +5744,74 @@ func (siw *ServerInterfaceWrapper) GetBooking(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetBooking(w, r, bookingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRescheduleTimes operation middleware
+func (siw *ServerInterfaceWrapper) GetRescheduleTimes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetRescheduleTimesParams
+
+	// ------------- Required query parameter "from_date" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "from_date", r.URL.Query(), &params.FromDate, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "from_date"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from_date", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "days" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "days", r.URL.Query(), &params.Days, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "days"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "days", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "staff_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "staff_id", r.URL.Query(), &params.StaffId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "staff_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "staff_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRescheduleTimes(w, r, bookingId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9105,6 +9192,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/bookings/{booking_id}/cancel", wrapper.CancelBooking)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/bookings/{booking_id}/availability", wrapper.GetRescheduleTimes)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/bookings/{booking_id}/reschedule", wrapper.RescheduleBooking)

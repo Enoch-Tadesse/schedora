@@ -247,9 +247,7 @@ func (s *BookingService) planMove(ctx context.Context, q *sqlcgen.Queries, m *re
 	if p.loc, err = loadZone(p.prov.TimeZone); err != nil {
 		return err
 	}
-	svc := availability.Service{
-		DurationMinutes: b.snap.DurationMinutes, BufferBeforeMinutes: b.snap.BufferBeforeMinutes, BufferAfterMinutes: b.snap.BufferAfterMinutes,
-	}
+	svc := b.bookedService()
 	p.appointment, p.blocked = svc.Appointment(m.Start), svc.StaffBlocked(m.Start)
 	p.attendee.OverlapKey = b.OverlapKey
 	// The whole move runs in the provider scope, like a desk booking.

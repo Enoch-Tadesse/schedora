@@ -68,6 +68,11 @@ export const bookingApi = {
         days: String(q.days),
       }),
     ),
+  /** The times a confirmed booking could move to; no staff ID means anyone. */
+  rescheduleTimes: (id: string, q: { staffId?: string; fromDate: string; days: number }) =>
+    apiRequest<Availability>(
+      page(`/v1/bookings/${enc(id)}/availability`, { staff_id: q.staffId, from_date: q.fromDate, days: String(q.days) }),
+    ),
   attendees: () => apiRequest<{ items: Attendee[] }>("/v1/me/attendees"),
   claimAttendee: (code: string) => apiRequest<Attendee>("/v1/attendee-claims", { method: "POST", body: { code } }),
   quote: (body: QuoteRequest) => apiRequest<Quote>("/v1/quotes", { method: "POST", body }),
