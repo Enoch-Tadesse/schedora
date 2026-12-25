@@ -32,12 +32,14 @@ type Config struct {
 	WorkerMetricsAddr string
 	LogLevel          slog.Level
 
-	DatabaseURL          string
-	DBAppRole            string // role the API switches to with SET ROLE; empty keeps the login role
-	DBWorkerRole         string // role the worker switches to with SET ROLE
-	RedisAddr            string
-	RedisPassword        string
-	CORSOrigins          []string
+	DatabaseURL   string
+	DBAppRole     string // role the API switches to with SET ROLE; empty keeps the login role
+	DBWorkerRole  string // role the worker switches to with SET ROLE
+	RedisAddr     string
+	RedisPassword string
+	CORSOrigins   []string
+	// TrustProxy: only a reverse proxy can reach the API (X-Forwarded-For).
+	TrustProxy           bool
 	CookieSecure         bool
 	CursorKey            []byte
 	JWTSigningKey        ed25519.PrivateKey
@@ -123,6 +125,7 @@ func LoadConfig() (Config, error) {
 		RedisAddr:                l.required("REDIS_ADDR"),
 		RedisPassword:            os.Getenv("REDIS_PASSWORD"),
 		CORSOrigins:              splitList(l.withLocalDefault("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")),
+		TrustProxy:               l.boolean("TRUST_PROXY", false),
 		CookieSecure:             l.boolean("COOKIE_SECURE", !local),
 		APIBaseURL:               strings.TrimRight(l.withLocalDefault("API_BASE_URL", "http://localhost:8080"), "/"),
 		WebBaseURL:               strings.TrimRight(l.withLocalDefault("WEB_BASE_URL", "http://localhost:5173"), "/"),

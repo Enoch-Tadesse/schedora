@@ -162,6 +162,7 @@ func run() error {
 		Logger:      logger,
 		Metrics:     m,
 		CORSOrigins: cfg.CORSOrigins,
+		TrustProxy:  cfg.TrustProxy,
 		MinVersion: func(ctx context.Context) (string, error) {
 			s, err := settings.Get(ctx)
 			return s.MinSupportedAppVersion, err

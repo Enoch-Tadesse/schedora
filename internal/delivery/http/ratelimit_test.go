@@ -195,3 +195,31 @@ func TestRateLimit_SuccessOnlyIgnoresRefusedRequests(t *testing.T) {
 		}
 	}
 }
+
+func TestTrustProxy_CountsTheAddressTheProxySaw(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name    string
+		trusted bool
+		header  []string
+		want    string
+	}{
+		{"behind the proxy", true, []string{"203.0.113.7"}, "203.0.113.7"},
+		{"a visitor adds entries of their own", true, []string{"10.0.0.1, 198.51.100.4, 203.0.113.7"}, "203.0.113.7"},
+		{"a visitor adds a header of their own", true, []string{"10.0.0.1", "203.0.113.7"}, "203.0.113.7"},
+		{"IPv6", true, []string{"2001:db8::7"}, "2001:db8::7"},
+		{"not an address", true, []string{"unknown"}, "192.0.2.1"},
+		{"no proxy", false, []string{"203.0.113.7"}, "192.0.2.1"},
+	} {
+		limiter := &subjectLimiter{}
+		router := deliveryhttp.NewRouter(deliveryhttp.NewServer(deliveryhttp.ServerDeps{}), deliveryhttp.RouterOptions{
+			TrustProxy: tt.trusted, Limiter: limiter, RouteLimits: deliveryhttp.DefaultRouteLimits(10),
+		})
+		req := httptest.NewRequest(http.MethodGet, "/v1/public/providers/bole", nil)
+		req.Header["X-Forwarded-For"] = tt.header
+		router.ServeHTTP(httptest.NewRecorder(), req)
+		if want := "public_provider " + tt.want; len(limiter.subjects) != 1 || limiter.subjects[0] != want {
+			t.Errorf("%s: counted %v, want %s", tt.name, limiter.subjects, want)
+		}
+	}
+}

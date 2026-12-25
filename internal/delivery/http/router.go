@@ -120,6 +120,8 @@ func (s *Server) GetReadyz(w http.ResponseWriter, r *http.Request) {
 
 // RouterOptions configure the middleware stack.
 type RouterOptions struct {
+	// TrustProxy is set when only a reverse proxy can reach the API.
+	TrustProxy  bool
 	Logger      *slog.Logger
 	Metrics     *metrics.App
 	CORSOrigins []string
@@ -144,6 +146,9 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 		logger = slog.New(slog.DiscardHandler)
 	}
 	r := chi.NewRouter()
+	if o.TrustProxy {
+		r.Use(TrustProxy)
+	}
 	r.Use(
 		WithRequestID,
 		AccessLog(logger, o.Metrics),

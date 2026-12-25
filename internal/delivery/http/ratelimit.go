@@ -6,7 +6,9 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -50,8 +52,24 @@ func DefaultRouteLimits(signinPerMinute int) RouteLimits {
 		Merge(AdminRateLimits())
 }
 
-// ClientIP counts per remote address. Behind Caddy, RemoteAddr is the proxy;
-// a trusted-proxy header is wired when the deployment is decided (S22).
+// TrustProxy takes the visitor's address from the last entry of
+// X-Forwarded-For, the one the reverse proxy wrote. Earlier entries come from
+// the visitor and can say anything. Use it only when nothing but the proxy can
+// reach the API.
+func TrustProxy(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if values := r.Header.Values("X-Forwarded-For"); len(values) > 0 {
+			hops := strings.Split(values[len(values)-1], ",")
+			if ip, err := netip.ParseAddr(strings.TrimSpace(hops[len(hops)-1])); err == nil {
+				r.RemoteAddr = netip.AddrPortFrom(ip, 0).String()
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// ClientIP counts per remote address, which is the visitor's own behind a
+// proxy with TrustProxy.
 func ClientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
