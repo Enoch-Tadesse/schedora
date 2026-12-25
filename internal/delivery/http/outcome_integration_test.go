@@ -144,6 +144,26 @@ func TestArrival_IsRecordedOnceByAnyMember(t *testing.T) {
 
 // S10-AC5: staff record outcomes of their own bookings; others do not exist
 // for them.
+// Arriving for one time says nothing about another.
+func TestArrival_DoesNotSurviveAReschedule(t *testing.T) {
+	t.Parallel()
+	h := newProviderHarness(t)
+	tn := h.bookableTenant(t, "arrived-moved")
+	c, att := h.newCustomer(t, "Selam")
+	b := h.mustBook(t, c, bookBody(tn, att, tue(t, "10:00"), nil))
+	h.clock.Set(b.Appointment.Start.Add(-40 * time.Minute))
+	h.mustWrite(t, tn.owner, deskPath(tn, b.ID, "arrival"), version(1))
+	h.mustWrite(t, tn.owner, deskPath(tn, b.ID, "reschedule"), map[string]any{
+		"expected_version": 2, "start": nextTue(t, "10:00"), "staff_id": tn.staffID, "reason": "Power cut",
+	})
+	got := h.view(t, c, b.ID)
+	if got.ArrivedAt != nil {
+		t.Errorf("arrived_at after the move = %s", got.ArrivedAt)
+	}
+	h.clock.Set(got.Appointment.Start)
+	h.mustWrite(t, tn.owner, deskPath(tn, b.ID, "arrival"), version(got.Version))
+}
+
 func TestOutcomes_StaffReachTheirOwnBookingsOnly(t *testing.T) {
 	t.Parallel()
 	h := newProviderHarness(t)

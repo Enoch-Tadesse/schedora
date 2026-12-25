@@ -192,8 +192,10 @@ FROM bookings
 WHERE id = @id;
 
 -- name: RescheduleBooking :one
+-- An arrival recorded for the old time says nothing about the new one.
 UPDATE bookings
 SET staff_id             = @staff_id,
+    arrived_at           = NULL,
     appointment_during   = tstzrange(@start_at::timestamptz, @end_at::timestamptz, '[)'),
     staff_blocked_during = tstzrange(@blocked_start::timestamptz, @blocked_end::timestamptz, '[)'),
     operational          = @operational,

@@ -1859,6 +1859,7 @@ func (q *Queries) RecordArrival(ctx context.Context, arg RecordArrivalParams) (i
 const rescheduleBooking = `-- name: RescheduleBooking :one
 UPDATE bookings
 SET staff_id             = $1,
+    arrived_at           = NULL,
     appointment_during   = tstzrange($2::timestamptz, $3::timestamptz, '[)'),
     staff_blocked_during = tstzrange($4::timestamptz, $5::timestamptz, '[)'),
     operational          = $6,
@@ -1886,6 +1887,7 @@ type RescheduleBookingParams struct {
 	Version         int32              `json:"version"`
 }
 
+// An arrival recorded for the old time says nothing about the new one.
 func (q *Queries) RescheduleBooking(ctx context.Context, arg RescheduleBookingParams) (int32, error) {
 	row := q.db.QueryRow(ctx, rescheduleBooking,
 		arg.StaffID,
