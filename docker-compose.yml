@@ -140,6 +140,10 @@ services:
         condition: service_healthy
       fakepush:
         condition: service_healthy
+      # Its month of old bookings must not reach the inboxes as news.
+      demo:
+        condition: service_completed_successfully
+        required: false
 
   web:
     build:

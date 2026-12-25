@@ -46,14 +46,24 @@ type demo struct {
 	owner, desk, adminUser string
 }
 
+// lastDemoSubject signs in as the customer whose report is the last thing loaded.
+const lastDemoSubject = "tg_demo_report"
+
 func runDemo(ctx context.Context, conn *pgx.Conn) error {
-	var loaded bool
-	if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM providers WHERE slug = $1)`, demoBusinesses[0].slug).Scan(&loaded); err != nil {
+	// Every step commits by itself, so the first and the last one say how far an
+	// earlier run came.
+	var started, finished bool
+	if err := conn.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM providers WHERE slug = $1),
+		EXISTS (SELECT 1 FROM provider_failure_reports r JOIN identities i ON i.user_id = r.user_id WHERE i.subject = $2)`,
+		demoBusinesses[0].slug, lastDemoSubject).Scan(&started, &finished); err != nil {
 		return fmt.Errorf("look for the demo: %w", err)
 	}
-	if loaded {
+	if finished {
 		fmt.Println("the demo data is already loaded")
 		return nil
+	}
+	if started {
+		return errors.New("an earlier run stopped halfway; load the demo into a new, empty database")
 	}
 	d, closeDemo, err := newDemo(ctx, conn)
 	if err != nil {
@@ -599,11 +609,14 @@ func (d *demo) requests(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if _, _, err := d.bookFirst(ctx, userID, approvalProviderSlug, service, 4+i, 1, []string{"10:00", "15:00", "12:20"}[i], 1000*time.Hour); err != nil {
+		if _, _, err := d.bookFirst(ctx, userID, approvalProviderSlug, service, 4+i, 1, []string{"10:00", "15:00", "12:20"}[i], 0); err != nil {
 			return err
 		}
 	}
-	return nil
+	// Two hours are usual, and too short for a demo that people open days later.
+	_, err := d.conn.Exec(ctx, `UPDATE bookings SET expires_at = lower(appointment_during) - interval '2 hours'
+		WHERE status = 'pending' AND booking_account_id IN (SELECT user_id FROM identities WHERE subject LIKE 'tg_demo_asks_%')`)
+	return err
 }
 
 // cases gives the admin a dispute with evidence and a report to decide.
@@ -646,7 +659,7 @@ func (d *demo) cases(ctx context.Context) error {
 		return fmt.Errorf("open the dispute: %w", err)
 	}
 
-	waited, err := d.user(ctx, "tg_demo_report", "Henos Abate", "+251900000402")
+	waited, err := d.user(ctx, lastDemoSubject, "Henos Abate", "+251900000402")
 	if err != nil {
 		return err
 	}
