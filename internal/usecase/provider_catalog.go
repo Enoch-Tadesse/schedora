@@ -327,69 +327,6 @@ func (s *ProviderService) DeleteService(ctx context.Context, c Caller, providerI
 	})
 }
 
-// SetServiceStaff replaces the staff eligible for a service (owner only).
-// This is the temporary direct write of S04-T08; S13-T04 replaces it with the
-// set_service_eligibility schedule change and its impact preview.
-func (s *ProviderService) SetServiceStaff(ctx context.Context, c Caller, providerID, serviceID string, staffIDs []string) (ServiceView, error) {
-	want := slices.Clone(staffIDs)
-	slices.Sort(want)
-	want = slices.Compact(want)
-	now := s.d.Clock.Now()
-	var out ServiceView
-	err := s.inProvider(ctx, c, providerID, OwnerOnly, func(ctx context.Context, tx pgx.Tx, m Member) error {
-		q := repository.Queries(tx)
-		if _, err := q.GetServiceForUpdate(ctx, sqlcgen.GetServiceForUpdateParams{ID: serviceID, ProviderID: providerID}); err != nil {
-			if isNotFound(err) {
-				return errs.New(errs.NotFound)
-			}
-			return err
-		}
-		live, err := q.ListLiveStaffIDs(ctx, providerID)
-		if err != nil {
-			return err
-		}
-		for _, sid := range want {
-			if _, ok := slices.BinarySearch(live, sid); !ok {
-				return fieldError("staff_ids", "must be staff calendars of this business")
-			}
-		}
-		before, err := q.ListEligibleStaffForService(ctx, sqlcgen.ListEligibleStaffForServiceParams{ProviderID: providerID, ServiceID: serviceID})
-		if err != nil {
-			return err
-		}
-		// Staff rows are locked in ascending ID order, like schedule changes.
-		if _, err := q.LockStaffRows(ctx, sqlcgen.LockStaffRowsParams{ProviderID: providerID, Ids: unionSorted(before, want)}); err != nil {
-			return err
-		}
-		if err := q.DeleteStaffServicesForService(ctx, sqlcgen.DeleteStaffServicesForServiceParams{ProviderID: providerID, ServiceID: serviceID}); err != nil {
-			return err
-		}
-		for _, sid := range want {
-			if err := q.InsertStaffService(ctx, sqlcgen.InsertStaffServiceParams{
-				ID:         repository.MustUUIDBytes(id.NewUUIDBytes()),
-				ProviderID: providerID,
-				StaffID:    sid,
-				ServiceID:  serviceID,
-				Now:        repository.Timestamptz(now),
-			}); err != nil {
-				return err
-			}
-		}
-		if !slices.Equal(before, want) {
-			if err := s.audit(ctx, tx, c, m, "service.eligibility_set", "service", serviceID,
-				map[string]any{"staff_ids": before}, map[string]any{"staff_ids": want}); err != nil {
-				return err
-			}
-			if err := s.serviceAvailabilityChanged(ctx, tx, providerID, serviceID, before...); err != nil {
-				return err
-			}
-		}
-		out, err = s.serviceView(ctx, q, providerID, serviceID)
-		return err
-	})
-	return out, err
-}
-
 // CreateOption adds an option to a service (owner only).
 func (s *ProviderService) CreateOption(ctx context.Context, c Caller, providerID, serviceID string, in OptionInput) (OptionView, error) {
 	var verr error

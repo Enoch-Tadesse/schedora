@@ -272,6 +272,10 @@ func (s *ProviderService) AcceptMemberInvite(ctx context.Context, c Caller, toke
 			return err
 		}
 		if inv.StaffID.Valid {
+			// The lock waits for a removal under way, which then shows.
+			if _, err := q.LockStaffRows(ctx, sqlcgen.LockStaffRowsParams{ProviderID: ref.ProviderID, Ids: []string{inv.StaffID.String}}); err != nil {
+				return err
+			}
 			if _, err := q.GetStaff(ctx, sqlcgen.GetStaffParams{ID: inv.StaffID.String, ProviderID: ref.ProviderID}); err != nil {
 				if isNotFound(err) {
 					return errs.New(errs.NotFound)
@@ -320,9 +324,9 @@ func (s *ProviderService) AcceptMemberInvite(ctx context.Context, c Caller, toke
 }
 
 // RemoveMember ends a membership (owner only, PRV-42). The last owner cannot
-// be removed. A staff member's calendar stays for a replacement; once bookings
-// exist (S06) a calendar with future bookings returns 409 FUTURE_BOOKINGS_EXIST
-// (enforced in S13-T08).
+// be removed. A staff member's calendar stays for a replacement. One with
+// bookings ahead leaves through the remove_staff schedule change, which
+// settles them (S13-T08).
 func (s *ProviderService) RemoveMember(ctx context.Context, c Caller, providerID, membershipID string) error {
 	now := s.d.Clock.Now()
 	return s.inProvider(ctx, c, providerID, OwnerOnly, func(ctx context.Context, tx pgx.Tx, m Member) error {
@@ -347,6 +351,21 @@ func (s *ProviderService) RemoveMember(ctx context.Context, c Caller, providerID
 			}
 			if len(owners) <= 1 {
 				return errs.New(errs.LastOwner)
+			}
+		}
+		if target.Role == provider.RoleStaff && target.StaffID.Valid {
+			// New bookings wait for this lock; those already made are counted.
+			if _, err := q.LockStaffRows(ctx, sqlcgen.LockStaffRowsParams{ProviderID: providerID, Ids: []string{target.StaffID.String}}); err != nil {
+				return err
+			}
+			ahead, err := q.CountBookingsAhead(ctx, sqlcgen.CountBookingsAheadParams{
+				ProviderID: providerID, StaffID: target.StaffID.String, Now: repository.Timestamptz(now),
+			})
+			if err != nil {
+				return err
+			}
+			if ahead > 0 {
+				return errs.New(errs.FutureBookingsExist)
 			}
 		}
 		if err := q.RemoveMembership(ctx, sqlcgen.RemoveMembershipParams{

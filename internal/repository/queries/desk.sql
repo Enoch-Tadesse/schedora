@@ -26,6 +26,19 @@ WHERE b.provider_id = @provider_id
   AND (b.status <> 'pending' OR b.expires_at > @now::timestamptz)
 ORDER BY lower(b.appointment_during), b.id;
 
+-- name: ListCalendarStaff :many
+-- Who has a column in the calendar: everyone who works here, and those who
+-- left on the days they have bookings.
+SELECT s.id, s.display_name, (s.deleted_at IS NOT NULL)::boolean AS removed
+FROM staff s
+WHERE s.provider_id = @provider_id
+  AND (s.deleted_at IS NULL OR EXISTS (
+    SELECT 1 FROM bookings b
+    WHERE b.staff_id = s.id AND b.appointment_during && tstzrange(@range_start::timestamptz, @range_end::timestamptz)
+      AND b.status NOT IN ('pending', 'declined', 'cancelled', 'expired')
+  ))
+ORDER BY s.created_at, s.id;
+
 -- name: GetDeskBooking :one
 -- What the business sees of a booking besides the Booking itself.
 SELECT

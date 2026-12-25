@@ -14,6 +14,48 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AffectedBookingReason.
+const (
+	AffectedBookingReasonNotEligible  AffectedBookingReason = "not_eligible"
+	AffectedBookingReasonOutsideHours AffectedBookingReason = "outside_hours"
+	AffectedBookingReasonStaffRemoved AffectedBookingReason = "staff_removed"
+	AffectedBookingReasonTimeOff      AffectedBookingReason = "time_off"
+)
+
+// Valid indicates whether the value is a known member of the AffectedBookingReason enum.
+func (e AffectedBookingReason) Valid() bool {
+	switch e {
+	case AffectedBookingReasonNotEligible:
+		return true
+	case AffectedBookingReasonOutsideHours:
+		return true
+	case AffectedBookingReasonStaffRemoved:
+		return true
+	case AffectedBookingReasonTimeOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AffectedBookingStatus.
+const (
+	AffectedBookingStatusConfirmed AffectedBookingStatus = "confirmed"
+	AffectedBookingStatusPending   AffectedBookingStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the AffectedBookingStatus enum.
+func (e AffectedBookingStatus) Valid() bool {
+	switch e {
+	case AffectedBookingStatusConfirmed:
+		return true
+	case AffectedBookingStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AttachmentSuccessEnvelopeSuccess.
 const (
 	AttachmentSuccessEnvelopeSuccessTrue AttachmentSuccessEnvelopeSuccess = true
@@ -1598,6 +1640,78 @@ func (e RefreshSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for ScheduleChangeKind.
+const (
+	ScheduleChangeKindDayOff      ScheduleChangeKind = "day_off"
+	ScheduleChangeKindLeave       ScheduleChangeKind = "leave"
+	ScheduleChangeKindManualBlock ScheduleChangeKind = "manual_block"
+)
+
+// Valid indicates whether the value is a known member of the ScheduleChangeKind enum.
+func (e ScheduleChangeKind) Valid() bool {
+	switch e {
+	case ScheduleChangeKindDayOff:
+		return true
+	case ScheduleChangeKindLeave:
+		return true
+	case ScheduleChangeKindManualBlock:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScheduleChangeType.
+const (
+	AddTimeOff            ScheduleChangeType = "add_time_off"
+	RemoveStaff           ScheduleChangeType = "remove_staff"
+	RemoveTimeOff         ScheduleChangeType = "remove_time_off"
+	SetBreaks             ScheduleChangeType = "set_breaks"
+	SetServiceEligibility ScheduleChangeType = "set_service_eligibility"
+	SetWeeklyHours        ScheduleChangeType = "set_weekly_hours"
+)
+
+// Valid indicates whether the value is a known member of the ScheduleChangeType enum.
+func (e ScheduleChangeType) Valid() bool {
+	switch e {
+	case AddTimeOff:
+		return true
+	case RemoveStaff:
+		return true
+	case RemoveTimeOff:
+		return true
+	case SetBreaks:
+		return true
+	case SetServiceEligibility:
+		return true
+	case SetWeeklyHours:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScheduleResolutionAction.
+const (
+	Cancel     ScheduleResolutionAction = "cancel"
+	Reassign   ScheduleResolutionAction = "reassign"
+	Reschedule ScheduleResolutionAction = "reschedule"
+)
+
+// Valid indicates whether the value is a known member of the ScheduleResolutionAction enum.
+func (e ScheduleResolutionAction) Valid() bool {
+	switch e {
+	case Cancel:
+		return true
+	case Reassign:
+		return true
+	case Reschedule:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScheduleSuccessEnvelopeSuccess.
 const (
 	ScheduleSuccessEnvelopeSuccessTrue ScheduleSuccessEnvelopeSuccess = true
@@ -1864,22 +1978,22 @@ func (e TOTPVerifySuccessEnvelopeSuccess) Valid() bool {
 
 // Defines values for TimeOffKind.
 const (
-	DayOff      TimeOffKind = "day_off"
-	Holiday     TimeOffKind = "holiday"
-	Leave       TimeOffKind = "leave"
-	ManualBlock TimeOffKind = "manual_block"
+	TimeOffKindDayOff      TimeOffKind = "day_off"
+	TimeOffKindHoliday     TimeOffKind = "holiday"
+	TimeOffKindLeave       TimeOffKind = "leave"
+	TimeOffKindManualBlock TimeOffKind = "manual_block"
 )
 
 // Valid indicates whether the value is a known member of the TimeOffKind enum.
 func (e TimeOffKind) Valid() bool {
 	switch e {
-	case DayOff:
+	case TimeOffKindDayOff:
 		return true
-	case Holiday:
+	case TimeOffKindHoliday:
 		return true
-	case Leave:
+	case TimeOffKindLeave:
 		return true
-	case ManualBlock:
+	case TimeOffKindManualBlock:
 		return true
 	default:
 		return false
@@ -2702,6 +2816,36 @@ func (e CreatePolicyParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for ApplyScheduleChangesParamsXSchedoraClient.
+const (
+	ApplyScheduleChangesParamsXSchedoraClientWeb ApplyScheduleChangesParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ApplyScheduleChangesParamsXSchedoraClient enum.
+func (e ApplyScheduleChangesParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case ApplyScheduleChangesParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreviewScheduleChangesParamsXSchedoraClient.
+const (
+	PreviewScheduleChangesParamsXSchedoraClientWeb PreviewScheduleChangesParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the PreviewScheduleChangesParamsXSchedoraClient enum.
+func (e PreviewScheduleChangesParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case PreviewScheduleChangesParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateServiceParamsXSchedoraClient.
 const (
 	CreateServiceParamsXSchedoraClientWeb CreateServiceParamsXSchedoraClient = "web"
@@ -2741,21 +2885,6 @@ const (
 func (e UpdateServiceParamsXSchedoraClient) Valid() bool {
 	switch e {
 	case UpdateServiceParamsXSchedoraClientWeb:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SetServiceStaffParamsXSchedoraClient.
-const (
-	SetServiceStaffParamsXSchedoraClientWeb SetServiceStaffParamsXSchedoraClient = "web"
-)
-
-// Valid indicates whether the value is a known member of the SetServiceStaffParamsXSchedoraClient enum.
-func (e SetServiceStaffParamsXSchedoraClient) Valid() bool {
-	switch e {
-	case SetServiceStaffParamsXSchedoraClientWeb:
 		return true
 	default:
 		return false
@@ -2880,6 +3009,37 @@ func (e CreateQuoteParamsXSchedoraClient) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// AffectedBooking defines model for AffectedBooking.
+type AffectedBooking struct {
+	// Appointment Half-open range [start, end) in UTC.
+	Appointment       TimeRange `json:"appointment"`
+	AttendeeFirstName string    `json:"attendee_first_name"`
+	BookingId         string    `json:"booking_id"`
+
+	// Movable False for requests and for appointments that have begun; those can only be cancelled.
+	Movable               bool                   `json:"movable"`
+	Reason                AffectedBookingReason  `json:"reason"`
+	ReplacementCandidates []ReplacementCandidate `json:"replacement_candidates"`
+	ServiceId             string                 `json:"service_id"`
+	ServiceName           string                 `json:"service_name"`
+	StaffId               string                 `json:"staff_id"`
+	Status                AffectedBookingStatus  `json:"status"`
+	Version               int                    `json:"version"`
+}
+
+// AffectedBookingReason defines model for AffectedBooking.Reason.
+type AffectedBookingReason string
+
+// AffectedBookingStatus defines model for AffectedBooking.Status.
+type AffectedBookingStatus string
+
+// ApplyScheduleChangesRequest defines model for ApplyScheduleChangesRequest.
+type ApplyScheduleChangesRequest struct {
+	Changes     []ScheduleChange     `json:"changes"`
+	PreviewHash string               `json:"preview_hash"`
+	Resolutions []ScheduleResolution `json:"resolutions"`
 }
 
 // Attachment defines model for Attachment.
@@ -3524,6 +3684,18 @@ type LinkedIdentity struct {
 // LinkedIdentityIdp defines model for LinkedIdentity.Idp.
 type LinkedIdentityIdp string
 
+// LocalInterval defines model for LocalInterval.
+type LocalInterval struct {
+	// EndLocal HH:MM; earlier than start_local means the interval ends the next day.
+	EndLocal string `json:"end_local"`
+
+	// StartLocal HH:MM local time.
+	StartLocal string `json:"start_local"`
+
+	// Weekday 0 is Monday. Weekly hours only.
+	Weekday *int `json:"weekday,omitempty"`
+}
+
 // ManagedBooking defines model for ManagedBooking.
 type ManagedBooking struct {
 	// Appointment Half-open range [start, end) in UTC.
@@ -4150,6 +4322,12 @@ type RefreshSuccessEnvelope struct {
 // RefreshSuccessEnvelopeSuccess defines model for RefreshSuccessEnvelope.Success.
 type RefreshSuccessEnvelopeSuccess bool
 
+// ReplacementCandidate defines model for ReplacementCandidate.
+type ReplacementCandidate struct {
+	DisplayName string `json:"display_name"`
+	StaffId     string `json:"staff_id"`
+}
+
 // RescheduleBookingRequest defines model for RescheduleBookingRequest.
 type RescheduleBookingRequest struct {
 	ExpectedVersion int `json:"expected_version"`
@@ -4190,6 +4368,19 @@ type Schedule struct {
 	ToDate   string          `json:"to_date"`
 }
 
+// ScheduleApplied defines model for ScheduleApplied.
+type ScheduleApplied struct {
+	Applied       bool           `json:"applied"`
+	Resolved      []Booking      `json:"resolved"`
+	StaffVersions map[string]int `json:"staff_versions"`
+}
+
+// ScheduleAppliedSuccessEnvelope defines model for ScheduleAppliedSuccessEnvelope.
+type ScheduleAppliedSuccessEnvelope struct {
+	Data    ScheduleApplied `json:"data"`
+	Success bool            `json:"success"`
+}
+
 // ScheduleBreak defines model for ScheduleBreak.
 type ScheduleBreak struct {
 	EndLocal   string `json:"end_local"`
@@ -4197,6 +4388,78 @@ type ScheduleBreak struct {
 	RuleId     string `json:"rule_id"`
 	StartLocal string `json:"start_local"`
 }
+
+// ScheduleChange One change. set_weekly_hours uses staff_id, effective_from and rules;
+// set_breaks staff_id, rule_id and breaks; add_time_off staff_id, kind,
+// local_start, local_end and reason; remove_time_off time_off_id;
+// set_service_eligibility staff_id and service_ids; remove_staff staff_id.
+type ScheduleChange struct {
+	Breaks *[]LocalInterval `json:"breaks,omitempty"`
+
+	// EffectiveFrom Local date YYYY-MM-DD, today or later.
+	EffectiveFrom *string             `json:"effective_from,omitempty"`
+	Kind          *ScheduleChangeKind `json:"kind,omitempty"`
+
+	// LocalEnd Local date and time, YYYY-MM-DDTHH:MM.
+	LocalEnd *string `json:"local_end,omitempty"`
+
+	// LocalStart Local date and time, YYYY-MM-DDTHH:MM.
+	LocalStart *string `json:"local_start,omitempty"`
+
+	// Reason Shown to owners only.
+	Reason     *string          `json:"reason,omitempty"`
+	RuleId     *string          `json:"rule_id,omitempty"`
+	Rules      *[]LocalInterval `json:"rules,omitempty"`
+	ServiceIds *[]string        `json:"service_ids,omitempty"`
+
+	// StaffId null or missing means the whole business (hours and time off).
+	StaffId   *string            `json:"staff_id"`
+	TimeOffId *string            `json:"time_off_id,omitempty"`
+	Type      ScheduleChangeType `json:"type"`
+}
+
+// ScheduleChangeKind defines model for ScheduleChange.Kind.
+type ScheduleChangeKind string
+
+// ScheduleChangeType defines model for ScheduleChange.Type.
+type ScheduleChangeType string
+
+// ScheduleChangesRequest defines model for ScheduleChangesRequest.
+type ScheduleChangesRequest struct {
+	Changes []ScheduleChange `json:"changes"`
+}
+
+// SchedulePreview defines model for SchedulePreview.
+type SchedulePreview struct {
+	Affected    []AffectedBooking `json:"affected"`
+	PreviewHash string            `json:"preview_hash"`
+	TimeZone    string            `json:"time_zone"`
+}
+
+// SchedulePreviewSuccessEnvelope defines model for SchedulePreviewSuccessEnvelope.
+type SchedulePreviewSuccessEnvelope struct {
+	Data    SchedulePreview `json:"data"`
+	Success bool            `json:"success"`
+}
+
+// ScheduleResolution defines model for ScheduleResolution.
+type ScheduleResolution struct {
+	Action          ScheduleResolutionAction `json:"action"`
+	BookingId       string                   `json:"booking_id"`
+	ExpectedVersion int                      `json:"expected_version"`
+
+	// Reason Shown to the customer; required to cancel.
+	Reason *string `json:"reason,omitempty"`
+
+	// StaffId Required to reassign; optional to reschedule.
+	StaffId *string `json:"staff_id,omitempty"`
+
+	// Start Required to reschedule.
+	Start *time.Time `json:"start,omitempty"`
+}
+
+// ScheduleResolutionAction defines model for ScheduleResolution.Action.
+type ScheduleResolutionAction string
 
 // ScheduleRule defines model for ScheduleRule.
 type ScheduleRule struct {
@@ -4334,11 +4597,6 @@ type SessionsPageSuccessEnvelopeSuccess bool
 // SetDefaultPolicyRequest defines model for SetDefaultPolicyRequest.
 type SetDefaultPolicyRequest struct {
 	PolicyVersionId string `json:"policy_version_id"`
-}
-
-// SetServiceStaffRequest defines model for SetServiceStaffRequest.
-type SetServiceStaffRequest struct {
-	StaffIds []string `json:"staff_ids"`
 }
 
 // Staff defines model for Staff.
@@ -5233,6 +5491,27 @@ type GetProviderScheduleParams struct {
 	ToDate *ScheduleToDate `form:"to_date,omitempty" json:"to_date,omitempty"`
 }
 
+// ApplyScheduleChangesParams defines parameters for ApplyScheduleChanges.
+type ApplyScheduleChangesParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient ApplyScheduleChangesParamsXSchedoraClient `json:"X-Schedora-Client"`
+
+	// IdempotencyKey Generated once per user action and reused on retries (TSP 5.6).
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ApplyScheduleChangesParamsXSchedoraClient defines parameters for ApplyScheduleChanges.
+type ApplyScheduleChangesParamsXSchedoraClient string
+
+// PreviewScheduleChangesParams defines parameters for PreviewScheduleChanges.
+type PreviewScheduleChangesParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient PreviewScheduleChangesParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// PreviewScheduleChangesParamsXSchedoraClient defines parameters for PreviewScheduleChanges.
+type PreviewScheduleChangesParamsXSchedoraClient string
+
 // ListServicesParams defines parameters for ListServices.
 type ListServicesParams struct {
 	IncludeDeleted *bool `form:"include_deleted,omitempty" json:"include_deleted,omitempty"`
@@ -5264,15 +5543,6 @@ type UpdateServiceParams struct {
 
 // UpdateServiceParamsXSchedoraClient defines parameters for UpdateService.
 type UpdateServiceParamsXSchedoraClient string
-
-// SetServiceStaffParams defines parameters for SetServiceStaff.
-type SetServiceStaffParams struct {
-	// XSchedoraClient Required on every state-changing request (CSRF check).
-	XSchedoraClient SetServiceStaffParamsXSchedoraClient `json:"X-Schedora-Client"`
-}
-
-// SetServiceStaffParamsXSchedoraClient defines parameters for SetServiceStaff.
-type SetServiceStaffParamsXSchedoraClient string
 
 // CreateServiceOptionParams defines parameters for CreateServiceOption.
 type CreateServiceOptionParams struct {
@@ -5457,14 +5727,17 @@ type CreateMemberInviteJSONRequestBody = CreateMemberInviteRequest
 // CreatePolicyJSONRequestBody defines body for CreatePolicy for application/json ContentType.
 type CreatePolicyJSONRequestBody = CreatePolicyRequest
 
+// ApplyScheduleChangesJSONRequestBody defines body for ApplyScheduleChanges for application/json ContentType.
+type ApplyScheduleChangesJSONRequestBody = ApplyScheduleChangesRequest
+
+// PreviewScheduleChangesJSONRequestBody defines body for PreviewScheduleChanges for application/json ContentType.
+type PreviewScheduleChangesJSONRequestBody = ScheduleChangesRequest
+
 // CreateServiceJSONRequestBody defines body for CreateService for application/json ContentType.
 type CreateServiceJSONRequestBody = CreateServiceRequest
 
 // UpdateServiceJSONRequestBody defines body for UpdateService for application/json ContentType.
 type UpdateServiceJSONRequestBody = UpdateServiceRequest
-
-// SetServiceStaffJSONRequestBody defines body for SetServiceStaff for application/json ContentType.
-type SetServiceStaffJSONRequestBody = SetServiceStaffRequest
 
 // CreateServiceOptionJSONRequestBody defines body for CreateServiceOption for application/json ContentType.
 type CreateServiceOptionJSONRequestBody = CreateServiceOptionRequest
@@ -5702,6 +5975,12 @@ type ServerInterface interface {
 	// GetProviderSchedule Opening hours and provider-wide time off, including holiday closures
 	// (GET /v1/providers/{provider_id}/schedule)
 	GetProviderSchedule(w http.ResponseWriter, r *http.Request, providerId string, params GetProviderScheduleParams)
+	// ApplyScheduleChanges Apply schedule changes and resolve the affected bookings
+	// (POST /v1/providers/{provider_id}/schedule-changes)
+	ApplyScheduleChanges(w http.ResponseWriter, r *http.Request, providerId string, params ApplyScheduleChangesParams)
+	// PreviewScheduleChanges Bookings that schedule changes would affect
+	// (POST /v1/providers/{provider_id}/schedule-changes/preview)
+	PreviewScheduleChanges(w http.ResponseWriter, r *http.Request, providerId string, params PreviewScheduleChangesParams)
 	// ListServices List services with options, eligible staff and bookability
 	// (GET /v1/providers/{provider_id}/services)
 	ListServices(w http.ResponseWriter, r *http.Request, providerId string, params ListServicesParams)
@@ -5714,9 +5993,6 @@ type ServerInterface interface {
 	// UpdateService Change a service; existing bookings keep their snapshot
 	// (PATCH /v1/providers/{provider_id}/services/{service_id})
 	UpdateService(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params UpdateServiceParams)
-	// SetServiceStaff Replace the staff who perform a service (temporary until S13 set_service_eligibility)
-	// (PUT /v1/providers/{provider_id}/services/{service_id}/eligible-staff)
-	SetServiceStaff(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params SetServiceStaffParams)
 	// CreateServiceOption Add an option to a service
 	// (POST /v1/providers/{provider_id}/services/{service_id}/options)
 	CreateServiceOption(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params CreateServiceOptionParams)
@@ -6199,6 +6475,18 @@ func (_ Unimplemented) GetProviderSchedule(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ApplyScheduleChanges Apply schedule changes and resolve the affected bookings
+// (POST /v1/providers/{provider_id}/schedule-changes)
+func (_ Unimplemented) ApplyScheduleChanges(w http.ResponseWriter, r *http.Request, providerId string, params ApplyScheduleChangesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PreviewScheduleChanges Bookings that schedule changes would affect
+// (POST /v1/providers/{provider_id}/schedule-changes/preview)
+func (_ Unimplemented) PreviewScheduleChanges(w http.ResponseWriter, r *http.Request, providerId string, params PreviewScheduleChangesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListServices List services with options, eligible staff and bookability
 // (GET /v1/providers/{provider_id}/services)
 func (_ Unimplemented) ListServices(w http.ResponseWriter, r *http.Request, providerId string, params ListServicesParams) {
@@ -6220,12 +6508,6 @@ func (_ Unimplemented) DeleteService(w http.ResponseWriter, r *http.Request, pro
 // UpdateService Change a service; existing bookings keep their snapshot
 // (PATCH /v1/providers/{provider_id}/services/{service_id})
 func (_ Unimplemented) UpdateService(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params UpdateServiceParams) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// SetServiceStaff Replace the staff who perform a service (temporary until S13 set_service_eligibility)
-// (PUT /v1/providers/{provider_id}/services/{service_id}/eligible-staff)
-func (_ Unimplemented) SetServiceStaff(w http.ResponseWriter, r *http.Request, providerId string, serviceId string, params SetServiceStaffParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -10113,6 +10395,137 @@ func (siw *ServerInterfaceWrapper) GetProviderSchedule(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// ApplyScheduleChanges operation middleware
+func (siw *ServerInterfaceWrapper) ApplyScheduleChanges(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ApplyScheduleChangesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient ApplyScheduleChangesParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyScheduleChanges(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewScheduleChanges operation middleware
+func (siw *ServerInterfaceWrapper) PreviewScheduleChanges(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewScheduleChangesParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient PreviewScheduleChangesParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewScheduleChanges(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListServices operation middleware
 func (siw *ServerInterfaceWrapper) ListServices(w http.ResponseWriter, r *http.Request) {
 
@@ -10326,69 +10739,6 @@ func (siw *ServerInterfaceWrapper) UpdateService(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateService(w, r, providerId, serviceId, params)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// SetServiceStaff operation middleware
-func (siw *ServerInterfaceWrapper) SetServiceStaff(w http.ResponseWriter, r *http.Request) {
-
-	var err error
-	_ = err
-
-	// ------------- Path parameter "provider_id" -------------
-	var providerId string
-
-	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
-		return
-	}
-
-	// ------------- Path parameter "service_id" -------------
-	var serviceId string
-
-	err = runtime.BindStyledParameterWithOptions("simple", "service_id", chi.URLParam(r, "service_id"), &serviceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
-	if err != nil {
-		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
-		return
-	}
-
-	// Parameter object where we will unmarshal all parameters from the context
-	var params SetServiceStaffParams
-
-	headers := r.Header
-
-	// ------------- Required header parameter "X-Schedora-Client" -------------
-	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
-		var XSchedoraClient SetServiceStaffParamsXSchedoraClient
-		n := len(valueList)
-		if n != 1 {
-			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
-			return
-		}
-
-		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
-		if err != nil {
-			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
-			return
-		}
-
-		params.XSchedoraClient = XSchedoraClient
-
-	} else {
-		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
-		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
-		return
-	}
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.SetServiceStaff(w, r, providerId, serviceId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11349,9 +11699,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}", wrapper.UpdateService)
 	})
 	r.Group(func(r chi.Router) {
-		r.Put(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}/eligible-staff", wrapper.SetServiceStaff)
-	})
-	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/providers/{provider_id}/services/{service_id}/options", wrapper.CreateServiceOption)
 	})
 	r.Group(func(r chi.Router) {
@@ -11374,6 +11721,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/providers/{provider_id}/staff/{staff_id}/schedule", wrapper.GetStaffSchedule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/schedule-changes/preview", wrapper.PreviewScheduleChanges)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/schedule-changes", wrapper.ApplyScheduleChanges)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/public-holidays", wrapper.ListPublicHolidays)

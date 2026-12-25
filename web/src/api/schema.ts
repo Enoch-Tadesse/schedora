@@ -485,23 +485,6 @@ export interface paths {
         patch: operations["updateService"];
         trace?: never;
     };
-    "/v1/providers/{provider_id}/services/{service_id}/eligible-staff": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Replace the staff who perform a service (temporary until S13 set_service_eligibility) */
-        put: operations["setServiceStaff"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/providers/{provider_id}/services/{service_id}/options": {
         parameters: {
             query?: never;
@@ -606,6 +589,49 @@ export interface paths {
         get: operations["getStaffSchedule"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/schedule-changes/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bookings that schedule changes would affect
+         * @description Nothing is stored. Receptionists may only add and remove manual blocks;
+         *     every other change is 404 for them.
+         */
+        post: operations["previewScheduleChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/schedule-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply schedule changes and resolve the affected bookings
+         * @description All or nothing. 409 SCHEDULE_PREVIEW_STALE when the affected bookings are
+         *     no longer those of the preview; other refusals name their booking in
+         *     details.booking_id, and 422 UNRESOLVED_BOOKINGS lists details.booking_ids.
+         */
+        post: operations["applyScheduleChanges"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1949,9 +1975,6 @@ export interface components {
             sensitive?: boolean;
             policy_version_id?: string | null;
         };
-        SetServiceStaffRequest: {
-            staff_ids: string[];
-        };
         CreateServiceOptionRequest: {
             name: string;
             extra_minutes: number;
@@ -2031,6 +2054,104 @@ export interface components {
             /** @enum {boolean} */
             success: true;
             data: components["schemas"]["AvailabilityData"];
+        };
+        LocalInterval: {
+            /** @description 0 is Monday. Weekly hours only. */
+            weekday?: number;
+            /** @description HH:MM local time. */
+            start_local: string;
+            /** @description HH:MM; earlier than start_local means the interval ends the next day. */
+            end_local: string;
+        };
+        /**
+         * @description One change. set_weekly_hours uses staff_id, effective_from and rules;
+         *     set_breaks staff_id, rule_id and breaks; add_time_off staff_id, kind,
+         *     local_start, local_end and reason; remove_time_off time_off_id;
+         *     set_service_eligibility staff_id and service_ids; remove_staff staff_id.
+         */
+        ScheduleChange: {
+            /** @enum {string} */
+            type: "set_weekly_hours" | "set_breaks" | "add_time_off" | "remove_time_off" | "set_service_eligibility" | "remove_staff";
+            /** @description null or missing means the whole business (hours and time off). */
+            staff_id?: string | null;
+            /** @description Local date YYYY-MM-DD, today or later. */
+            effective_from?: string;
+            rules?: components["schemas"]["LocalInterval"][];
+            rule_id?: string;
+            breaks?: components["schemas"]["LocalInterval"][];
+            /** @enum {string} */
+            kind?: "day_off" | "leave" | "manual_block";
+            /** @description Local date and time, YYYY-MM-DDTHH:MM. */
+            local_start?: string;
+            /** @description Local date and time, YYYY-MM-DDTHH:MM. */
+            local_end?: string;
+            /** @description Shown to owners only. */
+            reason?: string;
+            time_off_id?: string;
+            service_ids?: string[];
+        };
+        ScheduleChangesRequest: {
+            changes: components["schemas"]["ScheduleChange"][];
+        };
+        ReplacementCandidate: {
+            staff_id: string;
+            display_name: string;
+        };
+        AffectedBooking: {
+            booking_id: string;
+            version: number;
+            /** @enum {string} */
+            status: "pending" | "confirmed";
+            staff_id: string;
+            service_id: string;
+            appointment: components["schemas"]["TimeRange"];
+            attendee_first_name: string;
+            service_name: string;
+            /** @enum {string} */
+            reason: "outside_hours" | "time_off" | "not_eligible" | "staff_removed";
+            /** @description False for requests and for appointments that have begun; those can only be cancelled. */
+            movable: boolean;
+            replacement_candidates: components["schemas"]["ReplacementCandidate"][];
+        };
+        SchedulePreview: {
+            preview_hash: string;
+            time_zone: string;
+            affected: components["schemas"]["AffectedBooking"][];
+        };
+        SchedulePreviewSuccessEnvelope: {
+            success: boolean;
+            data: components["schemas"]["SchedulePreview"];
+        };
+        ScheduleResolution: {
+            booking_id: string;
+            expected_version: number;
+            /** @enum {string} */
+            action: "reassign" | "reschedule" | "cancel";
+            /** @description Required to reassign; optional to reschedule. */
+            staff_id?: string;
+            /**
+             * Format: date-time
+             * @description Required to reschedule.
+             */
+            start?: string;
+            /** @description Shown to the customer; required to cancel. */
+            reason?: string;
+        };
+        ApplyScheduleChangesRequest: {
+            changes: components["schemas"]["ScheduleChange"][];
+            preview_hash: string;
+            resolutions: components["schemas"]["ScheduleResolution"][];
+        };
+        ScheduleApplied: {
+            applied: boolean;
+            staff_versions: {
+                [key: string]: number;
+            };
+            resolved: components["schemas"]["Booking"][];
+        };
+        ScheduleAppliedSuccessEnvelope: {
+            success: boolean;
+            data: components["schemas"]["ScheduleApplied"];
         };
         ScheduleRule: {
             id: string;
@@ -3810,39 +3931,6 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    setServiceStaff: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Required on every state-changing request (CSRF check). */
-                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
-            };
-            path: {
-                provider_id: string;
-                service_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetServiceStaffRequest"];
-            };
-        };
-        responses: {
-            /** @description Updated service */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ServiceSuccessEnvelope"];
-                };
-            };
-            400: components["responses"]["ValidationFailed"];
-            401: components["responses"]["Unauthenticated"];
-            404: components["responses"]["NotFound"];
-        };
-    };
     createServiceOption: {
         parameters: {
             query?: never;
@@ -4093,6 +4181,74 @@ export interface operations {
             400: components["responses"]["ValidationFailed"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    previewScheduleChanges: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description Bookings that schedule changes would affect */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulePreviewSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    applyScheduleChanges: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyScheduleChangesRequest"];
+            };
+        };
+        responses: {
+            /** @description Apply schedule changes and resolve the affected bookings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleAppliedSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listPublicHolidays: {

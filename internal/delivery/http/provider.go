@@ -383,23 +383,6 @@ func (s *Server) DeleteService(w http.ResponseWriter, r *http.Request, providerI
 	s.respond(w, r, http.StatusOK, map[string]any{}, err)
 }
 
-// SetServiceStaff handles PUT /v1/providers/{provider_id}/services/{service_id}/eligible-staff.
-func (s *Server) SetServiceStaff(w http.ResponseWriter, r *http.Request, providerID, serviceID string, _ SetServiceStaffParams) {
-	c, ok := s.providerCaller(w, r)
-	if !ok {
-		return
-	}
-	var b SetServiceStaffRequest
-	if !s.decodeJSON(w, r, &b) {
-		return
-	}
-	if b.StaffIds == nil {
-		b.StaffIds = []string{}
-	}
-	out, err := s.providers.SetServiceStaff(r.Context(), c, providerID, serviceID, b.StaffIds)
-	s.respond(w, r, http.StatusOK, out, err)
-}
-
 type optionBody struct {
 	Name            *string `json:"name"`
 	ExtraMinutes    *int    `json:"extra_minutes"`

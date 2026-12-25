@@ -80,6 +80,7 @@ type statusChange struct {
 	ledger        string // ledger entry to write, empty for none
 	expiresAt     *time.Time
 	penaltyAt     *time.Time
+	running       bool // also after the start
 }
 
 // checkMove refuses a transition the table does not allow, then a stale
@@ -414,8 +415,14 @@ func (s *BookingService) Decline(ctx context.Context, tx pgx.Tx, c Caller, provi
 // CancelByProvider cancels a confirmed booking before it starts (S08-T05). It
 // counts against the business, except inside an incident (S19-T04).
 func (s *BookingService) CancelByProvider(ctx context.Context, tx pgx.Tx, c Caller, providerID, bookingID string, expectedVersion int, reason string) (BookingView, error) {
+	return s.cancelByDesk(ctx, tx, c, providerID, bookingID, expectedVersion, reason, false)
+}
+
+// cancelByDesk is CancelByProvider; running also cancels an appointment that
+// has begun, which only a schedule change does (TSP §4.13).
+func (s *BookingService) cancelByDesk(ctx context.Context, tx pgx.Tx, c Caller, providerID, bookingID string, expectedVersion int, reason string, running bool) (BookingView, error) {
 	out, err := s.endByDesk(ctx, tx, c, providerID, bookingID, expectedVersion, reason, statusChange{
-		to: booking.Cancelled, action: "cancelled", event: EventBookingCancelled,
+		to: booking.Cancelled, action: "cancelled", event: EventBookingCancelled, running: running,
 	})
 	if err != nil {
 		return out, err
@@ -441,7 +448,7 @@ func (s *BookingService) endByDesk(ctx context.Context, tx pgx.Tx, c Caller, pro
 	if ch.reason, err = cleanReason(reason, true); err != nil {
 		return BookingView{}, err
 	}
-	if ch.to == booking.Cancelled && !cancelOpen(b, by.role, now) {
+	if ch.to == booking.Cancelled && !cancelOpen(b, by.role, now) && (!ch.running || !now.Before(b.EndAt.Time)) {
 		return BookingView{}, errs.New(errs.InvalidTransition)
 	}
 	if err := s.checkMove(ctx, q, b, ch.to, by.role, expectedVersion); err != nil {

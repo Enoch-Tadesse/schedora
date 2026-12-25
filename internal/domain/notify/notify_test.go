@@ -31,7 +31,7 @@ func TestRender_Wording(t *testing.T) {
 	for typ, want := range map[Type][2]string{
 		BookingConfirmed:    {"Booking confirmed", "Haircut with Hana at Bole Salon, Tue, 2 Jun at 10:30 AM EAT. Behind the post office, Bole."},
 		Reminder24h:         {"Appointment tomorrow at 10:30 AM EAT", "Haircut with Hana at Bole Salon, Tue, 2 Jun at 10:30 AM EAT. Behind the post office, Bole. Ring the bell."},
-		BookingChanged:      {"Your booking has changed", "Now: Haircut with Hana at Bole Salon, Tue, 2 Jun at 10:30 AM EAT. You can cancel without a penalty. Reason: Power cut."},
+		BookingChanged:      {"Your booking has changed", "Now: Haircut with Hana at Bole Salon, Tue, 2 Jun at 10:30 AM EAT. Behind the post office, Bole. You can cancel without a penalty. Reason: Power cut."},
 		ApprovalRequest:     {"Booking request", "Abebe: Haircut with Hana, Tue, 2 Jun at 10:30 AM EAT. Answer by Mon, 1 Jun at 2:30 PM EAT."},
 		MarkedMissed:        {"You were marked as missed", "Haircut at Bole Salon, Tue, 2 Jun at 10:30 AM EAT. You can dispute this until Thu, 4 Jun at 10:30 AM EAT."},
 		ReminderUndelivered: {"Reminder not delivered", "Abebe may not know about Haircut, Tue, 2 Jun at 10:30 AM EAT. Call to remind them."},

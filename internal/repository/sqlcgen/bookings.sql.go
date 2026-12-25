@@ -862,6 +862,28 @@ func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) 
 	return err
 }
 
+const isStaffEligible = `-- name: IsStaffEligible :one
+SELECT EXISTS (
+    SELECT 1 FROM staff_services
+    WHERE provider_id = $1 AND staff_id = $2 AND service_id = $3
+)
+`
+
+type IsStaffEligibleParams struct {
+	ProviderID string `json:"provider_id"`
+	StaffID    string `json:"staff_id"`
+	ServiceID  string `json:"service_id"`
+}
+
+// Read after the staff row is locked: eligibility may have changed while the
+// request waited for a schedule change.
+func (q *Queries) IsStaffEligible(ctx context.Context, arg IsStaffEligibleParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isStaffEligible, arg.ProviderID, arg.StaffID, arg.ServiceID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const listApprovalRequests = `-- name: ListApprovalRequests :many
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,

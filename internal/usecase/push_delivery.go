@@ -131,7 +131,7 @@ func (p *Pusher) prepare(ctx context.Context, tx pgx.Tx, deliveryID string) (par
 		return pc, nil
 	}
 	if row.BookingID.Valid && row.AggregateVersion.Valid {
-		old, err := overtaken(ctx, q, row.BookingID.String, &row.AggregateVersion.Int32)
+		old, err := overtaken(ctx, q, row.BookingID.String, row.EventType, &row.AggregateVersion.Int32)
 		if err != nil {
 			return pc, err
 		}

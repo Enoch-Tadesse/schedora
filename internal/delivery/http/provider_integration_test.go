@@ -318,8 +318,7 @@ func (h *providerHarness) setupTenant(t *testing.T, slug string) tenant {
 	}, &opt)
 	tn.optionID = opt.ID
 
-	h.must(t, tn.owner, http.MethodPut, base+"/services/"+svc.ID+"/eligible-staff",
-		map[string]any{"staff_ids": []string{s.ID}}, nil)
+	h.setEligible(t, tn, svc.ID, s.ID)
 
 	var pol idOnly
 	h.must(t, tn.owner, http.MethodPost, base+"/policies", map[string]any{
@@ -654,9 +653,7 @@ func TestStaffServices_CompositeKeyRejectsCrossTenantStaff(t *testing.T) {
 		t.Fatalf("cross-tenant staff_services insert err = %v, want 23503", err)
 	}
 
-	status, env := h.do(t, a.owner, http.MethodPut,
-		"/v1/providers/"+a.providerID+"/services/"+a.serviceID+"/eligible-staff",
-		map[string]any{"staff_ids": []string{b.staffID}})
+	status, env := h.preview(t, a.owner, a, change("set_service_eligibility", b.staffID, map[string]any{"service_ids": []string{a.serviceID}}), nil)
 	expectError(t, "eligible staff from another tenant", status, env, http.StatusBadRequest, "VALIDATION_FAILED")
 }
 

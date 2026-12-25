@@ -216,7 +216,7 @@ SELECT
     s.endpoint, s.p256dh, s.auth_secret,
     -- Whoever signs in on a browser takes its subscription over.
     (s.deleted_at IS NOT NULL OR s.user_id <> n.recipient_user_id)::boolean AS subscription_gone,
-    e.aggregate_version, lower(b.appointment_during)::timestamptz AS start_at, b.version AS booking_version, p.time_zone,
+    e.event_type, e.aggregate_version, lower(b.appointment_during)::timestamptz AS start_at, b.version AS booking_version, p.time_zone,
     (b.status IS NOT DISTINCT FROM 'confirmed')::boolean AS booking_confirmed
 FROM push_deliveries d
 JOIN notifications n ON n.id = d.notification_id
@@ -243,6 +243,7 @@ type GetDeliveryRow struct {
 	P256dh           string             `json:"p256dh"`
 	AuthSecret       string             `json:"auth_secret"`
 	SubscriptionGone bool               `json:"subscription_gone"`
+	EventType        string             `json:"event_type"`
 	AggregateVersion pgtype.Int4        `json:"aggregate_version"`
 	StartAt          pgtype.Timestamptz `json:"start_at"`
 	BookingVersion   pgtype.Int4        `json:"booking_version"`
@@ -270,6 +271,7 @@ func (q *Queries) GetDelivery(ctx context.Context, id string) (GetDeliveryRow, e
 		&i.P256dh,
 		&i.AuthSecret,
 		&i.SubscriptionGone,
+		&i.EventType,
 		&i.AggregateVersion,
 		&i.StartAt,
 		&i.BookingVersion,

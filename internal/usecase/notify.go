@@ -32,7 +32,8 @@ const (
 var ReminderEvents = []string{EventReminder24h, EventReminder2h, EventReminderUndelivered}
 
 // overtaking are the events that say where a booking stands. Once a newer one
-// exists, older news about the same booking is not sent any more (AC-032).
+// exists, older news about the same booking is not sent any more (AC-032). A
+// relocation is not one of them: it says nothing about a request or a deposit.
 var overtaking = []string{
 	EventBookingCreated, EventBookingApproved, EventBookingDeclined, EventBookingExpired, EventBookingCancelled,
 	EventBookingRescheduled, EventBookingCompleted, EventBookingNoShow,
@@ -80,7 +81,7 @@ func (n *Notifier) HandleBooking(ctx context.Context, tx pgx.Tx, ev repository.O
 	q := repository.Queries(tx)
 	// A report stays worth reading whatever happens to the booking afterwards.
 	if ev.EventType != EventBookingFailureReported {
-		if old, err := overtaken(ctx, q, p.BookingID, ev.AggregateVersion); err != nil || old {
+		if old, err := overtaken(ctx, q, p.BookingID, ev.EventType, ev.AggregateVersion); err != nil || old {
 			return err
 		}
 	}
@@ -137,11 +138,15 @@ func (n *Notifier) HandleNewDevice(ctx context.Context, tx pgx.Tx, ev repository
 	return err
 }
 
-func overtaken(ctx context.Context, q *sqlcgen.Queries, bookingID string, version *int32) (bool, error) {
+func overtaken(ctx context.Context, q *sqlcgen.Queries, bookingID, event string, version *int32) (bool, error) {
 	if version == nil {
 		return false, nil
 	}
-	old, err := q.HasNewerEvent(ctx, sqlcgen.HasNewerEventParams{BookingID: bookingID, Version: *version, EventTypes: overtaking})
+	by := overtaking
+	if event == EventBookingRelocated { // the latest place is the one to know
+		by = append(slices.Clone(overtaking), event)
+	}
+	old, err := q.HasNewerEvent(ctx, sqlcgen.HasNewerEventParams{BookingID: bookingID, Version: *version, EventTypes: by})
 	if err != nil {
 		return false, fmt.Errorf("look for newer events of %s: %w", bookingID, err)
 	}
@@ -192,7 +197,7 @@ func (a actedBy) isCustomer() bool {
 var historyActions = map[string]string{
 	EventBookingCreated: "created", EventBookingApproved: "approved", EventBookingDeclined: "declined",
 	EventBookingCancelled: "cancelled", EventBookingRescheduled: "rescheduled", EventBookingNoShow: "no_show",
-	EventBookingShortened: "shortened",
+	EventBookingShortened: "shortened", EventBookingRelocated: "relocated",
 }
 
 func (b *notifyBooking) lastActor(ctx context.Context, q *sqlcgen.Queries, event string) (actedBy, error) {
@@ -236,6 +241,8 @@ func (b *notifyBooking) notices(event string, by actedBy) []notice {
 		if by.isCustomer() {
 			return []notice{{notify.BookingMoved, toCustomer}, {notify.CustomerMoved, toBusiness}}
 		}
+		return []notice{{notify.BookingChanged, toCustomer}}
+	case EventBookingRelocated:
 		return []notice{{notify.BookingChanged, toCustomer}}
 	case EventBookingShortened:
 		return []notice{{notify.BookingShortened, toCustomer}}

@@ -849,44 +849,6 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
-  /v1/providers/{provider_id}/services/{service_id}/eligible-staff:
-    put:
-      operationId: setServiceStaff
-      summary: Replace the staff who perform a service (temporary until S13 set_service_eligibility)
-      tags:
-      - providers
-      x-schedora-access: owner
-      parameters:
-      - $ref: "#/components/parameters/SchedoraClient"
-      - name: provider_id
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: service_id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SetServiceStaffRequest"
-      responses:
-        "200":
-          description: Updated service
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ServiceSuccessEnvelope"
-        "400":
-          $ref: "#/components/responses/ValidationFailed"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "404":
-          $ref: "#/components/responses/NotFound"
   /v1/providers/{provider_id}/services/{service_id}/options:
     post:
       operationId: createServiceOption
@@ -1184,6 +1146,84 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/schedule-changes/preview:
+    post:
+      operationId: previewScheduleChanges
+      summary: Bookings that schedule changes would affect
+      description: |
+        Nothing is stored. Receptionists may only add and remove manual blocks;
+        every other change is 404 for them.
+      tags:
+      - schedules
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleChangesRequest"
+      responses:
+        "200":
+          description: Bookings that schedule changes would affect
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulePreviewSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/schedule-changes:
+    post:
+      operationId: applyScheduleChanges
+      summary: Apply schedule changes and resolve the affected bookings
+      description: |
+        All or nothing. 409 SCHEDULE_PREVIEW_STALE when the affected bookings are
+        no longer those of the preview; other refusals name their booking in
+        details.booking_id, and 422 UNRESOLVED_BOOKINGS lists details.booking_ids.
+      tags:
+      - schedules
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyScheduleChangesRequest"
+      responses:
+        "200":
+          description: Apply schedule changes and resolve the affected bookings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleAppliedSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /v1/public-holidays:
     get:
       operationId: listPublicHolidays
@@ -4206,15 +4246,6 @@ components:
           type:
           - string
           - "null"
-    SetServiceStaffRequest:
-      type: object
-      required:
-      - staff_ids
-      properties:
-        staff_ids:
-          type: array
-          items:
-            type: string
     CreateServiceOptionRequest:
       type: object
       required:
@@ -4400,6 +4431,252 @@ components:
           - true
         data:
           $ref: "#/components/schemas/AvailabilityData"
+    LocalInterval:
+      type: object
+      required:
+      - start_local
+      - end_local
+      properties:
+        weekday:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 is Monday. Weekly hours only.
+        start_local:
+          type: string
+          description: HH:MM local time.
+        end_local:
+          type: string
+          description: HH:MM; earlier than start_local means the interval ends the next day.
+    ScheduleChange:
+      type: object
+      description: |
+        One change. set_weekly_hours uses staff_id, effective_from and rules;
+        set_breaks staff_id, rule_id and breaks; add_time_off staff_id, kind,
+        local_start, local_end and reason; remove_time_off time_off_id;
+        set_service_eligibility staff_id and service_ids; remove_staff staff_id.
+      required:
+      - type
+      properties:
+        type:
+          type: string
+          enum:
+          - set_weekly_hours
+          - set_breaks
+          - add_time_off
+          - remove_time_off
+          - set_service_eligibility
+          - remove_staff
+        staff_id:
+          type:
+          - string
+          - "null"
+          description: null or missing means the whole business (hours and time off).
+        effective_from:
+          type: string
+          description: Local date YYYY-MM-DD, today or later.
+        rules:
+          type: array
+          maxItems: 70
+          items:
+            $ref: "#/components/schemas/LocalInterval"
+        rule_id:
+          type: string
+        breaks:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/LocalInterval"
+        kind:
+          type: string
+          enum:
+          - day_off
+          - leave
+          - manual_block
+        local_start:
+          type: string
+          description: Local date and time, YYYY-MM-DDTHH:MM.
+        local_end:
+          type: string
+          description: Local date and time, YYYY-MM-DDTHH:MM.
+        reason:
+          type: string
+          maxLength: 300
+          description: Shown to owners only.
+        time_off_id:
+          type: string
+        service_ids:
+          type: array
+          items:
+            type: string
+    ScheduleChangesRequest:
+      type: object
+      required:
+      - changes
+      properties:
+        changes:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ScheduleChange"
+    ReplacementCandidate:
+      type: object
+      required:
+      - staff_id
+      - display_name
+      properties:
+        staff_id:
+          type: string
+        display_name:
+          type: string
+    AffectedBooking:
+      type: object
+      required:
+      - booking_id
+      - version
+      - status
+      - staff_id
+      - service_id
+      - appointment
+      - attendee_first_name
+      - service_name
+      - reason
+      - movable
+      - replacement_candidates
+      properties:
+        booking_id:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+        staff_id:
+          type: string
+        service_id:
+          type: string
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        attendee_first_name:
+          type: string
+        service_name:
+          type: string
+        reason:
+          type: string
+          enum:
+          - outside_hours
+          - time_off
+          - not_eligible
+          - staff_removed
+        movable:
+          type: boolean
+          description: False for requests and for appointments that have begun; those can only be cancelled.
+        replacement_candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReplacementCandidate"
+    SchedulePreview:
+      type: object
+      required:
+      - preview_hash
+      - time_zone
+      - affected
+      properties:
+        preview_hash:
+          type: string
+        time_zone:
+          type: string
+        affected:
+          type: array
+          items:
+            $ref: "#/components/schemas/AffectedBooking"
+    SchedulePreviewSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/SchedulePreview"
+    ScheduleResolution:
+      type: object
+      required:
+      - booking_id
+      - expected_version
+      - action
+      properties:
+        booking_id:
+          type: string
+        expected_version:
+          type: integer
+        action:
+          type: string
+          enum:
+          - reassign
+          - reschedule
+          - cancel
+        staff_id:
+          type: string
+          description: Required to reassign; optional to reschedule.
+        start:
+          type: string
+          format: date-time
+          description: Required to reschedule.
+        reason:
+          type: string
+          maxLength: 500
+          description: Shown to the customer; required to cancel.
+    ApplyScheduleChangesRequest:
+      type: object
+      required:
+      - changes
+      - preview_hash
+      - resolutions
+      properties:
+        changes:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ScheduleChange"
+        preview_hash:
+          type: string
+        resolutions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleResolution"
+    ScheduleApplied:
+      type: object
+      required:
+      - applied
+      - staff_versions
+      - resolved
+      properties:
+        applied:
+          type: boolean
+        staff_versions:
+          type: object
+          additionalProperties:
+            type: integer
+        resolved:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+    ScheduleAppliedSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/ScheduleApplied"
     ScheduleRule:
       type: object
       required:

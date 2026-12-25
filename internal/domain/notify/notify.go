@@ -161,7 +161,7 @@ func plain(t Type, f Facts) (title, body string) {
 	case BookingMoved:
 		return "Booking moved", sentences("New time: "+what, f.place())
 	case BookingChanged:
-		return "Your booking has changed", sentences("Now: "+what, "You can cancel without a penalty.", f.reason())
+		return "Your booking has changed", sentences("Now: "+what, f.place(), "You can cancel without a penalty.", f.reason())
 	case BookingShortened:
 		return "Your appointment ends earlier", sentences(service+" at "+provider+" now ends at "+f.clock(f.End)+".", f.reason())
 	case BookingCancelled:

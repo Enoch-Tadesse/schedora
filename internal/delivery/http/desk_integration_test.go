@@ -635,6 +635,8 @@ func TestStaffFeed_OpensWithTheLatestKeyOnly(t *testing.T) {
 			t.Errorf("%s = %d, want 404", name, resp.StatusCode)
 		}
 	}
+	// A member leaves only once their upcoming bookings are settled.
+	h.exec(t, `UPDATE bookings SET status = 'cancelled' WHERE staff_id = $1`, staffIDs[0])
 	h.must(t, tn.owner, http.MethodDelete, "/v1/providers/"+tn.providerID+"/members/"+membership, nil, nil)
 	if resp, _ := h.feed(t, current); resp.StatusCode != 404 {
 		t.Errorf("feed of a removed member = %d, want 404", resp.StatusCode)

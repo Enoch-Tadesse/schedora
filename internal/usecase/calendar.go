@@ -92,7 +92,9 @@ func (s *BookingService) Calendar(ctx context.Context, c Caller, providerID, fro
 		if err != nil {
 			return err
 		}
-		staff, err := q.ListStaff(ctx, providerID)
+		days := from.DaysUntil(to) + 1
+		rangeStart, rangeEnd := repository.Timestamptz(localMidnight(from, loc)), repository.Timestamptz(localMidnight(from.AddDays(days), loc))
+		staff, err := q.ListCalendarStaff(ctx, sqlcgen.ListCalendarStaffParams{ProviderID: providerID, RangeStart: rangeStart, RangeEnd: rangeEnd})
 		if err != nil {
 			return err
 		}
@@ -100,20 +102,20 @@ func (s *BookingService) Calendar(ctx context.Context, c Caller, providerID, fro
 		for _, st := range staff {
 			if staffID == "" || st.ID == staffID {
 				out.Staff = append(out.Staff, NamedView{ID: st.ID, DisplayName: st.DisplayName})
-				staffIDs = append(staffIDs, st.ID)
+				if !st.Removed {
+					staffIDs = append(staffIDs, st.ID)
+				}
 			}
 		}
-		if staffID != "" && len(staffIDs) == 0 {
+		if staffID != "" && len(out.Staff) == 0 {
 			return errs.New(errs.NotFound)
 		}
-		days := from.DaysUntil(to) + 1
 		if err := out.addWorking(ctx, q, m, loc, staffIDs, from, days); err != nil {
 			return err
 		}
 		return out.addBookings(ctx, q, m, sqlcgen.ListCalendarBookingsParams{
 			ProviderID: providerID, StaffID: repository.OptionalText(staffID), Now: repository.Timestamptz(now),
-			RangeStart: repository.Timestamptz(localMidnight(from, loc)),
-			RangeEnd:   repository.Timestamptz(localMidnight(from.AddDays(days), loc)),
+			RangeStart: rangeStart, RangeEnd: rangeEnd,
 		})
 	})
 	return out, err

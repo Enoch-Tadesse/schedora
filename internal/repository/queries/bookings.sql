@@ -430,3 +430,11 @@ SELECT id, display_name
 FROM staff
 WHERE provider_id = @provider_id AND deleted_at IS NULL
 ORDER BY created_at, id;
+
+-- name: IsStaffEligible :one
+-- Read after the staff row is locked: eligibility may have changed while the
+-- request waited for a schedule change.
+SELECT EXISTS (
+    SELECT 1 FROM staff_services
+    WHERE provider_id = @provider_id AND staff_id = @staff_id AND service_id = @service_id
+);

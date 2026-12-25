@@ -154,6 +154,16 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 			return err
 		}
 		staffName = row.DisplayName
+		// The staff member was chosen before the row was locked; a schedule
+		// change may have taken the service from them since (S13).
+		eligible, err := q.IsStaffEligible(ctx, sqlcgen.IsStaffEligibleParams{ProviderID: p.prov.ID, StaffID: staffID, ServiceID: p.svc.ID})
+		if err != nil {
+			return err
+		}
+		if !eligible {
+			res = candidateGone
+			return nil
+		}
 		covered, err := s.clearStaffTime(ctx, tx, c, p, staffID)
 		if err != nil {
 			return err

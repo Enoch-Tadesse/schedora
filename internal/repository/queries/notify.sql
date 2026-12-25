@@ -82,7 +82,7 @@ SELECT
     s.endpoint, s.p256dh, s.auth_secret,
     -- Whoever signs in on a browser takes its subscription over.
     (s.deleted_at IS NOT NULL OR s.user_id <> n.recipient_user_id)::boolean AS subscription_gone,
-    e.aggregate_version, lower(b.appointment_during)::timestamptz AS start_at, b.version AS booking_version, p.time_zone,
+    e.event_type, e.aggregate_version, lower(b.appointment_during)::timestamptz AS start_at, b.version AS booking_version, p.time_zone,
     (b.status IS NOT DISTINCT FROM 'confirmed')::boolean AS booking_confirmed
 FROM push_deliveries d
 JOIN notifications n ON n.id = d.notification_id

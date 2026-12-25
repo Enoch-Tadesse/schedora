@@ -11,6 +11,79 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const bumpProviderScheduleVersion = `-- name: BumpProviderScheduleVersion :exec
+UPDATE providers SET schedule_version = schedule_version + 1, updated_at = $1
+WHERE id = $2
+`
+
+type BumpProviderScheduleVersionParams struct {
+	Now        pgtype.Timestamptz `json:"now"`
+	ProviderID string             `json:"provider_id"`
+}
+
+func (q *Queries) BumpProviderScheduleVersion(ctx context.Context, arg BumpProviderScheduleVersionParams) error {
+	_, err := q.db.Exec(ctx, bumpProviderScheduleVersion, arg.Now, arg.ProviderID)
+	return err
+}
+
+const bumpStaffScheduleVersions = `-- name: BumpStaffScheduleVersions :many
+UPDATE staff SET schedule_version = schedule_version + 1, updated_at = $1
+WHERE provider_id = $2 AND id = ANY($3::text[])
+RETURNING id, schedule_version
+`
+
+type BumpStaffScheduleVersionsParams struct {
+	Now        pgtype.Timestamptz `json:"now"`
+	ProviderID string             `json:"provider_id"`
+	Ids        []string           `json:"ids"`
+}
+
+type BumpStaffScheduleVersionsRow struct {
+	ID              string `json:"id"`
+	ScheduleVersion int64  `json:"schedule_version"`
+}
+
+func (q *Queries) BumpStaffScheduleVersions(ctx context.Context, arg BumpStaffScheduleVersionsParams) ([]BumpStaffScheduleVersionsRow, error) {
+	rows, err := q.db.Query(ctx, bumpStaffScheduleVersions, arg.Now, arg.ProviderID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BumpStaffScheduleVersionsRow{}
+	for rows.Next() {
+		var i BumpStaffScheduleVersionsRow
+		if err := rows.Scan(&i.ID, &i.ScheduleVersion); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countBookingsAhead = `-- name: CountBookingsAhead :one
+SELECT count(*) FROM bookings
+WHERE provider_id = $1
+  AND staff_id = $2
+  AND upper(appointment_during) > $3::timestamptz
+  AND (status = 'confirmed' OR (status = 'pending' AND expires_at > $3::timestamptz))
+`
+
+type CountBookingsAheadParams struct {
+	ProviderID string             `json:"provider_id"`
+	StaffID    string             `json:"staff_id"`
+	Now        pgtype.Timestamptz `json:"now"`
+}
+
+func (q *Queries) CountBookingsAhead(ctx context.Context, arg CountBookingsAheadParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countBookingsAhead, arg.ProviderID, arg.StaffID, arg.Now)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteNextOpenSlotsForDeletedServices = `-- name: DeleteNextOpenSlotsForDeletedServices :execrows
 DELETE FROM next_open_slots n
 USING services s, providers p
@@ -21,6 +94,97 @@ WHERE s.id = n.service_id AND p.id = n.provider_id
 // Drops rows of deleted services and of providers that are no longer bookable.
 func (q *Queries) DeleteNextOpenSlotsForDeletedServices(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteNextOpenSlotsForDeletedServices)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteRuleBreaks = `-- name: DeleteRuleBreaks :exec
+DELETE FROM schedule_breaks WHERE provider_id = $1 AND rule_id = $2
+`
+
+type DeleteRuleBreaksParams struct {
+	ProviderID string `json:"provider_id"`
+	RuleID     string `json:"rule_id"`
+}
+
+func (q *Queries) DeleteRuleBreaks(ctx context.Context, arg DeleteRuleBreaksParams) error {
+	_, err := q.db.Exec(ctx, deleteRuleBreaks, arg.ProviderID, arg.RuleID)
+	return err
+}
+
+const deleteRulesStartingFrom = `-- name: DeleteRulesStartingFrom :exec
+DELETE FROM schedule_rules
+WHERE provider_id = $1
+  AND staff_id IS NOT DISTINCT FROM $2
+  AND effective_from >= $3
+`
+
+type DeleteRulesStartingFromParams struct {
+	ProviderID string      `json:"provider_id"`
+	StaffID    pgtype.Text `json:"staff_id"`
+	FromDate   pgtype.Date `json:"from_date"`
+}
+
+func (q *Queries) DeleteRulesStartingFrom(ctx context.Context, arg DeleteRulesStartingFromParams) error {
+	_, err := q.db.Exec(ctx, deleteRulesStartingFrom, arg.ProviderID, arg.StaffID, arg.FromDate)
+	return err
+}
+
+const deleteStaffServicesForStaff = `-- name: DeleteStaffServicesForStaff :exec
+DELETE FROM staff_services ss
+USING services s
+WHERE ss.provider_id = $1 AND ss.staff_id = $2
+  AND s.id = ss.service_id AND s.deleted_at IS NULL
+`
+
+type DeleteStaffServicesForStaffParams struct {
+	ProviderID string `json:"provider_id"`
+	StaffID    string `json:"staff_id"`
+}
+
+// Services no longer offered keep theirs: they may still have bookings.
+func (q *Queries) DeleteStaffServicesForStaff(ctx context.Context, arg DeleteStaffServicesForStaffParams) error {
+	_, err := q.db.Exec(ctx, deleteStaffServicesForStaff, arg.ProviderID, arg.StaffID)
+	return err
+}
+
+const endRulesAfter = `-- name: EndRulesAfter :exec
+UPDATE schedule_rules
+SET effective_to = $1
+WHERE provider_id = $2
+  AND staff_id IS NOT DISTINCT FROM $3
+  AND effective_from <= $1
+  AND (effective_to IS NULL OR effective_to > $1)
+`
+
+type EndRulesAfterParams struct {
+	LastDate   pgtype.Date `json:"last_date"`
+	ProviderID string      `json:"provider_id"`
+	StaffID    pgtype.Text `json:"staff_id"`
+}
+
+// Rules that end earlier keep their end.
+func (q *Queries) EndRulesAfter(ctx context.Context, arg EndRulesAfterParams) error {
+	_, err := q.db.Exec(ctx, endRulesAfter, arg.LastDate, arg.ProviderID, arg.StaffID)
+	return err
+}
+
+const endStaffMemberships = `-- name: EndStaffMemberships :execrows
+UPDATE memberships SET removed_at = $1
+WHERE provider_id = $2 AND staff_id = $3::text AND role = 'staff' AND removed_at IS NULL
+`
+
+type EndStaffMembershipsParams struct {
+	Now        pgtype.Timestamptz `json:"now"`
+	ProviderID string             `json:"provider_id"`
+	StaffID    string             `json:"staff_id"`
+}
+
+// Members of the staff role lose access with their calendar.
+func (q *Queries) EndStaffMemberships(ctx context.Context, arg EndStaffMembershipsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, endStaffMemberships, arg.Now, arg.ProviderID, arg.StaffID)
 	if err != nil {
 		return 0, err
 	}
@@ -172,6 +336,261 @@ func (q *Queries) GetStaffInProvider(ctx context.Context, arg GetStaffInProvider
 	return id, err
 }
 
+const getStaffRule = `-- name: GetStaffRule :one
+SELECT id, weekday, start_local, end_local, effective_from, effective_to
+FROM schedule_rules
+WHERE id = $1 AND provider_id = $2 AND staff_id = $3::text
+`
+
+type GetStaffRuleParams struct {
+	ID         string `json:"id"`
+	ProviderID string `json:"provider_id"`
+	StaffID    string `json:"staff_id"`
+}
+
+type GetStaffRuleRow struct {
+	ID            string      `json:"id"`
+	Weekday       int16       `json:"weekday"`
+	StartLocal    pgtype.Time `json:"start_local"`
+	EndLocal      pgtype.Time `json:"end_local"`
+	EffectiveFrom pgtype.Date `json:"effective_from"`
+	EffectiveTo   pgtype.Date `json:"effective_to"`
+}
+
+func (q *Queries) GetStaffRule(ctx context.Context, arg GetStaffRuleParams) (GetStaffRuleRow, error) {
+	row := q.db.QueryRow(ctx, getStaffRule, arg.ID, arg.ProviderID, arg.StaffID)
+	var i GetStaffRuleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Weekday,
+		&i.StartLocal,
+		&i.EndLocal,
+		&i.EffectiveFrom,
+		&i.EffectiveTo,
+	)
+	return i, err
+}
+
+const getTimeOff = `-- name: GetTimeOff :one
+SELECT id, staff_id, kind FROM time_off
+WHERE id = $1 AND provider_id = $2 AND deleted_at IS NULL
+`
+
+type GetTimeOffParams struct {
+	ID         string `json:"id"`
+	ProviderID string `json:"provider_id"`
+}
+
+type GetTimeOffRow struct {
+	ID      string      `json:"id"`
+	StaffID pgtype.Text `json:"staff_id"`
+	Kind    string      `json:"kind"`
+}
+
+func (q *Queries) GetTimeOff(ctx context.Context, arg GetTimeOffParams) (GetTimeOffRow, error) {
+	row := q.db.QueryRow(ctx, getTimeOff, arg.ID, arg.ProviderID)
+	var i GetTimeOffRow
+	err := row.Scan(&i.ID, &i.StaffID, &i.Kind)
+	return i, err
+}
+
+const insertScheduleBreak = `-- name: InsertScheduleBreak :exec
+INSERT INTO schedule_breaks (id, provider_id, staff_id, rule_id, start_local, end_local)
+VALUES ($1, $2, $3, $4, $5, $6)
+`
+
+type InsertScheduleBreakParams struct {
+	ID         string      `json:"id"`
+	ProviderID string      `json:"provider_id"`
+	StaffID    string      `json:"staff_id"`
+	RuleID     string      `json:"rule_id"`
+	StartLocal pgtype.Time `json:"start_local"`
+	EndLocal   pgtype.Time `json:"end_local"`
+}
+
+func (q *Queries) InsertScheduleBreak(ctx context.Context, arg InsertScheduleBreakParams) error {
+	_, err := q.db.Exec(ctx, insertScheduleBreak,
+		arg.ID,
+		arg.ProviderID,
+		arg.StaffID,
+		arg.RuleID,
+		arg.StartLocal,
+		arg.EndLocal,
+	)
+	return err
+}
+
+const insertScheduleRule = `-- name: InsertScheduleRule :exec
+INSERT INTO schedule_rules (id, provider_id, staff_id, weekday, start_local, end_local, effective_from)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type InsertScheduleRuleParams struct {
+	ID            string      `json:"id"`
+	ProviderID    string      `json:"provider_id"`
+	StaffID       pgtype.Text `json:"staff_id"`
+	Weekday       int16       `json:"weekday"`
+	StartLocal    pgtype.Time `json:"start_local"`
+	EndLocal      pgtype.Time `json:"end_local"`
+	EffectiveFrom pgtype.Date `json:"effective_from"`
+}
+
+func (q *Queries) InsertScheduleRule(ctx context.Context, arg InsertScheduleRuleParams) error {
+	_, err := q.db.Exec(ctx, insertScheduleRule,
+		arg.ID,
+		arg.ProviderID,
+		arg.StaffID,
+		arg.Weekday,
+		arg.StartLocal,
+		arg.EndLocal,
+		arg.EffectiveFrom,
+	)
+	return err
+}
+
+const insertTimeOff = `-- name: InsertTimeOff :exec
+INSERT INTO time_off (id, provider_id, staff_id, kind, during, reason, created_by_user_id, created_at)
+VALUES (
+    $1, $2, $3, $4,
+    tstzrange($5::timestamptz, $6::timestamptz, '[)'), $7, $8, $9
+)
+`
+
+type InsertTimeOffParams struct {
+	ID              string             `json:"id"`
+	ProviderID      string             `json:"provider_id"`
+	StaffID         pgtype.Text        `json:"staff_id"`
+	Kind            string             `json:"kind"`
+	StartAt         pgtype.Timestamptz `json:"start_at"`
+	EndAt           pgtype.Timestamptz `json:"end_at"`
+	Reason          pgtype.Text        `json:"reason"`
+	CreatedByUserID string             `json:"created_by_user_id"`
+	Now             pgtype.Timestamptz `json:"now"`
+}
+
+func (q *Queries) InsertTimeOff(ctx context.Context, arg InsertTimeOffParams) error {
+	_, err := q.db.Exec(ctx, insertTimeOff,
+		arg.ID,
+		arg.ProviderID,
+		arg.StaffID,
+		arg.Kind,
+		arg.StartAt,
+		arg.EndAt,
+		arg.Reason,
+		arg.CreatedByUserID,
+		arg.Now,
+	)
+	return err
+}
+
+const listBookingsAhead = `-- name: ListBookingsAhead :many
+SELECT
+    b.id, b.version, b.status, b.staff_id, b.service_id, b.snapshot,
+    lower(b.appointment_during)::timestamptz AS start_at,
+    upper(b.appointment_during)::timestamptz AS end_at,
+    lower(b.staff_blocked_during)::timestamptz AS blocked_start,
+    upper(b.staff_blocked_during)::timestamptz AS blocked_end,
+    a.display_name AS attendee_name
+FROM bookings b
+JOIN attendee_profiles a ON a.id = b.attendee_id
+WHERE b.provider_id = $1
+  AND b.staff_id = ANY($2::text[])
+  AND upper(b.appointment_during) > $3::timestamptz
+  AND (b.status = 'confirmed' OR (b.status = 'pending' AND b.expires_at > $3::timestamptz))
+ORDER BY lower(b.appointment_during), b.id
+`
+
+type ListBookingsAheadParams struct {
+	ProviderID string             `json:"provider_id"`
+	StaffIds   []string           `json:"staff_ids"`
+	Now        pgtype.Timestamptz `json:"now"`
+}
+
+type ListBookingsAheadRow struct {
+	ID           string             `json:"id"`
+	Version      int32              `json:"version"`
+	Status       string             `json:"status"`
+	StaffID      string             `json:"staff_id"`
+	ServiceID    string             `json:"service_id"`
+	Snapshot     []byte             `json:"snapshot"`
+	StartAt      pgtype.Timestamptz `json:"start_at"`
+	EndAt        pgtype.Timestamptz `json:"end_at"`
+	BlockedStart pgtype.Timestamptz `json:"blocked_start"`
+	BlockedEnd   pgtype.Timestamptz `json:"blocked_end"`
+	AttendeeName string             `json:"attendee_name"`
+}
+
+// Active bookings of the calendars that are not over: what a schedule change
+// may take the time from.
+func (q *Queries) ListBookingsAhead(ctx context.Context, arg ListBookingsAheadParams) ([]ListBookingsAheadRow, error) {
+	rows, err := q.db.Query(ctx, listBookingsAhead, arg.ProviderID, arg.StaffIds, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBookingsAheadRow{}
+	for rows.Next() {
+		var i ListBookingsAheadRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Version,
+			&i.Status,
+			&i.StaffID,
+			&i.ServiceID,
+			&i.Snapshot,
+			&i.StartAt,
+			&i.EndAt,
+			&i.BlockedStart,
+			&i.BlockedEnd,
+			&i.AttendeeName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listEligibility = `-- name: ListEligibility :many
+SELECT s.id AS staff_id, s.display_name,
+    coalesce(array_agg(ss.service_id ORDER BY ss.service_id) FILTER (WHERE ss.service_id IS NOT NULL), '{}')::text[] AS service_ids
+FROM staff s
+LEFT JOIN staff_services ss ON ss.staff_id = s.id AND ss.provider_id = s.provider_id
+WHERE s.provider_id = $1 AND s.deleted_at IS NULL
+GROUP BY s.id, s.display_name
+ORDER BY s.id
+`
+
+type ListEligibilityRow struct {
+	StaffID     string   `json:"staff_id"`
+	DisplayName string   `json:"display_name"`
+	ServiceIds  []string `json:"service_ids"`
+}
+
+// Who does what, with every live staff calendar of the business.
+func (q *Queries) ListEligibility(ctx context.Context, providerID string) ([]ListEligibilityRow, error) {
+	rows, err := q.db.Query(ctx, listEligibility, providerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEligibilityRow{}
+	for rows.Next() {
+		var i ListEligibilityRow
+		if err := rows.Scan(&i.StaffID, &i.DisplayName, &i.ServiceIds); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listEligibleLiveStaff = `-- name: ListEligibleLiveStaff :many
 SELECT ss.staff_id
 FROM staff_services ss
@@ -198,6 +617,32 @@ func (q *Queries) ListEligibleLiveStaff(ctx context.Context, arg ListEligibleLiv
 			return nil, err
 		}
 		items = append(items, staff_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLiveServiceIDs = `-- name: ListLiveServiceIDs :many
+SELECT id FROM services
+WHERE provider_id = $1 AND deleted_at IS NULL
+ORDER BY id
+`
+
+func (q *Queries) ListLiveServiceIDs(ctx context.Context, providerID string) ([]string, error) {
+	rows, err := q.db.Query(ctx, listLiveServiceIDs, providerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -238,6 +683,59 @@ func (q *Queries) ListPublicHolidays(ctx context.Context, arg ListPublicHolidays
 			&i.Name,
 			&i.LocalDate,
 			&i.Tentative,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRulesInEffectFrom = `-- name: ListRulesInEffectFrom :many
+SELECT id, weekday, start_local, end_local, effective_from, effective_to
+FROM schedule_rules
+WHERE provider_id = $1
+  AND staff_id IS NOT DISTINCT FROM $2
+  AND (effective_to IS NULL OR effective_to >= $3)
+ORDER BY id
+`
+
+type ListRulesInEffectFromParams struct {
+	ProviderID string      `json:"provider_id"`
+	StaffID    pgtype.Text `json:"staff_id"`
+	FromDate   pgtype.Date `json:"from_date"`
+}
+
+type ListRulesInEffectFromRow struct {
+	ID            string      `json:"id"`
+	Weekday       int16       `json:"weekday"`
+	StartLocal    pgtype.Time `json:"start_local"`
+	EndLocal      pgtype.Time `json:"end_local"`
+	EffectiveFrom pgtype.Date `json:"effective_from"`
+	EffectiveTo   pgtype.Date `json:"effective_to"`
+}
+
+// The rules of one calendar (staff_id NULL: opening hours) that apply on or
+// after a date. New weekly hours replace them from that date.
+func (q *Queries) ListRulesInEffectFrom(ctx context.Context, arg ListRulesInEffectFromParams) ([]ListRulesInEffectFromRow, error) {
+	rows, err := q.db.Query(ctx, listRulesInEffectFrom, arg.ProviderID, arg.StaffID, arg.FromDate)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListRulesInEffectFromRow{}
+	for rows.Next() {
+		var i ListRulesInEffectFromRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Weekday,
+			&i.StartLocal,
+			&i.EndLocal,
+			&i.EffectiveFrom,
+			&i.EffectiveTo,
 		); err != nil {
 			return nil, err
 		}
@@ -526,6 +1024,142 @@ func (q *Queries) ListTimeOff(ctx context.Context, arg ListTimeOffParams) ([]Lis
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockFutureBookings = `-- name: LockFutureBookings :many
+SELECT id FROM bookings
+WHERE provider_id = $1
+  AND lower(appointment_during) > $2::timestamptz
+  AND (status = 'confirmed' OR (status = 'pending' AND expires_at > $2::timestamptz))
+ORDER BY id
+FOR UPDATE
+`
+
+type LockFutureBookingsParams struct {
+	ProviderID string             `json:"provider_id"`
+	Now        pgtype.Timestamptz `json:"now"`
+}
+
+func (q *Queries) LockFutureBookings(ctx context.Context, arg LockFutureBookingsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, lockFutureBookings, arg.ProviderID, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const removeStaff = `-- name: RemoveStaff :exec
+UPDATE staff SET deleted_at = $1, updated_at = $1, ics_key_hash = NULL
+WHERE id = $2 AND provider_id = $3 AND deleted_at IS NULL
+`
+
+type RemoveStaffParams struct {
+	Now        pgtype.Timestamptz `json:"now"`
+	ID         string             `json:"id"`
+	ProviderID string             `json:"provider_id"`
+}
+
+// The calendar goes, and its feed link with it.
+func (q *Queries) RemoveStaff(ctx context.Context, arg RemoveStaffParams) error {
+	_, err := q.db.Exec(ctx, removeStaff, arg.Now, arg.ID, arg.ProviderID)
+	return err
+}
+
+const removeTimeOff = `-- name: RemoveTimeOff :execrows
+UPDATE time_off SET deleted_at = $1
+WHERE id = $2 AND provider_id = $3 AND deleted_at IS NULL
+`
+
+type RemoveTimeOffParams struct {
+	Now        pgtype.Timestamptz `json:"now"`
+	ID         string             `json:"id"`
+	ProviderID string             `json:"provider_id"`
+}
+
+func (q *Queries) RemoveTimeOff(ctx context.Context, arg RemoveTimeOffParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeTimeOff, arg.Now, arg.ID, arg.ProviderID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const rewriteBookingPlaces = `-- name: RewriteBookingPlaces :many
+UPDATE bookings
+SET operational = (operational - 'woreda') || $1::jsonb,
+    free_cancel_until = CASE WHEN $2::boolean THEN lower(appointment_during) ELSE free_cancel_until END,
+    version = CASE WHEN $2::boolean THEN version + 1 ELSE version END,
+    updated_at = $3
+WHERE id = ANY($4::text[])
+RETURNING id, status, version
+`
+
+type RewriteBookingPlacesParams struct {
+	Place []byte             `json:"place"`
+	Moved bool               `json:"moved"`
+	Now   pgtype.Timestamptz `json:"now"`
+	Ids   []string           `json:"ids"`
+}
+
+type RewriteBookingPlacesRow struct {
+	ID      string `json:"id"`
+	Status  string `json:"status"`
+	Version int32  `json:"version"`
+}
+
+// The business has a new name or place. A move lets customers cancel for free
+// and is a change of the booking; a new name is not.
+func (q *Queries) RewriteBookingPlaces(ctx context.Context, arg RewriteBookingPlacesParams) ([]RewriteBookingPlacesRow, error) {
+	rows, err := q.db.Query(ctx, rewriteBookingPlaces,
+		arg.Place,
+		arg.Moved,
+		arg.Now,
+		arg.Ids,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []RewriteBookingPlacesRow{}
+	for rows.Next() {
+		var i RewriteBookingPlacesRow
+		if err := rows.Scan(&i.ID, &i.Status, &i.Version); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const unlinkStaffMemberships = `-- name: UnlinkStaffMemberships :exec
+UPDATE memberships SET staff_id = NULL
+WHERE provider_id = $1 AND staff_id = $2::text AND role <> 'staff' AND removed_at IS NULL
+`
+
+type UnlinkStaffMembershipsParams struct {
+	ProviderID string `json:"provider_id"`
+	StaffID    string `json:"staff_id"`
+}
+
+// An owner who also served customers stays an owner.
+func (q *Queries) UnlinkStaffMemberships(ctx context.Context, arg UnlinkStaffMembershipsParams) error {
+	_, err := q.db.Exec(ctx, unlinkStaffMemberships, arg.ProviderID, arg.StaffID)
+	return err
 }
 
 const upsertNextOpenSlot = `-- name: UpsertNextOpenSlot :exec

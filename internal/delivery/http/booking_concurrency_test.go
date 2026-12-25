@@ -160,8 +160,7 @@ func (h *providerHarness) addStaff(t *testing.T, tn tenant, n int) []string {
 		h.addRule(t, tn, s.ID, 2, "09:00", "12:00")
 		all = append(all, s.ID)
 	}
-	h.must(t, tn.owner, http.MethodPut, "/v1/providers/"+tn.providerID+"/services/"+tn.serviceID+"/eligible-staff",
-		map[string]any{"staff_ids": all}, nil)
+	h.setEligible(t, tn, tn.serviceID, all...)
 	return all
 }
 

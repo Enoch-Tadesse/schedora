@@ -387,6 +387,52 @@ func (q *Queries) ListCalendarBookings(ctx context.Context, arg ListCalendarBook
 	return items, nil
 }
 
+const listCalendarStaff = `-- name: ListCalendarStaff :many
+SELECT s.id, s.display_name, (s.deleted_at IS NOT NULL)::boolean AS removed
+FROM staff s
+WHERE s.provider_id = $1
+  AND (s.deleted_at IS NULL OR EXISTS (
+    SELECT 1 FROM bookings b
+    WHERE b.staff_id = s.id AND b.appointment_during && tstzrange($2::timestamptz, $3::timestamptz)
+      AND b.status NOT IN ('pending', 'declined', 'cancelled', 'expired')
+  ))
+ORDER BY s.created_at, s.id
+`
+
+type ListCalendarStaffParams struct {
+	ProviderID string             `json:"provider_id"`
+	RangeStart pgtype.Timestamptz `json:"range_start"`
+	RangeEnd   pgtype.Timestamptz `json:"range_end"`
+}
+
+type ListCalendarStaffRow struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"display_name"`
+	Removed     bool   `json:"removed"`
+}
+
+// Who has a column in the calendar: everyone who works here, and those who
+// left on the days they have bookings.
+func (q *Queries) ListCalendarStaff(ctx context.Context, arg ListCalendarStaffParams) ([]ListCalendarStaffRow, error) {
+	rows, err := q.db.Query(ctx, listCalendarStaff, arg.ProviderID, arg.RangeStart, arg.RangeEnd)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCalendarStaffRow{}
+	for rows.Next() {
+		var i ListCalendarStaffRow
+		if err := rows.Scan(&i.ID, &i.DisplayName, &i.Removed); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFeedBookings = `-- name: ListFeedBookings :many
 SELECT
     b.id, b.version, b.status, b.snapshot, b.operational, b.updated_at,
