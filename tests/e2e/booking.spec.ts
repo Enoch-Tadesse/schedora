@@ -36,6 +36,8 @@ async function chooseTime(page: Page, nth: number, staff?: string): Promise<stri
   if (staff) {
     await page.getByLabel("Staff").selectOption(staff);
   }
+  // Today may have few times left, depending on when the tests run.
+  await page.getByRole("group", { name: "Day" }).getByRole("button", { name: /(1[1-9]|[2-9]\d) free$/ }).last().click();
   await page.getByRole("button", { name: /^\d+:\d\d [AP]M EAT$/ }).nth(nth).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.waitForURL(/step=review|\/sign-in/);

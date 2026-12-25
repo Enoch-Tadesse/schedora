@@ -80,6 +80,9 @@ func run() error {
 	if len(os.Args) == 3 && os.Args[1] == "start-booking" {
 		return startBooking(ctx, conn, os.Args[2])
 	}
+	if len(os.Args) == 3 && os.Args[1] == "verify-provider" {
+		return verifyProvider(ctx, conn, os.Args[2])
+	}
 
 	tx, err := conn.Begin(ctx)
 	if err != nil {
@@ -152,6 +155,19 @@ func startBooking(ctx context.Context, conn *pgx.Conn, bookingID string) error {
 	}
 	if tag.RowsAffected() != 1 {
 		return fmt.Errorf("no confirmed booking %s", bookingID)
+	}
+	return nil
+}
+
+// verifyProvider lets a business that registered in the app take bookings,
+// as an approved application would.
+func verifyProvider(ctx context.Context, conn *pgx.Conn, slug string) error {
+	tag, err := conn.Exec(ctx, `UPDATE providers SET status = 'verified', updated_at = now() WHERE slug = $1 AND status = 'applied'`, slug)
+	if err != nil {
+		return fmt.Errorf("verify provider: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("no provider %s waiting for verification", slug)
 	}
 	return nil
 }
