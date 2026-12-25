@@ -323,9 +323,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return json.data;
 }
 
+const AUTH_PAGES = ["/sign-in", "/verify", "/verify/setup"];
+
+/** The page to come back to; on a sign-in page, the one that sent the person there. */
 export function currentReturnTo(): string {
   if (typeof window === "undefined") {
     return "/";
+  }
+  if (AUTH_PAGES.includes(window.location.pathname)) {
+    return sanitizeReturnTo(new URLSearchParams(window.location.search).get("return_to"));
   }
   return `${window.location.pathname}${window.location.search}`;
 }

@@ -76,6 +76,17 @@ describe("401 outcomes", () => {
     await waitFor(() => expect(window.location.pathname).toBe("/verify"));
     expect(new URLSearchParams(window.location.search).get("return_to")).toBe("/account/devices");
   });
+
+  it.each(["MFA_REQUIRED", "UNAUTHENTICATED"])("several %s answers for one page keep its address to return to", async (code) => {
+    const refuse = () => apiError(401, code, "No.");
+    stubFetch({ "/v1/first": refuse, "/v1/second": refuse, "/v1/auth/refresh": () => apiError(401, "UNAUTHENTICATED", "No.") });
+    renderApp("/no/such/place?tab=2");
+    await screen.findByRole("heading", { name: "We couldn't find that page." });
+    await expect(apiRequest("/v1/first")).rejects.toThrow();
+    await waitFor(() => expect(window.location.pathname).not.toBe("/no/such/place"));
+    await expect(apiRequest("/v1/second")).rejects.toThrow();
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("return_to")).toBe("/no/such/place?tab=2"));
+  });
 });
 
 function json401Mfa(enrolled: boolean) {
