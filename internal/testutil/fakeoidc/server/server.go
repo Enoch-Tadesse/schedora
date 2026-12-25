@@ -144,6 +144,26 @@ func (p *Provider) issuerFor(r *http.Request) string {
 	return scheme + "://" + r.Host
 }
 
+// mayReturnTo keeps a public demo from sending people to other sites: with an
+// issuer set, only its own host and this machine are allowed.
+func (p *Provider) mayReturnTo(redirectURI string) bool {
+	p.mu.Lock()
+	issuer, err := url.Parse(p.cfg.Issuer)
+	p.mu.Unlock()
+	if err != nil || issuer.Host == "" {
+		return err == nil
+	}
+	to, err := url.Parse(redirectURI)
+	if err != nil || (to.Scheme != "http" && to.Scheme != "https") {
+		return false
+	}
+	switch to.Hostname() {
+	case issuer.Hostname(), "localhost", "127.0.0.1":
+		return true
+	}
+	return false
+}
+
 func (p *Provider) handleDiscovery(w http.ResponseWriter, r *http.Request) {
 	iss := p.issuerFor(r)
 	doc := map[string]any{
@@ -186,6 +206,10 @@ func (p *Provider) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 
 	if redirectURI == "" || clientID == "" || state == "" {
 		http.Error(w, "missing required authorize parameters", http.StatusBadRequest)
+		return
+	}
+	if !p.mayReturnTo(redirectURI) {
+		http.Error(w, "redirect_uri is not on this host", http.StatusBadRequest)
 		return
 	}
 
@@ -243,6 +267,10 @@ func (p *Provider) handleAuthorizeApprove(w http.ResponseWriter, r *http.Request
 		return
 	}
 	// The form lets a tester sign in as another account (several users in one E2E run).
+	if !p.mayReturnTo(redirectURI) {
+		http.Error(w, "redirect_uri is not on this host", http.StatusBadRequest)
+		return
+	}
 	persona := p.personaForScope(r.FormValue("scope"))
 	if demo, ok := demoPersona(r.FormValue("account")); ok {
 		persona = demo

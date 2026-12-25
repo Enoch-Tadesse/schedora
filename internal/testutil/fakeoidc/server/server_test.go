@@ -122,3 +122,30 @@ func TestAuthorizeForm_SignsInAsADemoAccount(t *testing.T) {
 	}
 	t.Error("the code page does not show the current code")
 }
+
+func TestAuthorize_ReturnsOnlyToItsOwnHostWhenPublic(t *testing.T) {
+	prov, err := server.New(server.Config{Issuer: "https://demo.example/demo-sign-in"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for redirect, want := range map[string]int{
+		"https://demo.example/v1/auth/google/callback":  http.StatusFound,
+		"http://localhost:5173/v1/auth/google/callback": http.StatusFound,
+		"https://phishing.example/":                     http.StatusBadRequest,
+		"https://demo.example.phishing.example/":        http.StatusBadRequest,
+		"https://demo.example@phishing.example/":        http.StatusBadRequest,
+		"//phishing.example/":                           http.StatusBadRequest,
+		"javascript://demo.example/%0aalert(1)":         http.StatusBadRequest,
+	} {
+		q := url.Values{"client_id": {"c"}, "state": {"s"}, "auto": {"1"}, "redirect_uri": {redirect}}
+		get := httptest.NewRecorder()
+		prov.Handler().ServeHTTP(get, httptest.NewRequest(http.MethodGet, "/authorize?"+q.Encode(), nil))
+		req := httptest.NewRequest(http.MethodPost, "/authorize", strings.NewReader(q.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		post := httptest.NewRecorder()
+		prov.Handler().ServeHTTP(post, req)
+		if get.Code != want || (post.Code == http.StatusBadRequest) != (want == http.StatusBadRequest) {
+			t.Errorf("%s: GET %d, POST %d, want %d", redirect, get.Code, post.Code, want)
+		}
+	}
+}
