@@ -147,6 +147,7 @@ func (h *providerHarness) schedule(t *testing.T, tn tenant, staffID, from string
 func (h *providerHarness) busyWeek(t *testing.T, slug string) (tn tenant, other string, c caller, first, second bookingJSON) {
 	t.Helper()
 	tn = h.bookableTenant(t, slug)
+	h.clock.Advance(time.Second) // staff are listed in the order they joined
 	other = h.addStaff(t, tn, 1)[1]
 	c, att := h.newCustomer(t, "Selam Bekele")
 	d, datt := h.newCustomer(t, "Dawit Alemu")
