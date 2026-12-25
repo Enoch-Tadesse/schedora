@@ -136,7 +136,10 @@ func TestSetupChecklist_FollowsTheSetup(t *testing.T) {
 	h.setEligible(t, tn, svc.ID, s.ID)
 	h.addRule(t, tn, "", 1, "08:00", "20:00")
 	expect("opening hours alone", "two_step+ hours services+ staff_eligibility+ policy booking_link push")
+	h.exec(t, `DELETE FROM schedule_rules WHERE provider_id = $1`, p.ID)
 	h.addRule(t, tn, s.ID, 1, "09:00", "12:00")
+	expect("working hours alone", "two_step+ hours services+ staff_eligibility+ policy booking_link push")
+	h.addRule(t, tn, "", 1, "08:00", "20:00")
 	h.must(t, owner, http.MethodPost, base+"/policies", map[string]any{
 		"cancellation_cutoff_hours": 24, "late_cancel_consequence": "none", "reschedule_limit": 2, "deposit_type": "fixed", "deposit_value": 5000,
 	}, &pol)

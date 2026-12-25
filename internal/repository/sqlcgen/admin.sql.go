@@ -255,7 +255,12 @@ SELECT
         SELECT 1 FROM schedule_rules r JOIN staff s ON s.id = r.staff_id
         WHERE r.provider_id = p.id AND s.deleted_at IS NULL
           AND (r.effective_to IS NULL OR r.effective_to >= CAST(CAST($1 AS timestamptz) AT TIME ZONE p.time_zone AS date))
-    ) AS has_hours,
+    ) AS has_working_hours,
+    EXISTS (
+        SELECT 1 FROM schedule_rules r
+        WHERE r.provider_id = p.id AND r.staff_id IS NULL
+          AND (r.effective_to IS NULL OR r.effective_to >= CAST(CAST($1 AS timestamptz) AT TIME ZONE p.time_zone AS date))
+    ) AS has_opening_hours,
     EXISTS (SELECT 1 FROM services sv WHERE sv.provider_id = p.id AND sv.deleted_at IS NULL) AS has_services,
     EXISTS (
         SELECT 1 FROM services sv
@@ -283,7 +288,8 @@ type GetSetupStateRow struct {
 	Status                 string `json:"status"`
 	HasPolicy              bool   `json:"has_policy"`
 	HasPaymentInstructions bool   `json:"has_payment_instructions"`
-	HasHours               bool   `json:"has_hours"`
+	HasWorkingHours        bool   `json:"has_working_hours"`
+	HasOpeningHours        bool   `json:"has_opening_hours"`
 	HasServices            bool   `json:"has_services"`
 	HasUnstaffedService    bool   `json:"has_unstaffed_service"`
 	TakesDeposit           bool   `json:"takes_deposit"`
@@ -297,7 +303,8 @@ func (q *Queries) GetSetupState(ctx context.Context, arg GetSetupStateParams) (G
 		&i.Status,
 		&i.HasPolicy,
 		&i.HasPaymentInstructions,
-		&i.HasHours,
+		&i.HasWorkingHours,
+		&i.HasOpeningHours,
 		&i.HasServices,
 		&i.HasUnstaffedService,
 		&i.TakesDeposit,

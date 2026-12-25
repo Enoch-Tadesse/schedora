@@ -166,7 +166,7 @@ func setupItems(ctx context.Context, q *sqlcgen.Queries, providerID string, now 
 		return nil, "", notFoundOr(err)
 	}
 	items = []SetupItem{
-		{"hours", r.HasHours},
+		{"hours", r.HasOpeningHours && r.HasWorkingHours},
 		{"services", r.HasServices},
 		{"staff_eligibility", r.HasServices && !r.HasUnstaffedService},
 		{"policy", r.HasPolicy},

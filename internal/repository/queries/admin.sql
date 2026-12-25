@@ -63,7 +63,12 @@ SELECT
         SELECT 1 FROM schedule_rules r JOIN staff s ON s.id = r.staff_id
         WHERE r.provider_id = p.id AND s.deleted_at IS NULL
           AND (r.effective_to IS NULL OR r.effective_to >= CAST(CAST(@now AS timestamptz) AT TIME ZONE p.time_zone AS date))
-    ) AS has_hours,
+    ) AS has_working_hours,
+    EXISTS (
+        SELECT 1 FROM schedule_rules r
+        WHERE r.provider_id = p.id AND r.staff_id IS NULL
+          AND (r.effective_to IS NULL OR r.effective_to >= CAST(CAST(@now AS timestamptz) AT TIME ZONE p.time_zone AS date))
+    ) AS has_opening_hours,
     EXISTS (SELECT 1 FROM services sv WHERE sv.provider_id = p.id AND sv.deleted_at IS NULL) AS has_services,
     EXISTS (
         SELECT 1 FROM services sv
