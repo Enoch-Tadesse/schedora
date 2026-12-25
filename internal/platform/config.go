@@ -105,8 +105,8 @@ type loader struct {
 
 // LoadConfig reads configuration from environment variables. Outside
 // development and test it fails on any missing required value; in development
-// and test, secrets that are not set are generated for the process lifetime
-// and listed in Config.Warnings.
+// and test, secrets that are not set get a development value and are listed
+// in Config.Warnings.
 func LoadConfig() (Config, error) {
 	l := &loader{env: getEnvOrDefault("APP_ENV", EnvDevelopment)}
 	local := l.env == EnvDevelopment || l.env == EnvTest
@@ -167,8 +167,8 @@ func LoadConfig() (Config, error) {
 			cfg.JWTPreviousPublicKey = ed25519.PublicKey(b)
 		}
 	}
-	cfg.TOTPEncryptionKey = l.key("TOTP_ENCRYPTION_KEY", 32)
-	cfg.TombstoneHMACKey = l.key("TOMBSTONE_HMAC_KEY", 32)
+	cfg.TOTPEncryptionKey = l.storedKey("TOTP_ENCRYPTION_KEY")
+	cfg.TombstoneHMACKey = l.storedKey("TOMBSTONE_HMAC_KEY")
 	l.push(&cfg)
 	cfg.Warnings = l.warnings
 
@@ -233,13 +233,19 @@ func (l *loader) push(cfg *Config) {
 			l.invalid = append(l.invalid, err.Error())
 		}
 	}
-	if l.local() && os.Getenv("NOTIFICATION_KEY") == "" {
-		sum := sha256.Sum256([]byte(developmentPushSeed))
-		cfg.NotificationKey = sum[:]
-		l.warnings = append(l.warnings, "NOTIFICATION_KEY not set; using the development key")
-		return
+	cfg.NotificationKey = l.storedKey("NOTIFICATION_KEY")
+}
+
+// storedKey reads a secret that protects stored data or is shared between
+// processes. In development and test a missing one is fixed, not random, so
+// that a restart can still read what it wrote.
+func (l *loader) storedKey(name string) []byte {
+	if l.local() && os.Getenv(name) == "" {
+		sum := sha256.Sum256([]byte("schedora development " + name + ", not a secret"))
+		l.warnings = append(l.warnings, name+" not set; using the development key")
+		return sum[:]
 	}
-	cfg.NotificationKey = l.key("NOTIFICATION_KEY", 32)
+	return l.key(name, 32)
 }
 
 func (l *loader) boolean(key string, def bool) bool {

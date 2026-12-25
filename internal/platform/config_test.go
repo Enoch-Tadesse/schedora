@@ -149,3 +149,23 @@ func TestLoadConfig_SigninRateLimitIsRaisableOnlyLocally(t *testing.T) {
 		t.Fatalf("staging = %d, want 10", cfg.SigninRateLimitPerMinute)
 	}
 }
+
+// Two-step secrets are stored encrypted: an API restart must still read them.
+func TestLoadConfig_DevelopmentKeysForStoredDataSurviveARestart(t *testing.T) {
+	setEnv(t, baseEnv)
+	first, err := platform.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := platform.LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(first.TOTPEncryptionKey, second.TOTPEncryptionKey) || !bytes.Equal(first.TombstoneHMACKey, second.TombstoneHMACKey) ||
+		!bytes.Equal(first.NotificationKey, second.NotificationKey) {
+		t.Error("a key for stored data changed between two starts")
+	}
+	if bytes.Equal(first.TOTPEncryptionKey, first.TombstoneHMACKey) {
+		t.Error("two purposes share a key")
+	}
+}
