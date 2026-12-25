@@ -87,7 +87,7 @@ func newDemo(ctx context.Context, conn *pgx.Conn) (*demo, func(), error) {
 	}
 	now := time.Now().UTC()
 	clk := clock.NewFixed(now)
-	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole)
+	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole, repository.StatementTimeout)
 	if err != nil {
 		return nil, nil, err
 	}

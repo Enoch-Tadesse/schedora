@@ -31,7 +31,7 @@ func (db *TestDB) PoolAs(t *testing.T, role string) *pgxpool.Pool {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	pool, err := repository.NewPool(ctx, db.DSN, role)
+	pool, err := repository.NewPool(ctx, db.DSN, role, repository.StatementTimeout)
 	if err != nil {
 		t.Fatalf("pool as %s: %v", role, err)
 	}

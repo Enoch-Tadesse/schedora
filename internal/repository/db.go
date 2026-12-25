@@ -85,19 +85,22 @@ func (db *DB) Pool() *pgxpool.Pool { return db.pool }
 // Clock returns the injected clock.
 func (db *DB) Clock() clock.Clock { return db.clock }
 
-// StatementTimeout bounds one SQL statement, so that a stuck query gives its
-// connection back.
-const StatementTimeout = 5 * time.Second
+// One SQL statement may run this long, so that a stuck query gives its
+// connection back. The worker's nightly jobs go through whole tables.
+const (
+	StatementTimeout = 5 * time.Second
+	JobTimeout       = time.Minute
+)
 
 // NewPool connects to url. When role is not empty every connection switches to
 // it with SET ROLE, so RLS and grants apply even when the login role is a
 // superuser (local development and tests).
-func NewPool(ctx context.Context, url, role string) (*pgxpool.Pool, error) {
+func NewPool(ctx context.Context, url, role string, statementTimeout time.Duration) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
 	}
-	cfg.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(StatementTimeout.Milliseconds(), 10)
+	cfg.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(statementTimeout.Milliseconds(), 10)
 	if role != "" {
 		stmt := "SET ROLE " + pgx.Identifier{role}.Sanitize()
 		cfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {

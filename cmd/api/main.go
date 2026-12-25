@@ -55,7 +55,7 @@ func run() error {
 	m := metrics.NewApp()
 	clk := clock.System{}
 
-	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole)
+	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole, repository.StatementTimeout)
 	if err != nil {
 		return err
 	}

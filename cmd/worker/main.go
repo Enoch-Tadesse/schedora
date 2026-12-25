@@ -47,7 +47,7 @@ func run() error {
 	defer stop()
 
 	m := metrics.NewApp()
-	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBWorkerRole)
+	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBWorkerRole, repository.JobTimeout)
 	if err != nil {
 		return err
 	}

@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -226,14 +227,19 @@ func TestInTx_DoesNotRetryOtherErrors(t *testing.T) {
 	}
 }
 
-func TestNewPool_StopsStatementsAfterFiveSeconds(t *testing.T) {
+func TestNewPool_StopsLongStatements(t *testing.T) {
 	t.Parallel()
-	pool := testutil.NewTestDB(t).PoolAs(t, "schedora_app")
-	var got string
-	if err := pool.QueryRow(context.Background(), "SHOW statement_timeout").Scan(&got); err != nil {
+	ctx := context.Background()
+	pool, err := repository.NewPool(ctx, testutil.NewTestDB(t).DSN, "schedora_app", 50*time.Millisecond)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if got != "5s" {
-		t.Errorf("statement_timeout = %s, want 5s", got)
+	t.Cleanup(pool.Close)
+	var pgErr *pgconn.PgError
+	if _, err := pool.Exec(ctx, "SELECT pg_sleep(20)"); !errors.As(err, &pgErr) || pgErr.Code != "57014" {
+		t.Fatalf("err = %v, want the statement cancelled (57014)", err)
+	}
+	if _, err := pool.Exec(ctx, "SELECT 1"); err != nil {
+		t.Errorf("the connection is not usable afterwards: %v", err)
 	}
 }
