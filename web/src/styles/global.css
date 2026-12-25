@@ -1424,3 +1424,37 @@ button.cal-gap:hover {
     transform: none;
   }
 }
+
+/* Notifications (S12) */
+.count {
+  margin-left: auto;
+  color: var(--text-secondary);
+  font: var(--type-small);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.switch-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.unread-dot {
+  flex: none;
+  align-self: start;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: 0.5rem;
+  border-radius: 50%;
+}
+
+.unread-dot[data-on="true"] {
+  background: var(--accent-ink);
+}

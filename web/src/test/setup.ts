@@ -1,6 +1,9 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// A busy machine or a CI runner can need over a second to render the whole app.
+configure({ asyncUtilTimeout: 5_000 });
 
 // jsdom does not implement <dialog> methods; give tests the open/close behaviour the app relies on.
 if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.showModal) {

@@ -9,6 +9,7 @@ import { OfflineBanner } from "../components/OfflineBanner";
 import { UpdateRequiredPage } from "../components/StatusPages";
 import { UpdateNotice } from "../components/UpdateNotice";
 import { useMe, useMemberships } from "../features/auth/useAuth";
+import { useDevicePush } from "../features/notifications/useDevicePush";
 import { messages } from "../lib/messages";
 import { areaForPath, areaHome, areaLabels } from "./areas";
 import { useTopMessage, useUpdate } from "./contexts";
@@ -27,6 +28,7 @@ export function AppShell() {
   const { selected, select, lost } = useSelectedProvider(memberships.data);
   const { showMessage } = useTopMessage();
   const { required } = useUpdate();
+  useDevicePush(user?.id);
   const [menuOpen, setMenuOpen] = useState(false);
   const busy = useIsFetching() + useIsMutating() > 0;
   const main = useRef<HTMLElement>(null);
@@ -101,7 +103,7 @@ export function AppShell() {
       </div>
 
       <main id="main" className="shell__main" ref={main} tabIndex={-1}>
-        {required ? <UpdateRequiredPage /> : <Outlet context={{ business: selected }} />}
+        {required ? <UpdateRequiredPage /> : <Outlet context={{ business: selected, selectBusiness: onSelectProvider }} />}
       </main>
 
       <AppMenu

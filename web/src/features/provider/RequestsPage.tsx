@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { useLowBandwidth, useTopMessage } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
 import { Button } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
+import { Notice } from "../../components/Notice";
 import { QueryView } from "../../components/QueryView";
 import { NotFoundPage } from "../../components/StatusPages";
 import { deskApi, type Booking } from "../../lib/bookingApi";
@@ -100,6 +101,7 @@ function Request({ booking: b, reload }: { booking: Booking; reload: () => void 
 
 function Requests({ providerId }: { providerId: string }) {
   const queryClient = useQueryClient();
+  const [params] = useSearchParams();
   const { pageSize } = useLowBandwidth();
   const key = ["provider", providerId, "requests"];
   const query = useInfiniteQuery({
@@ -118,6 +120,7 @@ function Requests({ providerId }: { providerId: string }) {
       <header className="page__header">
         <h1>Requests</h1>
       </header>
+      {params.get("notice") === "handled" ? <Notice tone="info">{messages.alreadyHandled}</Notice> : null}
       <QueryView query={query} home="/business/calendar">
         {(data) => {
           const items = data.pages.flatMap((p) => p.items);

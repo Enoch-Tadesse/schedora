@@ -9,6 +9,7 @@ import { providerApi } from "../../lib/providerApi";
 
 export interface BusinessOutlet {
   business: Membership | undefined;
+  selectBusiness: (providerId: string) => void;
 }
 
 /** The business chosen in the app menu (UFS §2.1); RequireProvider guarantees one exists. */

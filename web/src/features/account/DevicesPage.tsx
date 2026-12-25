@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError, authApi, type Session } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
+import { turnOff } from "../../lib/push";
 import { ME_QUERY_KEY, useMe } from "../auth/useAuth";
 
 export interface DevicesPageProps {
@@ -55,6 +56,9 @@ export function DevicesPage({ showNotice }: DevicesPageProps) {
     setRevokingId(session.id);
     setActionError(null);
     try {
+      if (session.current) {
+        await turnOff();
+      }
       await authApi.revokeSession(session.id);
       if (session.current) {
         queryClient.setQueryData(ME_QUERY_KEY, null);

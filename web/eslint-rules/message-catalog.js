@@ -23,10 +23,11 @@ const PROPER_WORDS = new Set([
   "Birr",
   "Ethiopia",
   "I",
+  "Safari",
 ]);
 
 /** Screen names that messages quote exactly. */
-const PROPER_PHRASES = ["My bookings"];
+const PROPER_PHRASES = ["My bookings", "Add to Home Screen", "Home Screen", "Google Calendar"];
 
 function stringValue(node) {
   if (node.type === "Literal" && typeof node.value === "string") {

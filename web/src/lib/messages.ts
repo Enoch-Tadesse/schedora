@@ -392,6 +392,50 @@ export const messages = {
   feedOnce: "Copy the link now. It is shown only once.",
   createLink: "Create link",
 
+  // BKG-07 Turn on reminders and BKG-08 Install on iPhone
+  turnOnReminders: "Turn on reminders",
+  remindersWhy: "We can remind you 24 hours and 2 hours before each appointment, and tell you at once if the business changes it.",
+  allowReminders: "Allow reminders",
+  notNow: "Not now",
+  remindersOn: "Reminders are on",
+  remindersOff: "Reminders are off",
+  remindersRefused: "Reminders are off. You can still add bookings to your calendar.",
+  remindersBlocked: "This browser blocks notifications from Schedora. Allow them in the browser's site settings, then open this page again.",
+  remindersFailed: "Could not turn on reminders",
+  turnOffReminders: "Turn off",
+  remindersHere: "Reminders on this device",
+  remindersUnsupported: "This browser cannot show them",
+  on: "On",
+  off: "Off",
+  installTitle: "Add Schedora to your Home Screen",
+  installWhy: "An iPhone shows reminders only for apps on the Home Screen.",
+  installShare: "Tap the share button in Safari.",
+  installAdd: "Choose \"Add to Home Screen\" and confirm.",
+  installOpen: "Open Schedora from the Home Screen and turn on reminders there.",
+
+  // Add to calendar
+  addToCalendar: "Add to calendar",
+  googleCalendar: "Open in Google Calendar",
+  privateAppointment: "Private appointment",
+  withStaff: "With",
+
+  // CUS-10 Inbox
+  inbox: "Inbox",
+  unread: "Unread",
+  unreadCount: "{count} unread",
+  markAllRead: "Mark all read",
+  noNotifications: "No notifications yet.",
+
+  // PRV-37 Failed notifications
+  failedNotifications: "Failed notifications",
+  failedHint: "These customers did not get our latest message. Call them.",
+  failedFor: "{service}, {time}",
+  failedAt: "{message}, not delivered {time}",
+  everyoneReached: "Everyone was reached.",
+  noPhone: "No phone number",
+  openBooking: "Open booking",
+  alreadyHandled: "This request was already handled or the link expired",
+
   // Planned screens
   plannedScreen: "{name} is not available yet.",
   plannedScreenHint: "This part of Schedora is still being built.",

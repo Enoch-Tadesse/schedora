@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
 import { ApiError, authApi, type Membership, type User } from "../../lib/api";
+import { turnOff } from "../../lib/push";
 
 export const ME_QUERY_KEY = ["me"] as const;
 export const MEMBERSHIPS_QUERY_KEY = ["me", "memberships"] as const;
@@ -41,10 +42,14 @@ export function useLogout(showNotice: (msg: string) => void) {
   const navigate = useNavigate();
 
   return useMutation({
-    mutationFn: () => authApi.logout(),
+    mutationFn: async () => {
+      await turnOff();
+      return authApi.logout();
+    },
     onSettled: () => {
       queryClient.setQueryData(ME_QUERY_KEY, null);
       queryClient.removeQueries({ queryKey: MEMBERSHIPS_QUERY_KEY });
+      queryClient.removeQueries({ queryKey: ["me", "notifications"] });
       showNotice("Signed out");
       navigate("/", { replace: true });
     },

@@ -6,6 +6,7 @@ import { ApiError, authApi, type User } from "../../lib/api";
 import { messages } from "../../lib/messages";
 import { RecoveryCodesModal } from "../auth/RecoveryCodesModal";
 import { ME_QUERY_KEY, useMe, useMemberships } from "../auth/useAuth";
+import { DeviceReminders } from "../notifications/RemindersControl";
 import { ClaimModal } from "./ClaimModal";
 import { StrikesSection } from "./StrikesSection";
 
@@ -274,6 +275,7 @@ export function AccountPage({ showNotice }: AccountPageProps) {
 
       <section className="card" aria-labelledby="notifications-heading">
         <h2 id="notifications-heading">Notifications</h2>
+        <DeviceReminders />
         <label className="check-row">
           <input
             type="checkbox"

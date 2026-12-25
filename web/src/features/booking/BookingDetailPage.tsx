@@ -9,6 +9,8 @@ import { bookingApi, type Booking } from "../../lib/bookingApi";
 import { formatDate, formatDateTime, formatMoney, formatTimeRange } from "../../lib/format";
 import { messages } from "../../lib/messages";
 import { useNow } from "../../hooks/useNow";
+import { TurnOnReminders } from "../notifications/RemindersControl";
+import { AddToCalendar } from "./AddToCalendar";
 import { BookingGate } from "./BookingGate";
 import { CancelModal } from "./CancelModal";
 import { CaseNotices } from "./CaseNotices";
@@ -118,6 +120,8 @@ function Detail({ booking: b }: { booking: Booking }) {
   const money = (m: Booking["balance"]) => formatMoney(m.amount_minor, m.currency);
   const deadline = deadlineText(b);
   const active = b.status === "pending" || b.status === "confirmed";
+  const now = useNow();
+  const upcoming = b.status === "confirmed" && Date.parse(b.appointment.start) > now;
   const place = `${b.location.landmark}, ${areaText(b.location.sub_city, b.location.woreda)}`;
   return (
     <article className="page">
@@ -169,6 +173,8 @@ function Detail({ booking: b }: { booking: Booking }) {
         <a className="button button--secondary" href={`tel:${b.provider.business_phone_e164}`}>
           Call {b.provider.business_phone_e164}
         </a>
+        {upcoming ? <AddToCalendar booking={b} /> : null}
+        {upcoming || b.status === "pending" ? <TurnOnReminders /> : null}
       </div>
       <dl className="facts card tabular">
         <dt>Total</dt>

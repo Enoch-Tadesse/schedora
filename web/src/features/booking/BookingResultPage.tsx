@@ -3,6 +3,8 @@ import { useParams } from "react-router-dom";
 import { ButtonLink } from "../../components/Button";
 import { Notice } from "../../components/Notice";
 import { formatDate, formatMoney, formatTimeRange } from "../../lib/format";
+import { OfferReminders } from "../notifications/OfferReminders";
+import { AddToCalendar } from "./AddToCalendar";
 import { BookingGate } from "./BookingGate";
 import { awaitsDeposit, deadlineText, resultHeadline } from "./bookingText";
 
@@ -46,9 +48,11 @@ export default function BookingResultPage() {
                 </>
               ) : null}
             </dl>
-            <div>
+            <div className="cluster">
               <ButtonLink to={`/bookings/${encodeURIComponent(b.id)}`}>View booking</ButtonLink>
+              {b.status === "confirmed" ? <AddToCalendar booking={b} /> : null}
             </div>
+            <OfferReminders />
           </section>
         );
       }}

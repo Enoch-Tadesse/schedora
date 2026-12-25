@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 
 import { QueryView } from "../components/QueryView";
 import { Skeleton } from "../components/Skeleton";
@@ -25,9 +25,12 @@ import ReschedulePage from "../features/booking/ReschedulePage";
 import ReviewsDrawer from "../features/booking/ReviewsDrawer";
 import UnknownBookingPage from "../features/booking/UnknownBookingPage";
 import { HomePage } from "../features/home/HomePage";
+import InboxPage from "../features/notifications/InboxPage";
 import AcceptInvitePage from "../features/provider/AcceptInvitePage";
 import BusinessSettingsPage from "../features/provider/BusinessSettingsPage";
+import type { BusinessOutlet } from "../features/provider/business";
 import CalendarPage from "../features/provider/CalendarPage";
+import FailedNotificationsPage from "../features/provider/FailedNotificationsPage";
 import PoliciesPage from "../features/provider/PoliciesPage";
 import RegisterBusinessPage from "../features/provider/RegisterBusinessPage";
 import RequestsPage from "../features/provider/RequestsPage";
@@ -36,12 +39,39 @@ import ServicesPage from "../features/provider/ServicesPage";
 import StaffDetailPage from "../features/provider/StaffDetailPage";
 import TeamPage from "../features/provider/TeamPage";
 import { registerAuthHandlers } from "../lib/api";
+import { forgetDevice } from "../lib/push";
 import { AppShell } from "./AppShell";
 import { areaForPath, areaHome } from "./areas";
 import { useTopMessage } from "./contexts";
 
 function signInPath(location: { pathname: string; search: string }): string {
   return `/sign-in?return_to=${encodeURIComponent(location.pathname + location.search)}`;
+}
+
+/** Notifications name their business in the address: switch to it, or GLB-06 for one the person has left. */
+function LinkedBusiness({ businesses, children }: { businesses: string[]; children: ReactNode }) {
+  const [params, setParams] = useSearchParams();
+  const outlet = useOutletContext<BusinessOutlet | undefined>();
+  const linked = params.get("business");
+  const known = linked !== null && businesses.includes(linked);
+  const select = outlet?.selectBusiness;
+  useEffect(() => {
+    if (linked && known) {
+      select?.(linked);
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete("business");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [linked, known, select, setParams]);
+  if (linked !== null) {
+    return known ? <Skeleton /> : <NotFoundPage home={areaHome.customer} />;
+  }
+  return children;
 }
 
 /**
@@ -63,7 +93,15 @@ function RequireProvider() {
   // A failed membership read is GLB-07 or GLB-03, never a misleading GLB-06.
   return (
     <QueryView query={memberships} home={areaHome.customer}>
-      {(items) => (items.length === 0 ? <NotFoundPage home={areaHome.customer} /> : <Outlet context={outlet} />)}
+      {(items) =>
+        items.length === 0 ? (
+          <NotFoundPage home={areaHome.customer} />
+        ) : (
+          <LinkedBusiness businesses={items.map((m) => m.provider.id)}>
+            <Outlet context={outlet} />
+          </LinkedBusiness>
+        )
+      }
     </QueryView>
   );
 }
@@ -94,7 +132,6 @@ const plannedCustomer: Array<[string, string]> = [
   ["/search", "Search results"],
   ["/bookings/:bookingId/deposit", "Pay deposit"],
   ["/bookings/:bookingId/review", "Review"],
-  ["/inbox", "Inbox"],
   ["/family", "Family"],
   ["/invites/guardian/:token", "Accept guardian invite"],
 ];
@@ -107,7 +144,6 @@ const plannedProvider: Array<[string, string]> = [
   ["ledger", "Ledger"],
   ["insights", "Insights"],
   ["reviews", "Reviews"],
-  ["notifications/failed", "Failed notifications"],
   ["link", "Booking link and QR"],
   ["activity", "Activity log"],
 ];
@@ -139,6 +175,7 @@ export function AppRoutes() {
     return registerAuthHandlers({
       onSessionRevoked: () => {
         setSessionRevoked(true);
+        void forgetDevice().catch(() => undefined);
         navigate("/sign-in?notice=session_revoked", { replace: true });
         queueMicrotask(() => {
           queryClient.setQueryData(ME_QUERY_KEY, null);
@@ -185,6 +222,7 @@ export function AppRoutes() {
         <Route path="bookings/:bookingId/reschedule" element={<ReschedulePage />} />
         <Route path="bookings/:bookingId/dispute" element={<DisputePage />} />
         <Route path="bookings/:bookingId/report" element={<ReportPage />} />
+        <Route path="inbox" element={<InboxPage />} />
         <Route path="m/:token" element={<ManageBookingPage />} />
         <Route path="m/:token/reschedule" element={<ManageReschedulePage />} />
         {plannedCustomer.map(([path, name]) => (
@@ -195,6 +233,7 @@ export function AppRoutes() {
           <Route index element={<Navigate to="calendar" replace />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="requests" element={<RequestsPage />} />
+          <Route path="notifications/failed" element={<FailedNotificationsPage />} />
           <Route path="services" element={<ServicesPage />} />
           <Route path="services/:serviceId" element={<ServiceEditorPage />} />
           <Route path="policies" element={<PoliciesPage />} />

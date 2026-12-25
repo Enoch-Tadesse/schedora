@@ -5,8 +5,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { areaHome, areaLabels, menuModel, roleLabels, type Area } from "../app/areas";
 import { useLowBandwidth } from "../app/contexts";
 import { useLogout, useMe, useMemberships } from "../features/auth/useAuth";
+import { useUnread } from "../features/notifications/useUnread";
 import type { Membership } from "../lib/api";
-import { messages } from "../lib/messages";
+import { fillMessage, messages } from "../lib/messages";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { Skeleton } from "./Skeleton";
@@ -37,6 +38,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
   const location = useLocation();
   const { data: user } = useMe();
   const memberships = useMemberships(Boolean(user) && (open || area === "provider"));
+  const unread = useUnread(Boolean(user) && open);
   const logout = useLogout(showNotice);
   const writesInFlight = useIsMutating() > 0;
   const { enabled: lowBandwidth, setEnabled: setLowBandwidth } = useLowBandwidth();
@@ -207,6 +209,9 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
                 >
                   <Icon name={destination.icon} />
                   {destination.label}
+                  {destination.to === "/inbox" && unread > 0 ? (
+                    <span className="count">{fillMessage(messages.unreadCount, { count: unread })}</span>
+                  ) : null}
                 </Link>
               </li>
             ))}

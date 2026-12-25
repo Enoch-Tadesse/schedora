@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TopMessageProvider } from "../../app/providers";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +36,9 @@ function renderWithQuery(ui: React.ReactElement, user: User | null, initialEntry
   qc.setQueryData(ME_QUERY_KEY, user);
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[initialEntry]}>{ui}</MemoryRouter>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <TopMessageProvider>{ui}</TopMessageProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
