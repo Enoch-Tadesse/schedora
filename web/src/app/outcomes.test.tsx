@@ -213,6 +213,23 @@ describe("503 and network loss", () => {
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
+  it("opened without a network, it asks again at once when the network returns", async () => {
+    let up = false;
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    stubFetch({ "/v1/thing": () => (up ? ok({ name: "Loaded" }) : Promise.reject(new TypeError("Failed to fetch"))) });
+    renderScreen(
+      <>
+        <OfflineProbe />
+        <ThingPage />
+      </>,
+    );
+    expect(await screen.findByText(/You're offline/)).toBeInTheDocument();
+    up = true;
+    onLine.mockRestore();
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument());
+  });
+
   it("losing the network shows GLB-03 and reconnecting hides it", async () => {
     stubFetch({});
     renderApp("/");

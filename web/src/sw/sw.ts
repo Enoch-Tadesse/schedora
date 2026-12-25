@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 // Service worker: precaches the app shell and serves it for navigations so the
 // app opens on a poor connection, and shows pushes (GLB-08). API responses are
-// never cached here; the offline calendar cache arrives in S21.
+// never cached here; the page itself keeps the last calendar (offlineCalendar.ts).
 
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";

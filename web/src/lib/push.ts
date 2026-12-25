@@ -1,6 +1,7 @@
 // Push on this browser: what is possible, turning it on and off (UFS J-C06).
 
 import { deviceKeys, readDevice, writeDevice } from "./device";
+import { forgetCalendars } from "./offlineCalendar";
 import { notificationApi } from "./notificationApi";
 
 /**
@@ -100,8 +101,9 @@ export async function turnOn(): Promise<"on" | "refused"> {
   return "on";
 }
 
-/** Forgets the subscription in this browser only, when the server has ended the session. */
+/** Forgets what this browser keeps for the account, when the server has ended the session. */
 export async function forgetDevice(): Promise<void> {
+  await forgetCalendars();
   writeDevice(deviceKeys.pushSubscription, null);
   if (supported()) {
     await (await current())?.unsubscribe();

@@ -29,10 +29,11 @@ import InboxPage from "../features/notifications/InboxPage";
 import type { BusinessOutlet } from "../features/provider/business";
 import SearchPage from "../features/search/SearchPage";
 import { registerAuthHandlers } from "../lib/api";
+import { pruneCalendars } from "../lib/offlineCalendar";
 import { forgetDevice } from "../lib/push";
 import { AppShell } from "./AppShell";
 import { areaForPath, areaHome } from "./areas";
-import { useTopMessage } from "./contexts";
+import { useConnectivity, useTopMessage } from "./contexts";
 import { lazyPage } from "./lazyPage";
 
 // The business area is a bundle of its own, so customers do not download it.
@@ -42,6 +43,7 @@ const BookingLinkPage = lazyPage(() => import("../features/provider/BookingLinkP
 const BusinessSettingsPage = lazyPage(() => import("../features/provider/BusinessSettingsPage"));
 const CalendarPage = lazyPage(() => import("../features/provider/CalendarPage"));
 const FailedNotificationsPage = lazyPage(() => import("../features/provider/FailedNotificationsPage"));
+const OfflineCalendar = lazyPage(async () => ({ default: (await import("../features/provider/OfflineCalendar")).OfflineCalendar }));
 const PoliciesPage = lazyPage(() => import("../features/provider/PoliciesPage"));
 const RegisterBusinessPage = lazyPage(() => import("../features/provider/RegisterBusinessPage"));
 const RequestsPage = lazyPage(() => import("../features/provider/RequestsPage"));
@@ -100,6 +102,22 @@ function RequireProvider() {
   const outlet = useOutletContext();
   const me = useMe();
   const memberships = useMemberships(Boolean(me.data));
+  const { online } = useConnectivity();
+  const userId = me.data?.id;
+  useEffect(() => {
+    if (userId && memberships.data) {
+      void pruneCalendars(userId, memberships.data.map((m) => m.provider.id), Date.now());
+    }
+  }, [userId, memberships.data]);
+  // Opened without a connection: nobody can be asked who this is, but the
+  // calendar saved on this device ends with its session, so it may show.
+  if (!online && me.data !== null && !memberships.data) {
+    return location.pathname === areaHome.provider ? (
+      <Suspense fallback={<Skeleton />}>
+        <OfflineCalendar />
+      </Suspense>
+    ) : null;
+  }
   if (me.isPending) {
     return <Skeleton />;
   }

@@ -29,6 +29,9 @@ export const messages = {
   // GLB-03 Offline banner
   offline: "You're offline. Showing the last loaded information. Changes are turned off.",
   offlineLastLoaded: "Last loaded {time}",
+  calendar: "Calendar",
+  noOfflineCalendar: "No calendar is saved on this device",
+  calendarAsOf: "{business}, as of {time}",
   offlineNeverLoaded: "Nothing has loaded yet on this device.",
 
   // GLB-04 Incident banner

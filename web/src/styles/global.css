@@ -1412,6 +1412,9 @@ h1[tabindex="-1"]:focus {
   display: grid;
   gap: var(--space-1);
   background: var(--surface-raised);
+}
+
+button.cal-item {
   cursor: pointer;
 }
 
@@ -1449,7 +1452,7 @@ button.cal-gap {
   cursor: pointer;
 }
 
-.cal-item:hover,
+button.cal-item:hover,
 button.cal-gap:hover {
   border-color: var(--primary-hover);
 }

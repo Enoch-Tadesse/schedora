@@ -2,6 +2,7 @@
 
 import type { Calendar, CalendarBooking } from "../../lib/bookingApi";
 import { messages } from "../../lib/messages";
+import { formatDate } from "../../lib/format";
 import { addDays } from "../booking/choices";
 
 export type CalendarMode = "day" | "week";
@@ -136,4 +137,12 @@ export function bookingFlags(b: CalendarBooking): string[] {
     [b.override_reason !== null, messages.flagAfterHours],
   ];
   return flags.filter(([on]) => on).map(([, label]) => label);
+}
+
+/** Noon UTC falls on the same calendar day in every zone the product serves. */
+export const dayTitle = (date: string, style: "long" | "short") => formatDate(`${date}T12:00:00Z`, "UTC", style);
+
+export function calendarHeading(mode: CalendarMode, dates: string[]): string {
+  const [from = "", to = from] = [dates[0], dates[dates.length - 1]];
+  return mode === "week" ? `${dayTitle(from, "short")} to ${dayTitle(to, "short")}` : dayTitle(from, "long");
 }
