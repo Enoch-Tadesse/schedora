@@ -20,9 +20,16 @@ import (
 
 const attachmentsPath = "/v1/attachments"
 
-// CaseRateLimits limits uploads to 20 per hour per account (TSP §4.9).
+// CaseRateLimits limits uploads to 20 per hour, and disputes and reports
+// together to 5 per day, per account (TSP §6.3).
 func CaseRateLimits() RouteLimits {
+	cases := RouteLimit{
+		Limit:   ratelimit.Limit{Name: "case_open", Capacity: 5, Window: 24 * time.Hour},
+		Subject: accountSubject,
+	}
 	return RouteLimits{
+		"POST /v1/bookings/{booking_id}/disputes":                 cases,
+		"POST /v1/bookings/{booking_id}/provider-failure-reports": cases,
 		"POST " + attachmentsPath: {
 			Limit:   ratelimit.Limit{Name: "attachment_upload", Capacity: 20, Window: time.Hour},
 			Subject: accountSubject,

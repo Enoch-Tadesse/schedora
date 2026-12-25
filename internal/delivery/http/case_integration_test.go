@@ -428,9 +428,16 @@ func TestCases_RowSecurity(t *testing.T) {
 
 func TestCaseRateLimits_NameRealRoutes(t *testing.T) {
 	t.Parallel()
-	for route, l := range deliveryhttp.CaseRateLimits() {
-		if route != "POST /v1/attachments" || l.Limit.Capacity != 20 || l.Limit.Window != time.Hour {
-			t.Errorf("limit on %s = %+v", route, l.Limit)
-		}
+	limits := deliveryhttp.CaseRateLimits()
+	if l := limits["POST /v1/attachments"].Limit; l.Capacity != 20 || l.Window != time.Hour {
+		t.Errorf("upload limit = %+v", l)
+	}
+	// Disputes and reports share one daily allowance (TSP §6.3).
+	dispute, report := limits["POST /v1/bookings/{booking_id}/disputes"], limits["POST /v1/bookings/{booking_id}/provider-failure-reports"]
+	if l := dispute.Limit; l.Capacity != 5 || l.Window != 24*time.Hour || l != report.Limit || dispute.Subject == nil || report.Subject == nil {
+		t.Errorf("case limits = %+v and %+v", dispute.Limit, report.Limit)
+	}
+	if len(limits) != 3 {
+		t.Errorf("%d limits, want 3", len(limits))
 	}
 }

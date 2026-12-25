@@ -1596,6 +1596,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /v1/bookings/{booking_id}/provider-failure-reports:
     post:
       operationId: createProviderFailureReport
@@ -1636,6 +1638,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /v1/attachments:
     post:
       operationId: uploadAttachment
