@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
+import { Icon } from "../../components/Icon";
 import { useIdempotentAction } from "../../hooks/useIdempotentAction";
 import { useNow } from "../../hooks/useNow";
 import { caseApi, type Booking, type CreateDisputeRequest } from "../../lib/bookingApi";
@@ -93,7 +94,8 @@ function Dispute({ booking: b }: { booking: Booking }) {
             ))}
             {missing && claim === null ? (
               <p className="field__error" role="alert">
-                Required
+                <Icon name="error" />
+                <span>Required</span>
               </p>
             ) : null}
           </fieldset>

@@ -4,6 +4,7 @@ import { useConnectivity } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
 import { Button } from "../../components/Button";
 import { TextAreaField } from "../../components/Field";
+import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import type { IdempotentAction } from "../../hooks/useIdempotentAction";
 import { useLeaveConfirmation } from "../../hooks/useLeaveConfirmation";
@@ -36,7 +37,8 @@ function EvidenceField({ evidence }: { evidence: Evidence }) {
       ) : null}
       {evidence.problem ? (
         <p className="field__error" role="alert">
-          {evidence.problem}
+          <Icon name="error" />
+          <span>{evidence.problem}</span>
         </p>
       ) : null}
       <input
