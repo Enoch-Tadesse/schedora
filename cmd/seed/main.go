@@ -7,6 +7,10 @@
 // second provider answers each request by hand; its receptionist signs in with
 // the subject tg_100002 and needs no two-step verification.
 // Running it twice changes nothing.
+//
+// "seed manage-link <booking ID>" instead gives a booking a new manage link and
+// prints it: only hashes are stored, so tests can't read the link that a
+// customer was sent.
 package main
 
 import (
@@ -22,6 +26,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/schedora/schedora/internal/platform"
+	"github.com/schedora/schedora/internal/platform/auth"
 	"github.com/schedora/schedora/internal/platform/id"
 )
 
@@ -68,6 +73,10 @@ func run() error {
 	}
 	defer func() { _ = conn.Close(ctx) }()
 
+	if len(os.Args) == 3 && os.Args[1] == "manage-link" {
+		return printManageLink(ctx, conn, os.Args[2])
+	}
+
 	tx, err := conn.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
@@ -106,6 +115,22 @@ func run() error {
 	fmt.Printf("seeded provider %s (%s), owner %s signs in as Telegram %s\n", providerID, providerSlug, ownerID, ownerSubject)
 	fmt.Printf("seeded provider %s (%s), receptionist signs in as Telegram %s\n", approvalProviderID, approvalProviderSlug, deskSubject)
 	fmt.Printf("seeded schedules for Hana and Dawit and the %d public holidays (movable ones tentative)\n", year)
+	return nil
+}
+
+func printManageLink(ctx context.Context, conn *pgx.Conn, bookingID string) error {
+	token, hash, err := auth.GenerateOpaqueToken()
+	if err != nil {
+		return err
+	}
+	tag, err := conn.Exec(ctx, `UPDATE manage_tokens SET token_hash = $2 WHERE booking_id = $1 AND consumed_at IS NULL`, bookingID, hash)
+	if err != nil {
+		return fmt.Errorf("replace manage link: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("booking %s has no live manage link", bookingID)
+	}
+	fmt.Println("/m/" + token)
 	return nil
 }
 
