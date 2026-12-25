@@ -1,4 +1,5 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { messages } from "../../lib/messages";
@@ -62,6 +63,7 @@ const times = (staff_ids: string[]) =>
 const user = { id: "usr_1", display_name: "Selam", phone_e164: null, platform_role: "none", identities: [] };
 
 const MOVE = "/v1/bookings/bkg_1/reschedule";
+const TIMES = "/v1/bookings/bkg_1/availability";
 const PAGE = "/bookings/bkg_1/reschedule";
 
 function open(path: string, handlers: Record<string, FetchHandler> = {}) {
@@ -71,7 +73,7 @@ function open(path: string, handlers: Record<string, FetchHandler> = {}) {
     "/v1/bookings/bkg_1": () => ok(booking),
     "/v1/bookings/bkg_1/history": () => ok({ items: [], next_cursor: null }),
     "/v1/public/providers/bole-hair": () => ok(page),
-    "/v1/providers/prv_1/availability": () => times(["stf_1"]),
+    [TIMES]: () => times(["stf_1"]),
     ...handlers,
   });
   renderApp(path);
@@ -84,6 +86,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date("2026-06-01T06:00:00Z"));
 });
 afterEach(() => {
+  focusManager.setFocused(undefined);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -126,14 +129,13 @@ describe("reschedule (CUS-03)", () => {
     expect(await screen.findByText(/11:00 AM to 11:45 AM EAT/)).toBeInTheDocument();
     expect(window.location.pathname).toBe("/bookings/bkg_1");
     expect(sent(MOVE)).toEqual([{ expected_version: 1, start: ELEVEN }]);
-    expect(String(calls("/v1/providers/prv_1/availability")[0]?.[0])).toContain("staff_id=stf_1");
-    expect(String(calls("/v1/providers/prv_1/availability")[0]?.[0])).toContain("option_ids=opt_1");
+    expect(String(calls(TIMES)[0]?.[0])).toContain("staff_id=stf_1");
   });
 
   it("offers the staff who do the service, and keeps the current one when anyone will do", async () => {
     let free = ["stf_2", "stf_1"];
     const { sent } = open(PAGE, {
-      "/v1/providers/prv_1/availability": () => times(free),
+      [TIMES]: () => times(free),
       [MOVE]: () => apiError(409, "SLOT_UNAVAILABLE", "x"),
     });
     const select = await screen.findByLabelText("Staff");
@@ -153,6 +155,30 @@ describe("reschedule (CUS-03)", () => {
       { expected_version: 1, start: ELEVEN },
       { expected_version: 1, start: ELEVEN, staff_id: "stf_2" },
     ]);
+  });
+
+  it("asks for whoever is free now, not who was free when the time was picked", async () => {
+    let free = ["stf_2", "stf_3"];
+    const { sent, calls } = open(PAGE, {
+      [TIMES]: () => times(free),
+      [MOVE]: () => {
+        free = ["stf_3"];
+        return apiError(409, "SLOT_UNAVAILABLE", "x");
+      },
+    });
+    const select = await screen.findByLabelText("Staff");
+    await within(select).findByRole("option", { name: messages.anyStaff });
+    fireEvent.change(select, { target: { value: "" } });
+    await pick();
+    const before = calls(TIMES).length;
+    confirm();
+    expect(await screen.findByText(messages.slotTaken)).toBeInTheDocument();
+    await waitFor(() => expect(calls(TIMES).length).toBeGreaterThan(before));
+    await waitFor(() => {
+      confirm();
+      expect(sent(MOVE)).toHaveLength(2);
+    });
+    expect(sent(MOVE)).toMatchObject([{ staff_id: "stf_2" }, { staff_id: "stf_3" }]);
   });
 
   it("links to the booking that is in the way", async () => {
@@ -236,6 +262,56 @@ describe("manage link (MNG-01 to MNG-04)", () => {
     expect(screen.getByText(/11:00 AM to 11:45 AM EAT/)).toBeInTheDocument();
     expect(sent(`${LINK}/reschedule`)).toEqual([{ expected_version: 1, start: ELEVEN, staff_id: "stf_2" }]);
     expect(calls(`${LINK}/availability`).map(([u]) => new URL(String(u), "http://x").searchParams.get("staff"))).toEqual(["current", "any"]);
+  });
+
+  it("keeps the form after a lost answer, so that a retry still brings the new link", async () => {
+    let used = false;
+    const { calls, sent } = open("/m/tok1/reschedule", {
+      ...guest,
+      [LINK]: () => (used ? apiError(410, "MANAGE_LINK_EXPIRED", "x") : ok(managed)),
+      [`${LINK}/availability`]: () => (used ? apiError(410, "MANAGE_LINK_EXPIRED", "x") : times(["stf_2"])),
+      [`${LINK}/reschedule`]: () => {
+        if (!used) {
+          used = true; // moved, but the answer never arrives
+          return Promise.reject(new TypeError("Failed to fetch"));
+        }
+        return ok({ ...managed, version: 2, new_manage_url: "https://schedora.test/m/tok2" });
+      },
+    });
+    await pick();
+    confirm();
+    // The app now counts as offline and reloads, which finds the link used up.
+    await waitFor(() => expect(sent(`${LINK}/reschedule`)).toHaveLength(1));
+    const reads = calls(LINK).length;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(calls(LINK).length).toBeGreaterThan(reads));
+    await waitFor(() => expect(screen.getByRole("button", { name: messages.confirmNewTime })).toBeEnabled());
+    confirm();
+    expect(await screen.findByLabelText(messages.newLink)).toHaveValue("https://schedora.test/m/tok2");
+    const keys = calls(`${LINK}/reschedule`).map(([, init]) => new Headers(init?.headers).get("Idempotency-Key"));
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    const bodies = sent(`${LINK}/reschedule`);
+    expect(bodies[1]).toEqual(bodies[0]);
+  });
+
+  it("explains that the link is used up when someone else moved the booking", async () => {
+    let used = false;
+    open("/m/tok1/reschedule", {
+      ...guest,
+      [LINK]: () => (used ? apiError(410, "MANAGE_LINK_EXPIRED", "x") : ok(managed)),
+      [`${LINK}/availability`]: () => times(["stf_2"]),
+      [`${LINK}/reschedule`]: () => {
+        used = true;
+        return apiError(410, "MANAGE_LINK_EXPIRED", "x");
+      },
+    });
+    await pick();
+    confirm();
+    expect(await screen.findByRole("heading", { name: messages.linkExpired })).toBeInTheDocument();
   });
 
   it("cancels, then shows the cancelled booking though the link is used up", async () => {

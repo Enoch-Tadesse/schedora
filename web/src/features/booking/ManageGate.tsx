@@ -29,7 +29,17 @@ function LinkExpired({ unknown }: { unknown: boolean }) {
   );
 }
 
-export function ManageGate({ token, children }: { token: string; children: (b: ManagedBooking) => ReactNode }) {
+interface ManageGateProps {
+  token: string;
+  /**
+   * Keeps an open form when a reload finds the link used up. The form's own
+   * request may have done that, and only sending it again brings the new link.
+   */
+  keepOpen?: boolean;
+  children: (b: ManagedBooking) => ReactNode;
+}
+
+export function ManageGate({ token, keepOpen = false, children }: ManageGateProps) {
   const query = useQuery({
     queryKey: manageKey(token),
     queryFn: () => manageApi.get(token),
@@ -40,7 +50,7 @@ export function ManageGate({ token, children }: { token: string; children: (b: M
     refetchOnReconnect: (q) => isActive(q.state.data),
   });
   const status = query.error instanceof ApiError ? query.error.status : 0;
-  if (status === 404 || status === 410) {
+  if ((status === 404 || status === 410) && !(keepOpen && query.data)) {
     return <LinkExpired unknown={status === 404} />;
   }
   return <QueryView query={query}>{children}</QueryView>;

@@ -10,6 +10,7 @@ import { useIdempotentAction } from "../../hooks/useIdempotentAction";
 import { ApiError } from "../../lib/api";
 import type { Availability, RescheduleBookingRequest } from "../../lib/bookingApi";
 import { formatDateTime } from "../../lib/format";
+import { isRetryable } from "../../lib/idempotency";
 import { fillMessage, messages } from "../../lib/messages";
 import { rewordError } from "../../lib/outcomes";
 import { blockTexts, reschedulesText, type RescheduleBlock } from "./bookingText";
@@ -48,21 +49,27 @@ export function RescheduleForm<T>(props: RescheduleFormProps<T>) {
   const { booking: b, staff, currentStaffId, slotsKey, loadSlots, send, onDone, onRefresh, onCancelInstead } = props;
   const queryClient = useQueryClient();
   const [staffValue, setStaffValue] = useState(staff[0]?.value ?? "");
-  const [slot, setSlot] = useState<Slot | null>(null);
+  const [picked, setPicked] = useState<Slot | null>(null);
+  // A request whose answer never came. It may have moved the booking, so only
+  // the same request again can tell.
+  const [unanswered, setUnanswered] = useState<RescheduleBookingRequest | null>(null);
   const [extra, setExtra] = useState<Extra>({});
   const slots = useSlots({
     queryKey: ["availability", ...slotsKey, staffValue],
     load: (fromDate) => loadSlots(staffValue, fromDate),
     zone: b.zone,
-    start: slot?.start ?? "",
+    start: picked?.start ?? "",
     around: b.start,
   });
+  // Who is free may have changed since the time was picked.
+  const slot = slots.days.flatMap((d) => d.slots).find((s) => slots.same(s.start)) ?? picked;
 
   const attempt = useCallback(
     async (key: string, body: RescheduleBookingRequest) => {
       try {
         return await send(body, key);
       } catch (error) {
+        setUnanswered(isRetryable(error) ? body : null);
         if (error instanceof ApiError) {
           const other = error.details?.["booking_id"];
           setExtra({
@@ -91,6 +98,7 @@ export function RescheduleForm<T>(props: RescheduleFormProps<T>) {
   const choose = (apply: () => void) => {
     apply();
     setExtra({});
+    setUnanswered(null);
     reset();
   };
 
@@ -118,12 +126,14 @@ export function RescheduleForm<T>(props: RescheduleFormProps<T>) {
     const free = slot.staff_ids;
     const chosen = staffValue || (currentStaffId && free.includes(currentStaffId) ? currentStaffId : free[0]);
     const body = { expected_version: b.version, start: slot.start };
-    const done = await action.run(chosen && chosen !== staff[0]?.value ? { ...body, staff_id: chosen } : body);
+    const done = await action.run(
+      unanswered ?? (chosen && chosen !== staff[0]?.value ? { ...body, staff_id: chosen } : body),
+    );
     if (done) {
       onDone(done);
     }
   };
-  const ready = slot !== null && !slots.taken;
+  const ready = slot !== null && (unanswered !== null || !slots.taken);
 
   return (
     <div className="stack">
@@ -142,8 +152,8 @@ export function RescheduleForm<T>(props: RescheduleFormProps<T>) {
           </option>
         ))}
       </SelectField>
-      <SlotPicker slots={slots} onPick={(s) => choose(() => setSlot(s))} />
-      {slots.taken && !action.failure ? (
+      <SlotPicker slots={slots} onPick={(s) => choose(() => setPicked(s))} />
+      {slots.taken && !unanswered && !action.failure ? (
         <Notice tone="warning" role="alert">
           {messages.timeJustTaken}
         </Notice>

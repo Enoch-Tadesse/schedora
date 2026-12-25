@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { ApiError } from "../../lib/api";
 import { manageApi, type ManagedBooking, type RescheduleBookingRequest } from "../../lib/bookingApi";
 import { messages } from "../../lib/messages";
 import { RANGE_DAYS } from "./choices";
@@ -20,8 +21,18 @@ function Reschedule({ token, booking: b }: { token: string; booking: ManagedBook
   const block = managedBlock(b);
   useLeaveWhenFixed(block === "status", back);
   const send = useCallback(
-    (body: RescheduleBookingRequest, key: string) => manageApi.reschedule(token, body, key),
-    [token],
+    async (body: RescheduleBookingRequest, key: string) => {
+      try {
+        return await manageApi.reschedule(token, body, key);
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 410) {
+          // Someone else used the link: start over, which explains it.
+          void queryClient.resetQueries({ queryKey: manageKey(token) });
+        }
+        throw error;
+      }
+    },
+    [token, queryClient],
   );
   const finish = ({ new_manage_url: url = "", ...moved }: ManagedBooking) => {
     const next = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
@@ -76,5 +87,5 @@ function Reschedule({ token, booking: b }: { token: string; booking: ManagedBook
 /** MNG-02 Reschedule (link). */
 export default function ManageReschedulePage() {
   const { token = "" } = useParams();
-  return <ManageGate token={token}>{(b) => <Reschedule token={token} booking={b} />}</ManageGate>;
+  return <ManageGate token={token} keepOpen>{(b) => <Reschedule token={token} booking={b} />}</ManageGate>;
 }
