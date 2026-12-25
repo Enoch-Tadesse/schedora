@@ -28,6 +28,9 @@ const booking = (change: Record<string, unknown> = {}) => ({
   snapshot: { price: money(50000), options: [], total: money(50000), deposit: money(0), duration_minutes: 45 },
   payment_status: "not_required",
   expires_at: null,
+  arrived_at: null,
+  open_report: false,
+  open_dispute: false,
   ...change,
 });
 const panel = (change: Record<string, unknown> = {}, b: Record<string, unknown> = {}) => ({
@@ -37,6 +40,7 @@ const panel = (change: Record<string, unknown> = {}, b: Record<string, unknown> 
   claimable: true,
   created_by_role: "receptionist",
   override_reason: null,
+  grace_minutes: 15,
   history: [{ id: "bhs_1", action: "created", actor_role: "receptionist", actor_display_name: "Selam Salon", reason: null, before: null, after: {}, created_at: at("08:00") }],
   ...change,
 });

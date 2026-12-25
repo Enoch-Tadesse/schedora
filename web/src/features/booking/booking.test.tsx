@@ -111,6 +111,8 @@ const booking = {
   awaiting_approval: false,
   open_report: false,
   open_dispute: false,
+  arrived_at: null,
+  dispute_until: null,
   arrival_notes: "Ring the bell",
   created_at: "2026-06-01T06:00:00Z",
   updated_at: "2026-06-01T06:00:00Z",

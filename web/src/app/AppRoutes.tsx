@@ -15,10 +15,12 @@ import { ME_QUERY_KEY, useMe, useMemberships } from "../features/auth/useAuth";
 import BookingDetailPage from "../features/booking/BookingDetailPage";
 import BookingFlowPage from "../features/booking/BookingFlowPage";
 import BookingResultPage from "../features/booking/BookingResultPage";
+import DisputePage from "../features/booking/DisputePage";
 import ManageBookingPage from "../features/booking/ManageBookingPage";
 import ManageReschedulePage from "../features/booking/ManageReschedulePage";
 import MyBookingsPage from "../features/booking/MyBookingsPage";
 import ProviderPage from "../features/booking/ProviderPage";
+import ReportPage from "../features/booking/ReportPage";
 import ReschedulePage from "../features/booking/ReschedulePage";
 import ReviewsDrawer from "../features/booking/ReviewsDrawer";
 import UnknownBookingPage from "../features/booking/UnknownBookingPage";
@@ -91,8 +93,6 @@ function AreaNotFound() {
 const plannedCustomer: Array<[string, string]> = [
   ["/search", "Search results"],
   ["/bookings/:bookingId/deposit", "Pay deposit"],
-  ["/bookings/:bookingId/dispute", "Dispute"],
-  ["/bookings/:bookingId/report", "Report a problem with this appointment"],
   ["/bookings/:bookingId/review", "Review"],
   ["/inbox", "Inbox"],
   ["/family", "Family"],
@@ -183,6 +183,8 @@ export function AppRoutes() {
         <Route path="bookings/:bookingId" element={<BookingDetailPage />} />
         <Route path="bookings/:bookingId/created" element={<BookingResultPage />} />
         <Route path="bookings/:bookingId/reschedule" element={<ReschedulePage />} />
+        <Route path="bookings/:bookingId/dispute" element={<DisputePage />} />
+        <Route path="bookings/:bookingId/report" element={<ReportPage />} />
         <Route path="m/:token" element={<ManageBookingPage />} />
         <Route path="m/:token/reschedule" element={<ManageReschedulePage />} />
         {plannedCustomer.map(([path, name]) => (

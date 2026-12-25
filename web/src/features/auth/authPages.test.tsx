@@ -191,6 +191,9 @@ describe("Auth and account pages", () => {
         if (url === "/v1/me/memberships") {
           return new Response(JSON.stringify({ success: true, data: { items: [] } }), { status: 200 });
         }
+        if (url === "/v1/me/strikes") {
+          return new Response(JSON.stringify({ success: true, data: { active_count: 0, items: [] } }), { status: 200 });
+        }
         if (url === "/v1/me" && init?.method === "PATCH") {
           return new Response(
             JSON.stringify({

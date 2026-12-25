@@ -8,13 +8,16 @@ import { Skeleton } from "../../components/Skeleton";
 import { bookingApi, type Booking } from "../../lib/bookingApi";
 import { formatDate, formatDateTime, formatMoney, formatTimeRange } from "../../lib/format";
 import { messages } from "../../lib/messages";
+import { useNow } from "../../hooks/useNow";
 import { BookingGate } from "./BookingGate";
 import { CancelModal } from "./CancelModal";
+import { CaseNotices } from "./CaseNotices";
 import {
   areaText,
   blockTexts,
   bookingBlock,
   cancelTermsText,
+  canReport,
   deadlineText,
   directionsHref,
   historyLabel,
@@ -80,12 +83,13 @@ const ended: ReadonlyArray<Booking["status"]> = ["declined", "cancelled", "expir
 /** The actions this status allows (UFS §6.5); later stages add theirs here. */
 function Actions({ booking: b }: { booking: Booking }) {
   const [cancelling, setCancelling] = useState(false);
-  const cancellable =
-    b.status === "pending" || (b.status === "confirmed" && new Date(b.appointment.end).getTime() > Date.now());
+  const now = useNow();
+  const reportable = canReport(b, now);
+  const cancellable = b.status === "pending" || (b.status === "confirmed" && new Date(b.appointment.end).getTime() > now);
   return (
     <>
       {b.status === "pending" ? <p className="small muted">{messages.requestsFixed}</p> : null}
-      {cancellable || ended.includes(b.status) ? (
+      {cancellable || reportable || ended.includes(b.status) ? (
         <div className="cluster">
           {bookingBlock(b) === null ? (
             <ButtonLink to={`/bookings/${encodeURIComponent(b.id)}/reschedule`}>{messages.reschedule}</ButtonLink>
@@ -94,9 +98,15 @@ function Actions({ booking: b }: { booking: Booking }) {
             <Button variant="danger" onClick={() => setCancelling(true)}>
               {messages.cancelBooking}
             </Button>
-          ) : (
+          ) : null}
+          {ended.includes(b.status) ? (
             <ButtonLink to={`/p/${encodeURIComponent(b.provider.slug)}`}>{messages.bookAgain}</ButtonLink>
-          )}
+          ) : null}
+          {reportable ? (
+            <ButtonLink variant="secondary" to={`/bookings/${encodeURIComponent(b.id)}/report`}>
+              {messages.reportProblem}
+            </ButtonLink>
+          ) : null}
         </div>
       ) : null}
       {cancelling ? <CancelModal booking={b} onClose={() => setCancelling(false)} /> : null}
@@ -127,6 +137,7 @@ function Detail({ booking: b }: { booking: Booking }) {
           <p className="prewrap">{b.status_reason}</p>
         </Notice>
       ) : null}
+      <CaseNotices booking={b} />
       <dl className="facts card">
         <dt>Date</dt>
         <dd>{formatDate(b.appointment.start, b.time_zone)}</dd>

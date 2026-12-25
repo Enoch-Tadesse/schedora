@@ -134,6 +134,28 @@ export function reschedulesText(count: number): string {
   return count === 1 ? messages.oneReschedule : fillMessage(messages.manyReschedules, { count });
 }
 
+/** "47 hours" or "12 minutes" until a deadline, or null once it has passed. */
+export function timeLeft(until: string, now: number): string | null {
+  const minutes = Math.ceil((Date.parse(until) - now) / 60_000);
+  if (minutes <= 0) {
+    return null;
+  }
+  const [count, unit] = minutes >= 60 ? [Math.floor(minutes / 60), "hour"] : [minutes, "minute"];
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
+const DAY_MS = 24 * 60 * 60_000;
+
+/** From the start until 24 hours after the end; the server has the last word. */
+export function canReport(b: Booking, now: number): boolean {
+  return (
+    (b.status === "confirmed" || b.status === "completed") &&
+    !b.open_report &&
+    now >= Date.parse(b.appointment.start) &&
+    now < Date.parse(b.appointment.end) + DAY_MS
+  );
+}
+
 const actionLabels: Record<string, string> = {
   created: "Booked",
   approved: "Approved",
@@ -142,6 +164,13 @@ const actionLabels: Record<string, string> = {
   rescheduled: "Rescheduled",
   expired: "Expired",
   lazy_expired: "Expired",
+  arrived: "Arrived",
+  shortened: "Service shortened",
+  completed: "Completed",
+  no_show: "Marked as missed",
+  penalty_settled: "Penalty final",
+  dispute_opened: "Dispute opened",
+  report_opened: "Problem reported",
 };
 
 export function historyLabel(entry: HistoryEntry): string {

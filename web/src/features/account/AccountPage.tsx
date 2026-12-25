@@ -7,6 +7,7 @@ import { messages } from "../../lib/messages";
 import { RecoveryCodesModal } from "../auth/RecoveryCodesModal";
 import { ME_QUERY_KEY, useMe, useMemberships } from "../auth/useAuth";
 import { ClaimModal } from "./ClaimModal";
+import { StrikesSection } from "./StrikesSection";
 
 export interface AccountPageProps {
   showNotice: (msg: string) => void;
@@ -268,6 +269,8 @@ export function AccountPage({ showNotice }: AccountPageProps) {
           })}
         </ul>
       </section>
+
+      <StrikesSection underReview={user.account_status === "under_review"} />
 
       <section className="card" aria-labelledby="notifications-heading">
         <h2 id="notifications-heading">Notifications</h2>

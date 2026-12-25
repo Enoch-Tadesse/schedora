@@ -31,6 +31,14 @@ export type RescheduleBookingRequest = Schemas["RescheduleBookingRequest"];
 export type RescheduleProviderBookingRequest = Schemas["RescheduleProviderBookingRequest"];
 export type ManagedBooking = Schemas["ManagedBooking"];
 export type CancelManagedBookingRequest = Schemas["CancelManagedBookingRequest"];
+export type LateOutcomeRequest = Schemas["LateOutcomeRequest"];
+export type Dispute = Schemas["Dispute"];
+export type CreateDisputeRequest = Schemas["CreateDisputeRequest"];
+export type FailureReport = Schemas["ProviderFailureReport"];
+export type CreateFailureReportRequest = Schemas["CreateProviderFailureReportRequest"];
+export type Attachment = Schemas["Attachment"];
+export type Strikes = Schemas["Strikes"];
+export type Strike = Schemas["Strike"];
 export type BookingScope = "upcoming" | "past";
 
 export interface AvailabilityQuery {
@@ -91,6 +99,25 @@ export const bookingApi = {
     apiRequest<HistoryPage>(page(`/v1/bookings/${enc(bookingId)}/history`, { cursor })),
 };
 
+/** Five megabytes over a slow connection. */
+const UPLOAD_TIMEOUT_MS = 180_000;
+
+/** Disputes, failure reports and strikes (TSP §4.9). */
+export const caseApi = {
+  upload: (file: File) => {
+    const body = new FormData();
+    body.append("purpose", "evidence");
+    body.append("file", file);
+    return apiRequest<Attachment>("/v1/attachments", { method: "POST", body, timeoutMs: UPLOAD_TIMEOUT_MS });
+  },
+  disputes: (bookingId: string) => apiRequest<{ items: Dispute[] }>(`/v1/bookings/${enc(bookingId)}/disputes`),
+  dispute: (bookingId: string, body: CreateDisputeRequest, idempotencyKey: string) =>
+    apiRequest<Dispute>(`/v1/bookings/${enc(bookingId)}/disputes`, { method: "POST", body, idempotencyKey }),
+  report: (bookingId: string, body: CreateFailureReportRequest, idempotencyKey: string) =>
+    apiRequest<FailureReport>(`/v1/bookings/${enc(bookingId)}/provider-failure-reports`, { method: "POST", body, idempotencyKey }),
+  strikes: () => apiRequest<Strikes>("/v1/me/strikes"),
+};
+
 /** One booking through its manage link; no sign-in (TSP §4.7). */
 export const manageApi = {
   get: (token: string) => apiRequest<ManagedBooking>(manage(token)),
@@ -117,6 +144,13 @@ export const deskApi = {
   cancel: (b: Booking, reason: string, idempotencyKey: string) => endBooking(b, "cancel", reason, idempotencyKey),
   reschedule: (b: Booking, body: RescheduleProviderBookingRequest, idempotencyKey: string) =>
     apiRequest<Booking>(deskPath(b, "reschedule"), { method: "POST", body, idempotencyKey }),
+  arrival: (b: Booking, idempotencyKey: string) =>
+    apiRequest<Booking>(deskPath(b, "arrival"), { method: "POST", body: { expected_version: b.version }, idempotencyKey }),
+  complete: (b: Booking, idempotencyKey: string) =>
+    apiRequest<Booking>(deskPath(b, "complete"), { method: "POST", body: { expected_version: b.version }, idempotencyKey }),
+  lateOutcome: (b: Booking, body: LateOutcomeRequest, idempotencyKey: string) =>
+    apiRequest<Booking>(deskPath(b, "late-outcome"), { method: "POST", body, idempotencyKey }),
+  noShow: (b: Booking, reason: string, idempotencyKey: string) => endBooking(b, "no-show", reason, idempotencyKey),
   calendar: (providerId: string, q: { from: string; to: string; staffId?: string }) =>
     apiRequest<Calendar>(page(`${provider(providerId)}/calendar`, { from: q.from, to: q.to, staff_id: q.staffId })),
   booking: (providerId: string, bookingId: string) =>
@@ -135,7 +169,7 @@ function provider(providerId: string): string {
   return `/v1/providers/${enc(providerId)}`;
 }
 
-function endBooking(b: Booking, action: "decline" | "cancel", reason: string, idempotencyKey: string): Promise<Booking> {
+function endBooking(b: Booking, action: "decline" | "cancel" | "no-show", reason: string, idempotencyKey: string): Promise<Booking> {
   return apiRequest<Booking>(deskPath(b, action), {
     method: "POST",
     body: { expected_version: b.version, reason },

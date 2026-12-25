@@ -8,17 +8,20 @@ import { Modal } from "../../components/Modal";
 import { Notice } from "../../components/Notice";
 import { Skeleton } from "../../components/Skeleton";
 import { deskApi, type Booking, type ProviderBooking } from "../../lib/bookingApi";
-import { formatDate, formatDateTime, formatMoney, formatTimeRange } from "../../lib/format";
+import { formatDate, formatDateTime, formatMoney, formatTime, formatTimeRange } from "../../lib/format";
 import { messages } from "../../lib/messages";
 import { describeWriteError } from "../../lib/outcomes";
 import { historyLabel, paymentLabels, statusLabel, statusTone } from "../booking/bookingText";
 import { providerKeys } from "./business";
+import { DayActions } from "./DayActions";
 import { ClaimCodeModal } from "./ClaimCodeModal";
+import { LateOutcomeModal } from "./LateOutcomeModal";
+import { MissedModal } from "./MissedModal";
 import { ReasonModal } from "./ReasonModal";
 import { RescheduleDrawer } from "./RescheduleDrawer";
 import { approvedText, useApprove } from "./useApprove";
 
-type Dialog = "decline" | "cancel" | "claim" | "move" | null;
+type Dialog = "decline" | "cancel" | "claim" | "move" | "late" | "missed" | null;
 
 function Facts({ data }: { data: ProviderBooking }) {
   const b = data.booking;
@@ -40,6 +43,12 @@ function Facts({ data }: { data: ProviderBooking }) {
       <dd>{formatDate(b.appointment.start, b.time_zone)}</dd>
       <dt>Time</dt>
       <dd>{formatTimeRange(b.appointment.start, b.appointment.end, b.time_zone)}</dd>
+      {b.arrived_at ? (
+        <>
+          <dt>{messages.arrived}</dt>
+          <dd>{formatTime(b.arrived_at, b.time_zone)}</dd>
+        </>
+      ) : null}
       <dt>Staff</dt>
       <dd>{b.staff.display_name}</dd>
       {b.snapshot.options.length > 0 ? (
@@ -188,7 +197,7 @@ export function BookingPanel({
 }: {
   providerId: string;
   bookingId: string;
-  /** Owners and receptionists; the staff role only reads until S10. */
+  /** Owners and receptionists; the staff role records the day of its own bookings. */
   desk: boolean;
   onClose: () => void;
 }) {
@@ -243,6 +252,9 @@ export function BookingPanel({
                 </a>
               </div>
             ) : null}
+            {b.open_report ? <Notice tone="warning">{messages.reportOpenDesk}</Notice> : null}
+            {b.open_dispute ? <Notice tone="warning">{messages.disputeOpenDesk}</Notice> : null}
+            <DayActions data={data} open={setDialog} reload={reload} />
             {desk ? <DeskActions data={data} open={setDialog} reload={reload} /> : null}
             <History data={data} />
           </>
@@ -258,6 +270,17 @@ export function BookingPanel({
       ) : null}
       {b && dialog === "move" ? (
         <RescheduleDrawer booking={b} onDone={() => finish(messages.bookingMoved)} onStale={stale} onClose={() => setDialog(null)} />
+      ) : null}
+      {b && data && dialog === "missed" ? (
+        <MissedModal data={data} onDone={() => finish(messages.markedMissed)} onStale={stale} onClose={() => setDialog(null)} />
+      ) : null}
+      {b && data && dialog === "late" ? (
+        <LateOutcomeModal
+          data={data}
+          onDone={(done) => finish(done.status === "no_show" ? messages.markedMissed : messages.shortened)}
+          onStale={stale}
+          onClose={() => setDialog(null)}
+        />
       ) : null}
       {b && dialog === "claim" ? (
         <ClaimCodeModal providerId={providerId} attendeeId={b.attendee.id} onClose={() => setDialog(null)} />
