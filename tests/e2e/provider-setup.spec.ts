@@ -80,6 +80,16 @@ test("owner sets up a business and a receptionist joins without two-step verific
   await expect(row.getByText("No staff")).toHaveCount(0);
   await expect(row.getByText("No policy")).toHaveCount(0);
 
+  // PRV-38: a photo, which the public page then shows.
+  await page.goto("/business/settings");
+  const picture = await page.screenshot({ clip: { x: 0, y: 0, width: 320, height: 180 } });
+  await page.getByLabel("Business name").fill(`${businessName} typed`);
+  await page.getByLabel("Choose a photo").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: picture });
+  const photo = page.getByRole("img", { name: "Photo" });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(320);
+  await expect(page.getByLabel("Business name")).toHaveValue(`${businessName} typed`);
+
   // PRV-28: invite a receptionist.
   await page.goto("/business/team");
   await page.getByRole("button", { name: "Invite a member" }).click();
