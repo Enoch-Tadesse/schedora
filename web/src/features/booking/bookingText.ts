@@ -171,6 +171,8 @@ const actionLabels: Record<string, string> = {
   penalty_settled: "Penalty final",
   dispute_opened: "Dispute opened",
   report_opened: "Problem reported",
+  dispute_resolved: "Dispute decided",
+  report_resolved: "Report decided",
 };
 
 export function historyLabel(entry: HistoryEntry): string {

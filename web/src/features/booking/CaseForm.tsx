@@ -1,68 +1,14 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 
-import { useConnectivity } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
 import { Button } from "../../components/Button";
 import { TextAreaField } from "../../components/Field";
-import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import type { IdempotentAction } from "../../hooks/useIdempotentAction";
 import { useLeaveConfirmation } from "../../hooks/useLeaveConfirmation";
-import { fillMessage, messages } from "../../lib/messages";
-import { MAX_FILES, useEvidence, type Evidence } from "./useEvidence";
-
-function EvidenceField({ evidence }: { evidence: Evidence }) {
-  const input = useRef<HTMLInputElement>(null);
-  const hintId = useId();
-  const { writesDisabled } = useConnectivity();
-  return (
-    <div className="field">
-      <span className="field__label">{messages.files}</span>
-      <p className="field__hint" id={hintId}>
-        {messages.filesHint}
-      </p>
-      {evidence.files.length > 0 ? (
-        <ul className="list">
-          {evidence.files.map((f) => (
-            <li key={f.key} className="list__row">
-              <span className="list__main">
-                {f.id ? f.name : <span role="status">{fillMessage(messages.uploadingFile, { name: f.name })}</span>}
-              </span>
-              <Button variant="quiet" aria-label={fillMessage(messages.removeFile, { name: f.name })} onClick={() => evidence.remove(f.key)}>
-                Remove
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {evidence.problem ? (
-        <p className="field__error" role="alert">
-          <Icon name="error" />
-          <span>{evidence.problem}</span>
-        </p>
-      ) : null}
-      <input
-        ref={input}
-        type="file"
-        hidden
-        multiple
-        aria-label={messages.addFiles}
-        accept="image/jpeg,image/png,application/pdf"
-        onChange={(e) => {
-          evidence.add([...(e.target.files ?? [])]);
-          e.target.value = ""; // choosing the same file again is a new choice
-        }}
-      />
-      {evidence.files.length < MAX_FILES ? (
-        <div>
-          <Button variant="secondary" disabled={writesDisabled} aria-describedby={hintId} onClick={() => input.current?.click()}>
-            {messages.addFiles}
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
+import { messages } from "../../lib/messages";
+import { FilesField } from "./FilesField";
+import { useEvidence } from "./useEvidence";
 
 /** The text and files of a dispute (CUS-06) or a report (CUS-07). */
 export function CaseForm<T>({
@@ -125,7 +71,7 @@ export function CaseForm<T>({
         error={(short && !valid) || action.failure?.fields?.[textField] ? messages.explanationLength : null}
         onChange={(e) => setText(e.target.value)}
       />
-      <EvidenceField evidence={evidence} />
+      <FilesField label={messages.files} evidence={evidence} />
       <ActionError failure={action.failure} retryIn={action.retryIn} onRefresh={onRefresh} />
       {evidence.uploading ? <p className="small muted">{messages.uploadWait}</p> : null}
       <div className="cluster">

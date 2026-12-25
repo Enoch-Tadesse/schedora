@@ -1,26 +1,11 @@
-import { execFileSync } from "node:child_process";
-
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+
+import { expectNoSeriousViolations, openAdmin, seed, signIn } from "./steps";
 
 // S10: the day of an appointment at the seeded "Piassa Barbers". Each test
 // makes its booking start 20 minutes ago and ends it, so that they can share
 // the calendar one after another.
 test.describe.configure({ mode: "serial" });
-
-async function expectNoSeriousViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-  const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-}
-
-async function signIn(page: Page, returnTo: string, subject: string, name: string) {
-  await page.goto(`/sign-in?return_to=${encodeURIComponent(returnTo)}`);
-  await page.getByRole("link", { name: "Continue with Telegram" }).click();
-  await page.getByLabel("Subject").fill(subject);
-  await page.getByLabel("Name").fill(name);
-  await page.getByRole("button", { name: "Continue" }).click();
-}
 
 const unique = (name: string) => `${name}${Date.now().toString(36)}`;
 
@@ -41,8 +26,7 @@ async function openAtDesk(browser: Browser, bookingId: string, name: string): Pr
   await signIn(desk, "/business/requests", "tg_100002", "Meron Alemu");
   await desk.getByRole("button", { name: `Approve ${name}, Hair colour` }).click();
   await expect(desk.getByText("Approved", { exact: true })).toBeVisible();
-  // Playwright runs in web/.
-  execFileSync("go", ["run", "./cmd/seed", "start-booking", bookingId], { cwd: ".." });
+  seed("start-booking", bookingId);
   await desk.goto(`/business/calendar?booking=${bookingId}`);
   await expect(desk.getByRole("dialog", { name: "Hair colour" }).getByText("Confirmed", { exact: true })).toBeVisible();
   return desk;
@@ -55,7 +39,7 @@ const picture = {
   buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"),
 };
 
-test("a missed customer disputes it with a file", async ({ browser, page }) => {
+test("a missed customer disputes it with a file and an admin decides", async ({ browser, page }) => {
   const name = unique("Rahel");
   const id = await startedBooking(page, name);
   const desk = await openAtDesk(browser, id, name);
@@ -95,6 +79,27 @@ test("a missed customer disputes it with a file", async ({ browser, page }) => {
   await expect(penalties.getByText(/^Counts from .* unless you dispute it$/)).toBeVisible();
   await expectNoSeriousViolations(page);
   await desk.context().close();
+
+  // An admin reads the claim, opens the file and sides with the customer.
+  const admin = await openAdmin(browser, unique("d"));
+  await admin.getByRole("link", { name: /^Disputes/ }).click();
+  await admin.getByRole("link", { name: `${name} at Piassa Barbers` }).click();
+  await expect(admin.getByText("I was there and the work was done.")).toBeVisible();
+  const evidence = await admin.getByRole("link", { name: "Document 1" }).getAttribute("href");
+  expect((await admin.request.get(evidence ?? "")).status()).toBe(200);
+  await expectNoSeriousViolations(admin);
+  await admin.getByLabel(/^The customer attended/).check();
+  await admin.getByLabel("Note, shown to the customer").fill("The photo shows you at the salon.");
+  await admin.getByRole("button", { name: "Decide" }).click();
+  await expect(admin.getByText("Case decided")).toBeVisible();
+  await expect(admin.getByRole("link", { name: `${name} at Piassa Barbers` })).toHaveCount(0);
+  await admin.context().close();
+
+  await page.goto(`/bookings/${id}`);
+  await expect(page.getByText("You attended, so the penalty is removed.")).toBeVisible();
+  await expect(page.getByText("The photo shows you at the salon.")).toBeVisible();
+  await page.goto("/account");
+  await expect(page.getByRole("region", { name: "Penalties" }).getByText("Decided in your favour")).toBeVisible();
 });
 
 test("a late customer arrives and the service is shortened", async ({ browser, page }) => {
@@ -114,7 +119,7 @@ test("a late customer arrives and the service is shortened", async ({ browser, p
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(desk.getByText("New end time saved")).toBeVisible();
   await expect(desk.getByText("Service shortened")).toBeVisible();
-  await desk.getByRole("button", { name: "Complete" }).click();
+  await desk.getByRole("button", { name: "Complete", exact: true }).click();
   await expect(desk.getByRole("dialog", { name: "Hair colour" }).getByText("Completed", { exact: true }).first()).toBeVisible();
   await desk.context().close();
 });
@@ -142,7 +147,7 @@ test("an open report keeps the business from marking a no-show", async ({ browse
   await expect(panel.getByText("The customer reported a problem. An admin will decide.")).toBeVisible();
   await expect(panel.getByRole("button", { name: "No-show" })).toHaveCount(0);
   await expectNoSeriousViolations(desk);
-  await panel.getByRole("button", { name: "Complete" }).click();
+  await panel.getByRole("button", { name: "Complete", exact: true }).click();
   await expect(panel.getByText("Completed", { exact: true }).first()).toBeVisible();
   await desk.context().close();
 });

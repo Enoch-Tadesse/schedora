@@ -8,6 +8,9 @@
 // the subject tg_100002 and needs no two-step verification.
 // Running it twice changes nothing.
 //
+// The admin signs in with the subject tg_100003. "seed make-admin <subject>"
+// makes another one.
+//
 // "seed start-booking <booking ID>" makes a confirmed booking start 20 minutes
 // ago. "seed manage-link <booking ID>" instead gives a booking a new manage link and
 // prints it: only hashes are stored, so tests can't read the link that a
@@ -37,6 +40,8 @@ const (
 	ownerSubject   = "tg_100001"
 	ownerName      = "Abebe Kebede"
 	ownerPhone     = "+251911234567"
+	adminSubject   = "tg_100003"
+	adminName      = "Tsion Girma"
 	providerID     = "prv_seed0000000000000001"
 	providerSlug   = "bole-hair-studio"
 	staffHanaID    = "stf_seed0000000000000001"
@@ -84,6 +89,9 @@ func run() error {
 	if len(os.Args) == 3 && os.Args[1] == "verify-provider" {
 		return verifyProvider(ctx, conn, os.Args[2])
 	}
+	if len(os.Args) == 3 && os.Args[1] == "make-admin" {
+		return makeAdmin(ctx, conn, os.Args[2])
+	}
 	if len(os.Args) == 3 && os.Args[1] == "search-load" {
 		return seedSearchLoad(ctx, conn, os.Args[2])
 	}
@@ -116,6 +124,9 @@ func run() error {
 	if err := seedApprovalProvider(ctx, tx, ownerID, deskID); err != nil {
 		return err
 	}
+	if err := ensureAdmin(ctx, tx, adminSubject, adminName); err != nil {
+		return err
+	}
 	year := time.Now().In(addisAbaba()).Year()
 	if err := seedHolidays(ctx, tx, year); err != nil {
 		return err
@@ -125,6 +136,7 @@ func run() error {
 	}
 	fmt.Printf("seeded provider %s (%s), owner %s signs in as Telegram %s\n", providerID, providerSlug, ownerID, ownerSubject)
 	fmt.Printf("seeded provider %s (%s), receptionist signs in as Telegram %s\n", approvalProviderID, approvalProviderSlug, deskSubject)
+	fmt.Printf("seeded admin %s, signs in as Telegram %s\n", adminName, adminSubject)
 	fmt.Printf("seeded schedules for Hana and Dawit and the %d public holidays (movable ones tentative)\n", year)
 	return nil
 }
@@ -172,6 +184,31 @@ func verifyProvider(ctx context.Context, conn *pgx.Conn, slug string) error {
 	}
 	if tag.RowsAffected() != 1 {
 		return fmt.Errorf("no provider %s waiting for verification", slug)
+	}
+	return nil
+}
+
+// makeAdmin gives the account behind a Telegram subject the admin role, and
+// creates it if it has never signed in. Admins are made nowhere else.
+func makeAdmin(ctx context.Context, conn *pgx.Conn, subject string) error {
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := ensureAdmin(ctx, tx, subject, "Tsion Girma"); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func ensureAdmin(ctx context.Context, tx pgx.Tx, subject, name string) error {
+	userID, err := ensureUser(ctx, tx, subject, name, "")
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE users SET platform_role = 'admin' WHERE id = $1`, userID); err != nil {
+		return fmt.Errorf("make admin: %w", err)
 	}
 	return nil
 }
@@ -247,7 +284,7 @@ func ensureUser(ctx context.Context, tx pgx.Tx, subject, name, phone string) (st
 	now := time.Now().UTC()
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO users (id, display_name, phone_e164, phone_verified, created_at, updated_at, last_active_at)
-		 VALUES ($1, $2, $3, true, $4, $4, $4)`,
+		 VALUES ($1, $2, NULLIF($3, ''), $3 <> '', $4, $4, $4)`,
 		userID, name, phone, now); err != nil {
 		return "", fmt.Errorf("insert user: %w", err)
 	}

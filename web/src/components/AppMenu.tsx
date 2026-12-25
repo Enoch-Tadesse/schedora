@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { areaHome, areaLabels, menuModel, roleLabels, type Area } from "../app/areas";
+import { areaHome, areaLabels, businessHome, menuModel, roleLabels, type Area } from "../app/areas";
 import { useLowBandwidth } from "../app/contexts";
 import { useLogout, useMe, useMemberships } from "../features/auth/useAuth";
 import { useUnread } from "../features/notifications/useUnread";
@@ -147,7 +147,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
                   type="button"
                   className="segmented__option"
                   aria-pressed={candidate === area}
-                  onClick={() => go(areaHome[candidate])}
+                  onClick={() => go(candidate === "provider" ? businessHome(selected) : areaHome[candidate])}
                 >
                   {areaLabels[candidate]}
                 </button>
@@ -178,7 +178,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
                       aria-current={m.provider.id === selected?.provider.id ? "true" : undefined}
                       onClick={() => {
                         onSelectProvider(m.provider.id);
-                        go(areaHome.provider);
+                        go(businessHome(m));
                       }}
                     >
                       <Icon name="store" />

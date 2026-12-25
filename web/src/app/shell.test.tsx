@@ -208,7 +208,7 @@ describe("GLB-01 app menu", () => {
     stubFetch({ "/v1/me": () => ok(user()), "/v1/me/memberships": () => ok({ items: [] }) });
     renderApp("/");
     const menu = await openMenu();
-    for (const name of ["Home", "My bookings", "Inbox", "Account", "Family", "Register your business"]) {
+    for (const name of ["Home", "My bookings", "Inbox", "Account", "Register your business"]) {
       expect(await within(menu).findByRole("link", { name })).toBeInTheDocument();
     }
     expect(within(menu).getByRole("button", { name: "Sign out" })).toBeInTheDocument();

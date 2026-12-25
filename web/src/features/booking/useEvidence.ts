@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 
 import { ApiError } from "../../lib/api";
-import { caseApi } from "../../lib/bookingApi";
+import { caseApi, type UploadPurpose } from "../../lib/bookingApi";
 import { fillMessage, messages } from "../../lib/messages";
 import { describeWriteError } from "../../lib/outcomes";
 
@@ -31,7 +31,7 @@ function uploadProblem(error: unknown, name: string): string {
 }
 
 /** Files are uploaded as they are chosen, so that sending the form is quick. */
-export function useEvidence() {
+export function useEvidence(purpose: UploadPurpose = "evidence") {
   const [files, setFiles] = useState<EvidenceFile[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const nextKey = useRef(0);
@@ -50,7 +50,7 @@ export function useEvidence() {
         }
         const key = nextKey.current++;
         setFiles((all) => [...all, { key, name: file.name, id: null }]);
-        caseApi.upload(file).then(
+        caseApi.upload(file, purpose).then(
           ({ id }) => setFiles((all) => all.map((f) => (f.key === key ? { ...f, id } : f))),
           (error: unknown) => {
             setFiles((all) => all.filter((f) => f.key !== key));
@@ -59,7 +59,7 @@ export function useEvidence() {
         );
       }
     },
-    [files.length],
+    [files.length, purpose],
   );
   const remove = useCallback((key: number) => setFiles((all) => all.filter((f) => f.key !== key)), []);
 

@@ -25,6 +25,9 @@ export const providerKeys = {
   staff: (providerId: string) => ["provider", providerId, "staff"] as const,
   members: (providerId: string) => ["provider", providerId, "members"] as const,
   policies: (providerId: string) => ["provider", providerId, "policies"] as const,
+  application: (providerId: string) => ["provider", providerId, "application"] as const,
+  setup: (providerId: string) => ["provider", providerId, "setup"] as const,
+  link: (providerId: string) => ["provider", providerId, "link"] as const,
 };
 
 export function useProvider(providerId: string, enabled = true) {

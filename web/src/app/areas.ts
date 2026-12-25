@@ -35,12 +35,12 @@ export interface Destination {
   icon: IconName;
 }
 
+// Screens that are not built yet have an address (AppRoutes) but no menu entry.
 const customerSignedIn: Destination[] = [
   { id: "PUB-01", label: "Home", to: "/", icon: "home" },
   { id: "CUS-01", label: "My bookings", to: "/bookings", icon: "calendar" },
   { id: "CUS-10", label: "Inbox", to: "/inbox", icon: "inbox" },
   { id: "CUS-11", label: "Account", to: "/account", icon: "user" },
-  { id: "CUS-14", label: "Family", to: "/family", icon: "family" },
 ];
 
 const guest: Destination[] = [{ id: "PUB-01", label: "Home", to: "/", icon: "home" }];
@@ -54,33 +54,25 @@ const provider = {
   services: { id: "PRV-22", label: "Services", to: "/business/services", icon: "services" },
   policies: { id: "PRV-24", label: "Policies", to: "/business/policies", icon: "policy" },
   team: { id: "PRV-26", label: "Team", to: "/business/team", icon: "team" },
-  ledger: { id: "PRV-30", label: "Ledger", to: "/business/ledger", icon: "ledger" },
-  insights: { id: "PRV-33", label: "Insights", to: "/business/insights", icon: "chart" },
-  reviews: { id: "PRV-34", label: "Reviews", to: "/business/reviews", icon: "star" },
   failed: { id: "PRV-37", label: "Failed notifications", to: "/business/notifications/failed", icon: "bellOff" },
   settings: { id: "PRV-38", label: "Business settings", to: "/business/settings", icon: "settings" },
   link: { id: "PRV-39", label: "Booking link and QR", to: "/business/link", icon: "link" },
-  activity: { id: "PRV-40", label: "Activity log", to: "/business/activity", icon: "history" },
   setup: { id: "PRV-03", label: "Setup checklist", to: "/business/setup", icon: "checklist" },
   application: { id: "PRV-02", label: "Application", to: "/business/application", icon: "file" },
 } satisfies Record<string, Destination>;
 
 const admin: Destination[] = [
   { id: "ADM-01", label: "Queues", to: "/admin", icon: "queue" },
-  { id: "ADM-13", label: "Incidents", to: "/admin/incidents", icon: "flag" },
-  { id: "ADM-15", label: "Platform limits", to: "/admin/limits", icon: "limits" },
-  { id: "ADM-16", label: "Public holidays", to: "/admin/holidays", icon: "calendar" },
-  { id: "ADM-17", label: "Audit log", to: "/admin/audit", icon: "history" },
-  { id: "ADM-18", label: "Notification failures", to: "/admin/notifications", icon: "bellOff" },
   inbox,
 ];
 
-/**
- * Before verification owners also see PRV-02 Application and PRV-03 Setup
- * checklist (TSP providers.status). Setup completion is not known to the menu
- * yet, so the checklist follows the application until S04 adds it.
- */
+/** Until verified, owners also see PRV-02 Application and PRV-03 Setup checklist (TSP providers.status). */
 const UNVERIFIED_STATUSES = new Set(["applied", "rejected"]);
+
+/** Where a business opens: owners finish the setup before the calendar matters. */
+export function businessHome(membership: Membership | undefined): string {
+  return membership?.role === "owner" && UNVERIFIED_STATUSES.has(membership.provider.status) ? "/business/setup" : areaHome.provider;
+}
 
 export function providerDestinations(membership: Membership): Destination[] {
   switch (membership.role) {
@@ -92,13 +84,9 @@ export function providerDestinations(membership: Membership): Destination[] {
         provider.services,
         provider.policies,
         provider.team,
-        provider.ledger,
-        provider.insights,
-        provider.reviews,
         provider.failed,
         provider.settings,
         provider.link,
-        provider.activity,
       ];
       if (UNVERIFIED_STATUSES.has(membership.provider.status)) {
         list.unshift(provider.application, provider.setup);

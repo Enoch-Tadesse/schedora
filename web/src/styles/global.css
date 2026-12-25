@@ -789,6 +789,19 @@ h1[tabindex="-1"]:focus {
   cursor: pointer;
 }
 
+/* Three counted tabs have to fit a 360 px phone. */
+.segmented--counted > .segmented__option {
+  padding: 0 var(--space-2);
+}
+
+.segmented__count {
+  margin-left: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-control);
+  background: var(--surface-background);
+  font: var(--type-caption);
+}
+
 .segmented__option[aria-current="true"],
 .segmented__option[aria-pressed="true"] {
   background: var(--surface-raised);
@@ -1029,6 +1042,46 @@ h1[tabindex="-1"]:focus {
 
 .list > li:last-child {
   border-bottom: 0;
+}
+
+/* A checklist's round mark, filled once the step is done. */
+.setup-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--border-default);
+  border-radius: 50%;
+}
+
+.setup-mark[data-done="true"] {
+  border-color: transparent;
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.list > .setup-step {
+  flex-wrap: nowrap;
+}
+
+.setup-step > .chip {
+  flex: none;
+}
+
+.setup-progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--success);
+}
+
+.qr-code {
+  width: min(100%, 16rem);
+  height: auto;
+  justify-self: center;
+  border-radius: var(--radius-field);
+  background: #ffffff;
 }
 
 .list.card {
@@ -1300,6 +1353,13 @@ h1[tabindex="-1"]:focus {
   padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
   border-radius: 0;
   animation: drawer-in var(--duration-base) var(--ease-out);
+}
+
+@media (max-width: 24.5rem) {
+  .segmented--counted > .segmented__option {
+    font: var(--type-small);
+    font-weight: 600;
+  }
 }
 
 @media (min-width: 40rem) {

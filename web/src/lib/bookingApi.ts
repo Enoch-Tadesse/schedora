@@ -103,8 +103,10 @@ export const bookingApi = {
 const UPLOAD_TIMEOUT_MS = 180_000;
 
 /** Disputes, failure reports and strikes (TSP §4.9). */
+export type UploadPurpose = Schemas["UploadAttachmentRequest"]["purpose"];
+
 export const caseApi = {
-  upload: (file: File, purpose: "evidence" | "provider_photo" = "evidence") => {
+  upload: (file: File, purpose: UploadPurpose = "evidence") => {
     const body = new FormData();
     body.append("purpose", purpose);
     body.append("file", file);

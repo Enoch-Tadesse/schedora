@@ -37,6 +37,8 @@ import { lazyPage } from "./lazyPage";
 
 // The business area is a bundle of its own, so customers do not download it.
 const AcceptInvitePage = lazyPage(() => import("../features/provider/AcceptInvitePage"));
+const ApplicationPage = lazyPage(() => import("../features/provider/ApplicationPage"));
+const BookingLinkPage = lazyPage(() => import("../features/provider/BookingLinkPage"));
 const BusinessSettingsPage = lazyPage(() => import("../features/provider/BusinessSettingsPage"));
 const CalendarPage = lazyPage(() => import("../features/provider/CalendarPage"));
 const FailedNotificationsPage = lazyPage(() => import("../features/provider/FailedNotificationsPage"));
@@ -45,10 +47,18 @@ const RegisterBusinessPage = lazyPage(() => import("../features/provider/Registe
 const RequestsPage = lazyPage(() => import("../features/provider/RequestsPage"));
 const ServiceEditorPage = lazyPage(() => import("../features/provider/ServiceEditorPage"));
 const ServicesPage = lazyPage(() => import("../features/provider/ServicesPage"));
+const SetupPage = lazyPage(() => import("../features/provider/SetupPage"));
 const StaffDetailPage = lazyPage(() => import("../features/provider/StaffDetailPage"));
 const TeamPage = lazyPage(() => import("../features/provider/TeamPage"));
 const ReviewChangesPage = lazyPage(() => import("../features/schedules/ReviewChangesPage"));
 const SchedulesPage = lazyPage(() => import("../features/schedules/SchedulesPage"));
+
+// So is the admin area.
+const ApplicationReviewPage = lazyPage(() => import("../features/admin/ApplicationReviewPage"));
+const DisputeCasePage = lazyPage(async () => ({ default: (await import("../features/admin/CasePage")).DisputeCasePage }));
+const ProviderAdminPage = lazyPage(() => import("../features/admin/ProviderAdminPage"));
+const QueuesPage = lazyPage(() => import("../features/admin/QueuesPage"));
+const ReportCasePage = lazyPage(async () => ({ default: (await import("../features/admin/CasePage")).ReportCasePage }));
 
 function signInPath(location: { pathname: string; search: string }): string {
   return `/sign-in?return_to=${encodeURIComponent(location.pathname + location.search)}`;
@@ -114,7 +124,7 @@ function RequireProvider() {
   );
 }
 
-/** Admin area guard (placeholder until S17): platform admins only; others get GLB-06. */
+/** Admin area guard: platform admins only; others get GLB-06. */
 function RequireAdmin() {
   const location = useLocation();
   const me = useMe();
@@ -127,7 +137,11 @@ function RequireAdmin() {
   if (me.data.platform_role !== "admin") {
     return <NotFoundPage home={areaHome.customer} />;
   }
-  return <Outlet />;
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Outlet />
+    </Suspense>
+  );
 }
 
 function AreaNotFound() {
@@ -144,25 +158,18 @@ const plannedCustomer: Array<[string, string]> = [
 ];
 
 const plannedProvider: Array<[string, string]> = [
-  ["application", "Application"],
-  ["setup", "Setup checklist"],
   ["ledger", "Ledger"],
   ["insights", "Insights"],
   ["reviews", "Reviews"],
-  ["link", "Booking link and QR"],
   ["activity", "Activity log"],
 ];
 
 const plannedAdmin: Array<[string, string]> = [
-  ["applications/:id", "Application review"],
-  ["disputes/:id", "Dispute case"],
-  ["reports/:id", "Provider-failure report case"],
   ["refunds/:id", "Refund escalation case"],
   ["accounts/:id", "Account review case"],
   ["flags/:id", "Review flag case"],
   ["appeals/:id", "Review appeal case"],
   ["bookings/:id", "Booking timeline"],
-  ["providers/:id", "Provider"],
   ["incidents", "Incidents"],
   ["limits", "Platform limits"],
   ["holidays", "Public holidays"],
@@ -248,6 +255,9 @@ export function AppRoutes() {
           <Route path="team" element={<TeamPage />} />
           <Route path="team/staff/:staffId" element={<StaffDetailPage />} />
           <Route path="settings" element={<BusinessSettingsPage />} />
+          <Route path="application" element={<ApplicationPage />} />
+          <Route path="setup" element={<SetupPage />} />
+          <Route path="link" element={<BookingLinkPage />} />
           {plannedProvider.map(([path, name]) => (
             <Route key={path} path={path} element={<PlannedScreen name={name} />} />
           ))}
@@ -255,7 +265,11 @@ export function AppRoutes() {
         </Route>
 
         <Route path="admin" element={<RequireAdmin />}>
-          <Route index element={<PlannedScreen name="Queues" />} />
+          <Route index element={<QueuesPage />} />
+          <Route path="applications/:id" element={<ApplicationReviewPage />} />
+          <Route path="disputes/:id" element={<DisputeCasePage />} />
+          <Route path="reports/:id" element={<ReportCasePage />} />
+          <Route path="providers/:id" element={<ProviderAdminPage />} />
           {plannedAdmin.map(([path, name]) => (
             <Route key={path} path={path} element={<PlannedScreen name={name} />} />
           ))}
