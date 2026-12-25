@@ -194,6 +194,7 @@ type ProviderBookingView struct {
 	Attendee       CalendarAttendeeView `json:"attendee"`
 	AttendeeKind   string               `json:"attendee_kind"`
 	Claimable      bool                 `json:"claimable"`
+	HasAccount     bool                 `json:"has_account"`
 	CreatedByRole  string               `json:"created_by_role"`
 	OverrideReason *string              `json:"override_reason"`
 	// GraceMinutes is how long after the start a customer counts as late.
@@ -222,7 +223,7 @@ func (s *BookingService) ProviderBooking(ctx context.Context, c Caller, provider
 			Booking: b, AttendeeKind: extra.Kind,
 			Attendee:      CalendarAttendeeView{DisplayName: b.Attendee.DisplayName, PhoneVerified: extra.PhoneVerified},
 			CreatedByRole: extra.CreatedByRole, OverrideReason: nonEmpty(extra.OverrideReason.String),
-			GraceMinutes: int(extra.GraceMinutes),
+			GraceMinutes: int(extra.GraceMinutes), HasAccount: extra.HasAccount,
 		}
 		if m.Role != provider.RoleStaff {
 			out.Attendee.PhoneE164 = nonEmpty(extra.PhoneE164.String)

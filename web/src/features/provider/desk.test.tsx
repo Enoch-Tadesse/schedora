@@ -38,6 +38,7 @@ const panel = (change: Record<string, unknown> = {}, b: Record<string, unknown> 
   attendee: { display_name: "Abebe", phone_e164: "+251911223344", phone_verified: false },
   attendee_kind: "walk_in",
   claimable: true,
+  has_account: false,
   created_by_role: "receptionist",
   override_reason: null,
   grace_minutes: 15,

@@ -31,7 +31,6 @@ export function earliestEnd(now: number): number {
 
 /** What marking a booking as missed does to the customer. */
 export function missedConsequences(data: ProviderBooking): string {
-  // Only a walk-in that nobody has claimed has no account behind it.
-  const strike = data.claimable ? messages.missedWalkIn : messages.missedStrike;
+  const strike = data.has_account ? messages.missedStrike : messages.missedWalkIn;
   return data.booking.payment_status === "paid" ? `${strike} ${messages.missedDeposit}` : strike;
 }

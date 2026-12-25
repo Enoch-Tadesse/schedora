@@ -5823,6 +5823,7 @@ components:
       - attendee
       - attendee_kind
       - claimable
+      - has_account
       - created_by_role
       - override_reason
       - grace_minutes
@@ -5839,7 +5840,10 @@ components:
           - dependent
           - walk_in
         claimable:
-          description: A claim code can be issued for the attendee.
+          description: A claim code can be issued for the attendee. Always false for the staff role.
+          type: boolean
+        has_account:
+          description: The booking belongs to an account, which a no-show gives a strike.
           type: boolean
         created_by_role:
           type: string

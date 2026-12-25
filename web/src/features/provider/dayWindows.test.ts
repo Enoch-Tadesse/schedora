@@ -18,7 +18,7 @@ function data(booking: Record<string, unknown> = {}, change: Record<string, unkn
       ...booking,
     },
     grace_minutes: 15,
-    claimable: false,
+    has_account: true,
     ...change,
   } as unknown as ProviderBooking;
 }
@@ -50,7 +50,7 @@ describe("day actions", () => {
 
   it("names only the consequences that apply", () => {
     expect(missedConsequences(data())).toBe(messages.missedStrike);
-    expect(missedConsequences(data({}, { claimable: true }))).toBe(messages.missedWalkIn);
+    expect(missedConsequences(data({}, { has_account: false }))).toBe(messages.missedWalkIn);
     expect(missedConsequences(data({ payment_status: "paid" }))).toBe(`${messages.missedStrike} ${messages.missedDeposit}`);
   });
 });

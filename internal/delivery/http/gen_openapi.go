@@ -3555,12 +3555,15 @@ type ProviderBooking struct {
 	AttendeeKind ProviderBookingAttendeeKind `json:"attendee_kind"`
 	Booking      Booking                     `json:"booking"`
 
-	// Claimable A claim code can be issued for the attendee.
+	// Claimable A claim code can be issued for the attendee. Always false for the staff role.
 	Claimable     bool                         `json:"claimable"`
 	CreatedByRole ProviderBookingCreatedByRole `json:"created_by_role"`
 
 	// GraceMinutes How long after the start a customer counts as late.
 	GraceMinutes int `json:"grace_minutes"`
+
+	// HasAccount The booking belongs to an account, which a no-show gives a strike.
+	HasAccount bool `json:"has_account"`
 
 	// History The latest 20 entries, newest first.
 	History        []HistoryEntry `json:"history"`

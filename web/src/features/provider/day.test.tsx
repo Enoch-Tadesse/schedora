@@ -44,6 +44,7 @@ function open(state: { booking: ReturnType<typeof booking> }, handlers: Record<s
         attendee: { display_name: "Abebe", phone_e164: null, phone_verified: false },
         attendee_kind: "self",
         claimable: false,
+        has_account: true,
         created_by_role: "customer",
         override_reason: null,
         grace_minutes: 15,

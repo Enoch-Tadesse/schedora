@@ -415,6 +415,7 @@ func TestProviderBooking_ContactAndHistoryByRole(t *testing.T) {
 			PhoneE164 *string `json:"phone_e164"`
 		} `json:"attendee"`
 		Claimable     bool   `json:"claimable"`
+		HasAccount    *bool  `json:"has_account"`
 		CreatedByRole string `json:"created_by_role"`
 		History       []struct {
 			Action string `json:"action"`
@@ -429,7 +430,7 @@ func TestProviderBooking_ContactAndHistoryByRole(t *testing.T) {
 	}
 	p = panelJSON{}
 	h.must(t, staff, http.MethodGet, path(own), nil, &p)
-	if p.Attendee.PhoneE164 != nil || p.Claimable {
+	if p.Attendee.PhoneE164 != nil || p.Claimable || p.HasAccount == nil || *p.HasAccount {
 		t.Errorf("staff member's view = %+v", p)
 	}
 	status, env := h.do(t, staff, http.MethodGet, path(theirs), nil)

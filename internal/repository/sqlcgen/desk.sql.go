@@ -174,7 +174,8 @@ func (q *Queries) GetDeskAttendee(ctx context.Context, arg GetDeskAttendeeParams
 const getDeskBooking = `-- name: GetDeskBooking :one
 SELECT
     b.created_by_role, b.override_reason, a.kind, a.phone_e164, a.phone_verified,
-    (a.kind = 'walk_in' AND a.claimed_by_user_id IS NULL)::boolean AS claimable, p.grace_minutes
+    (a.kind = 'walk_in' AND a.claimed_by_user_id IS NULL)::boolean AS claimable,
+    (b.booking_account_id IS NOT NULL)::boolean AS has_account, p.grace_minutes
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -193,6 +194,7 @@ type GetDeskBookingRow struct {
 	PhoneE164      pgtype.Text `json:"phone_e164"`
 	PhoneVerified  bool        `json:"phone_verified"`
 	Claimable      bool        `json:"claimable"`
+	HasAccount     bool        `json:"has_account"`
 	GraceMinutes   int32       `json:"grace_minutes"`
 }
 
@@ -207,6 +209,7 @@ func (q *Queries) GetDeskBooking(ctx context.Context, arg GetDeskBookingParams) 
 		&i.PhoneE164,
 		&i.PhoneVerified,
 		&i.Claimable,
+		&i.HasAccount,
 		&i.GraceMinutes,
 	)
 	return i, err

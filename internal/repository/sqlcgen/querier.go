@@ -221,6 +221,7 @@ type Querier interface {
 	RankEligibleStaff(ctx context.Context, arg RankEligibleStaffParams) ([]string, error)
 	RecordArrival(ctx context.Context, arg RecordArrivalParams) (int32, error)
 	RemoveMembership(ctx context.Context, arg RemoveMembershipParams) error
+	// An arrival recorded for the old time says nothing about the new one.
 	RescheduleBooking(ctx context.Context, arg RescheduleBookingParams) (int32, error)
 	// Blocks new bookings at the threshold of active strikes (TSP §5.8).
 	ReviewStrikingCustomer(ctx context.Context, arg ReviewStrikingCustomerParams) (int64, error)

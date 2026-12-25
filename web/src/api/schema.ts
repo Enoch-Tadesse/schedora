@@ -2480,8 +2480,10 @@ export interface components {
             attendee: components["schemas"]["CalendarAttendee"];
             /** @enum {string} */
             attendee_kind: "self" | "dependent" | "walk_in";
-            /** @description A claim code can be issued for the attendee. */
+            /** @description A claim code can be issued for the attendee. Always false for the staff role. */
             claimable: boolean;
+            /** @description The booking belongs to an account, which a no-show gives a strike. */
+            has_account: boolean;
             /** @enum {string} */
             created_by_role: "customer" | "owner" | "receptionist";
             override_reason: string | null;
