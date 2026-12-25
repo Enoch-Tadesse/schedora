@@ -166,14 +166,8 @@ func run() error {
 			s, err := settings.Get(ctx)
 			return s.MinSupportedAppVersion, err
 		},
-		Limiter: limiter,
-		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute).
-			Merge(deliveryhttp.AvailabilityRateLimits()).
-			Merge(deliveryhttp.BookingRateLimits()).
-			Merge(deliveryhttp.CaseRateLimits()).
-			Merge(deliveryhttp.SearchRateLimits()).
-			Merge(deliveryhttp.NotificationRateLimits()).
-			Merge(deliveryhttp.AdminRateLimits()),
+		Limiter:     limiter,
+		RouteLimits: deliveryhttp.DefaultRouteLimits(cfg.SigninRateLimitPerMinute),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,

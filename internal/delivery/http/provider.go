@@ -3,8 +3,10 @@ package http
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/schedora/schedora/internal/domain/errs"
+	"github.com/schedora/schedora/internal/platform/ratelimit"
 	"github.com/schedora/schedora/internal/usecase"
 )
 
@@ -94,6 +96,21 @@ type providerBody struct {
 	GraceMinutes                 *int        `json:"grace_minutes"`
 	MaxFutureBookingsPerCustomer *int        `json:"max_future_bookings_per_customer"`
 	RequireVerifiedPhone         *bool       `json:"require_verified_phone"`
+}
+
+// ProviderRateLimits allows an account 3 new businesses and 10 member invites
+// per day (TSP §6.3).
+func ProviderRateLimits() RouteLimits {
+	return RouteLimits{
+		"POST /v1/providers": {
+			Limit:   ratelimit.Limit{Name: "provider_create", Capacity: 3, Window: 24 * time.Hour},
+			Subject: accountSubject, SuccessOnly: true,
+		},
+		"POST /v1/providers/{provider_id}/member-invites": {
+			Limit:   ratelimit.Limit{Name: "invite_create", Capacity: 10, Window: 24 * time.Hour},
+			Subject: accountSubject, SuccessOnly: true,
+		},
+	}
 }
 
 // CreateProvider handles POST /v1/providers.

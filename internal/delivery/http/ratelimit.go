@@ -18,6 +18,7 @@ import (
 // Limiter is implemented by *ratelimit.Limiter.
 type Limiter interface {
 	Allow(ctx context.Context, limit ratelimit.Limit, subject string) (ratelimit.Decision, error)
+	GiveBack(ctx context.Context, limit ratelimit.Limit, subject string)
 }
 
 // SubjectFunc picks what a limit counts per: IP, account, session or provider.
@@ -27,10 +28,27 @@ type SubjectFunc func(r *http.Request) string
 type RouteLimit struct {
 	Limit   ratelimit.Limit
 	Subject SubjectFunc
+	// SuccessOnly gives the request back when it was refused, for small daily
+	// limits that a few typing mistakes would otherwise use up.
+	SuccessOnly bool
 }
 
 // RouteLimits maps "METHOD /route/pattern" to its limit, configured per route.
 type RouteLimits map[string]RouteLimit
+
+// DefaultRouteLimits is every per-route limit of TSP §6.3. Walk-ins and
+// notification answers are counted in their handlers, which know the business
+// and the account.
+func DefaultRouteLimits(signinPerMinute int) RouteLimits {
+	return AuthRateLimitsWithSignin(signinPerMinute).
+		Merge(AvailabilityRateLimits()).
+		Merge(BookingRateLimits()).
+		Merge(CaseRateLimits()).
+		Merge(SearchRateLimits()).
+		Merge(NotificationRateLimits()).
+		Merge(ProviderRateLimits()).
+		Merge(AdminRateLimits())
+}
 
 // ClientIP counts per remote address. Behind Caddy, RemoteAddr is the proxy;
 // a trusted-proxy header is wired when the deployment is decided (S22).
@@ -58,8 +76,17 @@ func RateLimit(limiter Limiter, limits RouteLimits, logger *slog.Logger) func(ht
 			if rl.Subject != nil {
 				subject = rl.Subject(r)
 			}
-			if allow(w, r, limiter, rl.Limit, subject, logger) {
+			if !allow(w, r, limiter, rl.Limit, subject, logger) {
+				return
+			}
+			if !rl.SuccessOnly {
 				next.ServeHTTP(w, r)
+				return
+			}
+			rec := &statusRecorder{ResponseWriter: w}
+			next.ServeHTTP(rec, r)
+			if rec.status >= http.StatusBadRequest {
+				limiter.GiveBack(context.WithoutCancel(r.Context()), rl.Limit, subject)
 			}
 		})
 	}
