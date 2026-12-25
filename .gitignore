@@ -25,3 +25,6 @@ inspirations/
 
 # Swagger UI assets copied by npm --prefix web run gen:swagger
 internal/delivery/http/swaggerui/vendor/
+
+# Database dumps of a server
+deploy/server/backups/

@@ -28,7 +28,7 @@
 <main>
 <h1>Sign in with {{.Provider}}</h1>
 <p>A local stand-in for the real sign-in page. Nothing leaves this computer.</p>
-<form method="post" action="/authorize">
+<form method="post" action="authorize">
   {{range $name, $value := .Fields}}<input type="hidden" name="{{$name}}" value="{{$value}}">
   {{end}}<h2>Any account</h2>
   <label>Subject <input name="sub" value="{{.Persona.Subject}}"></label>
@@ -36,7 +36,7 @@
   <button type="submit">Continue</button>
   {{if eq .Provider "Telegram"}}<h2>Demo accounts</h2>
   {{range .Demo}}<button class="account" type="submit" name="account" value="{{.Subject}}">{{.Name}} <span>{{.Sees}}</span></button>
-  {{end}}<p>The owner and the admin are asked for a two-step code. <a href="/code" target="_blank">Show the code</a></p>{{end}}
+  {{end}}<p>The owner and the admin are asked for a two-step code. <a href="code" target="_blank">Show the code</a></p>{{end}}
 </form>
 <p><a href="{{.Cancel}}">Cancel</a></p>
 </main>

@@ -58,6 +58,7 @@ One customer gets the booking, 49 are told the time is taken, and one row exists
 - **Messages leave through an outbox.** Push messages and cache updates are written in the same transaction as the booking and sent by a separate worker, so a crash loses neither.
 - **Tenants are separated in the database.** Row-level security limits every transaction to its customer or business. Somebody else's booking answers `404`, never `403`.
 - **One contract.** `api/openapi.yaml` generates the Go server types and the TypeScript client. A test walks the contract and calls every business and admin route as each role.
+- **The front desk keeps working without a connection.** The last calendar stays readable, without phone numbers or private leave reasons, and disappears at sign-out. Nothing is queued to surprise anyone later.
 - **Time zones and money are explicit.** Times are stored in UTC, and local times exist only in schedule rules with the zone of the business. Money is whole minor units.
 
 ```mermaid
@@ -76,8 +77,14 @@ flowchart LR
 
 - About 350 Go tests. Everything that touches SQL runs against a real PostgreSQL in a container; the database is never mocked.
 - 35 concurrency tests that fire simultaneous requests and check the exact outcome.
-- 374 frontend tests, and 28 browser tests that also check accessibility with axe.
+- 387 frontend tests, and 29 browser tests that also check accessibility with axe. The browser tests run under the same content security policy as the real server and fail if it blocks anything.
+- After the browser tests, CI searches the server logs for tokens and phone numbers.
+- The API contract is walked route by route: whatever is not listed as public must answer a signed-out caller with `401`.
 - CI runs the newest migration up, down and up again.
+
+## Put it online
+
+[deploy/server](deploy/server/README.md) runs everything on one machine with automatic HTTPS and nightly database dumps, either as a public demo or for real customers.
 
 ## What is not built yet
 

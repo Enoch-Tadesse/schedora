@@ -1,4 +1,4 @@
-# Local-only image: the production web build served by nginx on port 80.
+# The production web build served by nginx.
 FROM node:20-alpine AS builder
 WORKDIR /web
 COPY package.json package-lock.json ./

@@ -1,0 +1,33 @@
+# DOMAIN comes from .env. Caddy gets and renews the certificates by itself.
+{$DOMAIN} {
+	encode zstd gzip
+
+	@api path /v1/* /media/* /qr/* /swagger* /healthz
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	# Only the demo has this service; without it the address answers 502.
+	handle_path /demo-sign-in/* {
+		reverse_proxy fakeoidc:8090
+	}
+
+	# The app shell, with the headers of web/security-headers.conf.
+	handle {
+		reverse_proxy web:5173
+	}
+}
+
+# Uploaded files get an origin of their own, away from the app's cookies. Every
+# address is signed by the API and works for a few minutes.
+files.{$DOMAIN} {
+	header X-Content-Type-Options nosniff
+	header Content-Security-Policy "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'; frame-ancestors 'none'"
+	@read method GET HEAD
+	handle @read {
+		reverse_proxy minio:9000
+	}
+	handle {
+		respond 405
+	}
+}
