@@ -12,7 +12,8 @@ import { build } from "vite";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 
-const SKIP = [/^sw\.js$/, /^\.vite\//, /\.map$/, /\.txt$/];
+// The map needs the network for its tiles anyway.
+const SKIP = [/^sw\.js$/, /^assets\/PlaceMap-/, /^\.vite\//, /\.map$/, /\.txt$/];
 const HASHED = /^assets\/.+-[A-Za-z0-9_-]{8,}\.\w+$/;
 
 async function listFiles(dir, prefix = "") {

@@ -24,6 +24,8 @@ const PROPER_WORDS = new Set([
   "Ethiopia",
   "I",
   "Safari",
+  "Addis",
+  "Ababa",
 ]);
 
 /** Screen names that messages quote exactly. */

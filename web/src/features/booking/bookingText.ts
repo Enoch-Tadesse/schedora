@@ -198,3 +198,12 @@ export function directionsHref(lat: number, lng: number, userAgent = navigator.u
   }
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 }
+
+/** "4.5 out of 5 from 12 reviews" */
+export function ratingText(p: { rating_average: number | null; review_count: number }): string {
+  if (p.rating_average === null || p.review_count === 0) {
+    return messages.noReviews;
+  }
+  const count = p.review_count === 1 ? "1 review" : `${p.review_count} reviews`;
+  return `${p.rating_average.toFixed(1)} out of 5 from ${count}`;
+}

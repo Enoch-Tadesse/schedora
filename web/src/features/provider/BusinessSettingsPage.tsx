@@ -9,10 +9,12 @@ import { Modal } from "../../components/Modal";
 import { QueryView } from "../../components/QueryView";
 import { useFocusFirstError } from "../../hooks/useFocusFirstError";
 import { useLeaveConfirmation } from "../../hooks/useLeaveConfirmation";
+import { categoryLabels } from "../../lib/categories";
 import { messages } from "../../lib/messages";
 import { providerApi, type Provider, type UpdateProviderRequest } from "../../lib/providerApi";
 import { BusinessGate } from "./BusinessGate";
-import { categoryLabels, providerKeys, toInt, useProvider } from "./business";
+import { providerKeys, toInt, useProvider } from "./business";
+import { PhotoSection } from "./PhotoSection";
 import { useWrite } from "./useWrite";
 
 interface Draft {
@@ -256,13 +258,19 @@ function Settings({ providerId }: { providerId: string }) {
         <h1>Business settings</h1>
       </header>
       <QueryView query={provider} home="/business/calendar">
-        {(p) => <SettingsForm key={p.updated_at} provider={p} />}
+        {(p) => (
+          <>
+            <PhotoSection provider={p} />
+            {/* A new photo must not throw away what was typed below. */}
+            <SettingsForm key={JSON.stringify(draftOf(p))} provider={p} />
+          </>
+        )}
       </QueryView>
     </section>
   );
 }
 
-/** PRV-38 Business settings (owner). Photo and holiday closures arrive with S15 and S06. */
+/** PRV-38 Business settings (owner). Holiday closures arrive with S19. */
 export default function BusinessSettingsPage() {
   return <BusinessGate ownerOnly>{(b) => <Settings providerId={b.provider.id} />}</BusinessGate>;
 }

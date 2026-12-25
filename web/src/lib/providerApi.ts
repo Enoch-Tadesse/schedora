@@ -58,6 +58,9 @@ export const providerApi = {
       body: { display_name: displayName },
     }),
 
+  setPhoto: (providerId: string, attachmentId: string | null) =>
+    apiRequest<Provider>(`${base(providerId)}/photo`, { method: "PUT", body: { attachment_id: attachmentId } }),
+
   listServices: (providerId: string, includeDeleted = false) =>
     apiRequest<{ items: Service[] }>(
       `${base(providerId)}/services${includeDeleted ? "?include_deleted=true" : ""}`,

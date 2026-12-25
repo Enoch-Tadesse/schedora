@@ -11,10 +11,11 @@ import { useFocusFirstError } from "../../hooks/useFocusFirstError";
 import { useLeaveConfirmation } from "../../hooks/useLeaveConfirmation";
 import { ApiError } from "../../lib/api";
 import { deviceKeys, writeDevice } from "../../lib/device";
+import { categoryLabels } from "../../lib/categories";
 import { messages } from "../../lib/messages";
 import { providerApi, type LatLng } from "../../lib/providerApi";
 import { MEMBERSHIPS_QUERY_KEY, useMe } from "../auth/useAuth";
-import { categoryLabels, suggestSlug } from "./business";
+import { suggestSlug } from "./business";
 import { useWrite } from "./useWrite";
 
 const SLUG = /^[a-z0-9-]{3,40}$/;

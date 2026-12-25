@@ -11,6 +11,9 @@ export const deviceKeys = {
   pushSubscription: "push-subscription",
   /** Set once the reminder explanation has been offered (BKG-07). */
   remindersOffered: "reminders-offered",
+  /** Where the person last searched (PUB-01). */
+  searchArea: "search-area",
+  searchCategory: "search-category",
 } as const;
 
 type DeviceKey = (typeof deviceKeys)[keyof typeof deviceKeys];

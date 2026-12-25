@@ -6,7 +6,7 @@
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
 
-import { actionPaths, afterAction, appPath, readPush, type NotificationData, type PushMessage } from "./push";
+import { actionPaths, afterAction, appPath, isAppAddress, NOT_THE_APP, readPush, type NotificationData, type PushMessage } from "./push";
 
 interface PrecacheEntry {
   url: string;
@@ -19,9 +19,7 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
 registerRoute(
-  new NavigationRoute(createHandlerBoundToURL("/index.html"), {
-    denylist: [/^\/v1\//, /^\/swagger/, /^\/healthz/, /^\/readyz/],
-  }),
+  new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: NOT_THE_APP }),
 );
 
 // The page asks a waiting worker to take over when the user presses Update (GLB-05).
@@ -92,7 +90,7 @@ self.addEventListener("push", (event: PushEvent) => {
 
 /** Opens a path in the app: in the window that is there, also one from before this worker, or a new one. */
 async function open(path: string): Promise<void> {
-  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const windows = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).filter((w) => isAppAddress(w.url));
   const window = windows.find((w) => w.visibilityState === "visible") ?? windows[0];
   if (!window) {
     await self.clients.openWindow(path);

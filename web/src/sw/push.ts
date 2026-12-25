@@ -30,6 +30,14 @@ export function readPush(raw: unknown): PushMessage | null {
 }
 
 /** A path of this app, or the inbox for anything that leads elsewhere. */
+/** Addresses on the app's origin that are not the app: the API, pictures and tools. */
+export const NOT_THE_APP = [/^\/v1\//, /^\/media\//, /^\/qr\//, /^\/swagger/, /^\/healthz/, /^\/readyz/];
+
+export function isAppAddress(url: string): boolean {
+  const { pathname } = new URL(url);
+  return !NOT_THE_APP.some((other) => other.test(pathname));
+}
+
 export function appPath(link: string, origin: string): string {
   if (!/^\/(?![/\\])/.test(link)) {
     return "/inbox";

@@ -1514,3 +1514,124 @@ button.cal-gap:hover {
     display: none;
   }
 }
+
+/* Search (PUB-01 to PUB-04) and what it shares with the provider page. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font: var(--type-heading);
+  text-align: start;
+  cursor: pointer;
+}
+
+.tile:hover {
+  border-color: var(--primary);
+}
+
+.tile[data-last] {
+  border-color: var(--border-strong);
+  background: var(--primary-soft);
+}
+
+.area-list {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+
+.area-list__item {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.area-list__item:hover {
+  background: var(--surface-sunken);
+}
+
+.result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.result__photo {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+  border-radius: var(--radius-field);
+  background: var(--surface-sunken);
+  object-fit: cover;
+}
+
+.result__main {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.result__main h2 {
+  font: var(--type-heading);
+}
+
+.result__slot {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.provider-photo {
+  width: 100%;
+  max-height: 18rem;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-card);
+  background: var(--surface-sunken);
+  object-fit: cover;
+}
+
+.photo-preview {
+  width: min(100%, 20rem);
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-field);
+  background: var(--surface-sunken);
+  object-fit: cover;
+}
+
+.map {
+  /* Leaflet's panes have z-indexes up to 1000: keep them below the app's own layers. */
+  isolation: isolate;
+  height: 14rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--surface-sunken);
+}
+
+@media (max-width: 30rem) {
+  .result__slot {
+    width: 100%;
+  }
+}

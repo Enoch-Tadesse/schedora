@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 
@@ -26,25 +26,29 @@ import ReviewsDrawer from "../features/booking/ReviewsDrawer";
 import UnknownBookingPage from "../features/booking/UnknownBookingPage";
 import { HomePage } from "../features/home/HomePage";
 import InboxPage from "../features/notifications/InboxPage";
-import AcceptInvitePage from "../features/provider/AcceptInvitePage";
-import BusinessSettingsPage from "../features/provider/BusinessSettingsPage";
 import type { BusinessOutlet } from "../features/provider/business";
-import CalendarPage from "../features/provider/CalendarPage";
-import FailedNotificationsPage from "../features/provider/FailedNotificationsPage";
-import PoliciesPage from "../features/provider/PoliciesPage";
-import RegisterBusinessPage from "../features/provider/RegisterBusinessPage";
-import RequestsPage from "../features/provider/RequestsPage";
-import ServiceEditorPage from "../features/provider/ServiceEditorPage";
-import ServicesPage from "../features/provider/ServicesPage";
-import StaffDetailPage from "../features/provider/StaffDetailPage";
-import TeamPage from "../features/provider/TeamPage";
-import ReviewChangesPage from "../features/schedules/ReviewChangesPage";
-import SchedulesPage from "../features/schedules/SchedulesPage";
+import SearchPage from "../features/search/SearchPage";
 import { registerAuthHandlers } from "../lib/api";
 import { forgetDevice } from "../lib/push";
 import { AppShell } from "./AppShell";
 import { areaForPath, areaHome } from "./areas";
 import { useTopMessage } from "./contexts";
+import { lazyPage } from "./lazyPage";
+
+// The business area is a bundle of its own, so customers do not download it.
+const AcceptInvitePage = lazyPage(() => import("../features/provider/AcceptInvitePage"));
+const BusinessSettingsPage = lazyPage(() => import("../features/provider/BusinessSettingsPage"));
+const CalendarPage = lazyPage(() => import("../features/provider/CalendarPage"));
+const FailedNotificationsPage = lazyPage(() => import("../features/provider/FailedNotificationsPage"));
+const PoliciesPage = lazyPage(() => import("../features/provider/PoliciesPage"));
+const RegisterBusinessPage = lazyPage(() => import("../features/provider/RegisterBusinessPage"));
+const RequestsPage = lazyPage(() => import("../features/provider/RequestsPage"));
+const ServiceEditorPage = lazyPage(() => import("../features/provider/ServiceEditorPage"));
+const ServicesPage = lazyPage(() => import("../features/provider/ServicesPage"));
+const StaffDetailPage = lazyPage(() => import("../features/provider/StaffDetailPage"));
+const TeamPage = lazyPage(() => import("../features/provider/TeamPage"));
+const ReviewChangesPage = lazyPage(() => import("../features/schedules/ReviewChangesPage"));
+const SchedulesPage = lazyPage(() => import("../features/schedules/SchedulesPage"));
 
 function signInPath(location: { pathname: string; search: string }): string {
   return `/sign-in?return_to=${encodeURIComponent(location.pathname + location.search)}`;
@@ -100,7 +104,9 @@ function RequireProvider() {
           <NotFoundPage home={areaHome.customer} />
         ) : (
           <LinkedBusiness businesses={items.map((m) => m.provider.id)}>
-            <Outlet context={outlet} />
+            <Suspense fallback={<Skeleton />}>
+              <Outlet context={outlet} />
+            </Suspense>
           </LinkedBusiness>
         )
       }
@@ -131,7 +137,6 @@ function AreaNotFound() {
 
 /** Addresses from the UFS screen specs that later stages build. */
 const plannedCustomer: Array<[string, string]> = [
-  ["/search", "Search results"],
   ["/bookings/:bookingId/deposit", "Pay deposit"],
   ["/bookings/:bookingId/review", "Review"],
   ["/family", "Family"],
@@ -209,8 +214,9 @@ export function AppRoutes() {
         <Route path="verify" element={<TotpVerifyPage showNotice={showMessage} />} />
         <Route path="account" element={<AccountPage showNotice={showMessage} />} />
         <Route path="account/devices" element={<DevicesPage showNotice={showMessage} />} />
-        <Route path="business/new" element={<RegisterBusinessPage />} />
-        <Route path="invites/member/:token" element={<AcceptInvitePage />} />
+        <Route path="business/new" element={<Suspense fallback={<Skeleton />}><RegisterBusinessPage /></Suspense>} />
+        <Route path="invites/member/:token" element={<Suspense fallback={<Skeleton />}><AcceptInvitePage /></Suspense>} />
+        <Route path="search" element={<SearchPage />} />
         <Route path="p/:slug" element={<ProviderPage />}>
           <Route path="reviews" element={<ReviewsDrawer />} />
         </Route>

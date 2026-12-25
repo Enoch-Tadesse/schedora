@@ -104,9 +104,9 @@ const UPLOAD_TIMEOUT_MS = 180_000;
 
 /** Disputes, failure reports and strikes (TSP §4.9). */
 export const caseApi = {
-  upload: (file: File) => {
+  upload: (file: File, purpose: "evidence" | "provider_photo" = "evidence") => {
     const body = new FormData();
-    body.append("purpose", "evidence");
+    body.append("purpose", purpose);
     body.append("file", file);
     return apiRequest<Attachment>("/v1/attachments", { method: "POST", body, timeoutMs: UPLOAD_TIMEOUT_MS });
   },

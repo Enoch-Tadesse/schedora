@@ -66,15 +66,6 @@ export function usePolicies(providerId: string, enabled = true) {
   });
 }
 
-export const categoryLabels: Record<string, string> = {
-  salon: "Salon",
-  barber: "Barber",
-  clinic: "Clinic",
-  tutor: "Tutor",
-  spa: "Spa",
-  other: "Other",
-};
-
 export const reasonLabels: Record<string, string> = {
   no_staff: messages.reasonNoStaff,
   no_policy: messages.reasonNoPolicy,

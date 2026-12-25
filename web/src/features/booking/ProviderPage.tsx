@@ -1,15 +1,26 @@
+import { lazy, Suspense, type ComponentType } from "react";
 import { Outlet, useParams } from "react-router-dom";
 
+import { useLowBandwidth } from "../../app/contexts";
 import { ButtonLink } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { Notice } from "../../components/Notice";
+import type { PlaceMapProps } from "../../components/PlaceMap";
 import { QueryView } from "../../components/QueryView";
+import { ReliabilityBadge } from "../../components/ReliabilityBadge";
+import { SmartImage } from "../../components/SmartImage";
 import type { ProviderPage as Page, ServiceSummary } from "../../lib/bookingApi";
+import { categoryLabels } from "../../lib/categories";
 import { formatMoney } from "../../lib/format";
-import { messages } from "../../lib/messages";
-import { areaText, depositText, directionsHref } from "./bookingText";
+import { fillMessage, messages } from "../../lib/messages";
+import { areaText, depositText, directionsHref, ratingText } from "./bookingText";
 import { flowPath } from "./choices";
 import { useProviderPage } from "./queries";
+
+// A map that cannot load is no reason to lose the page: the directions stay.
+const loadMap = (): Promise<{ default: ComponentType<PlaceMapProps> }> =>
+  import("../../components/PlaceMap").catch(() => ({ default: () => null }));
+const PlaceMap = lazy(loadMap);
 
 function ServiceItem({ service, slug, bookable }: { service: ServiceSummary; slug: string; bookable: boolean }) {
   const facts = [
@@ -39,23 +50,21 @@ function ServiceItem({ service, slug, bookable }: { service: ServiceSummary; slu
   );
 }
 
-function ratingText(page: Page): string {
-  if (page.rating_average === null || page.review_count === 0) {
-    return messages.noReviews;
-  }
-  const count = page.review_count === 1 ? "1 review" : `${page.review_count} reviews`;
-  return `${page.rating_average.toFixed(1)} out of 5 from ${count}`;
-}
-
 function Details({ page }: { page: Page }) {
+  const { enabled: lowBandwidth } = useLowBandwidth();
   const takesDeposit = page.services.some((s) => s.deposit.type !== "none");
   return (
     <article className="page">
+      {page.photo_url ? <SmartImage className="provider-photo" src={page.photo_url} alt={fillMessage(messages.photoOf, { name: page.name })} /> : null}
       <header className="page__header">
         <h1>{page.name}</h1>
         <p className="muted">
-          <span className="capitalize">{page.category}</span>, {areaText(page.sub_city, page.woreda)}
+          {categoryLabels[page.category] ?? page.category}, {areaText(page.sub_city, page.woreda)}
         </p>
+        <div className="cluster">
+          <span className="small">{ratingText(page)}</span>
+          <ReliabilityBadge band={page.reliability_band} />
+        </div>
         {page.description ? <p>{page.description}</p> : null}
         <p className="small muted">{page.booking_mode === "instant" ? messages.bookedInstantly : messages.confirmsRequests}</p>
       </header>
@@ -78,6 +87,11 @@ function Details({ page }: { page: Page }) {
       <section className="stack" aria-labelledby="place-title">
         <h2 id="place-title">Finding the business</h2>
         <p>{page.landmark}</p>
+        {lowBandwidth ? null : (
+          <Suspense fallback={<div className="map" />}>
+            <PlaceMap lat={page.location.lat} lng={page.location.lng} label={fillMessage(messages.mapOf, { name: page.name })} />
+          </Suspense>
+        )}
         <div className="cluster">
           <a className="button button--secondary" href={directionsHref(page.location.lat, page.location.lng)}>
             Directions
