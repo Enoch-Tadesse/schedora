@@ -8,7 +8,8 @@
 // the subject tg_100002 and needs no two-step verification.
 // Running it twice changes nothing.
 //
-// "seed manage-link <booking ID>" instead gives a booking a new manage link and
+// "seed start-booking <booking ID>" makes a confirmed booking start 20 minutes
+// ago. "seed manage-link <booking ID>" instead gives a booking a new manage link and
 // prints it: only hashes are stored, so tests can't read the link that a
 // customer was sent.
 package main
@@ -76,6 +77,9 @@ func run() error {
 	if len(os.Args) == 3 && os.Args[1] == "manage-link" {
 		return printManageLink(ctx, conn, os.Args[2])
 	}
+	if len(os.Args) == 3 && os.Args[1] == "start-booking" {
+		return startBooking(ctx, conn, os.Args[2])
+	}
 
 	tx, err := conn.Begin(ctx)
 	if err != nil {
@@ -131,6 +135,24 @@ func printManageLink(ctx context.Context, conn *pgx.Conn, bookingID string) erro
 		return fmt.Errorf("booking %s has no live manage link", bookingID)
 	}
 	fmt.Println("/m/" + token)
+	return nil
+}
+
+// startBooking moves a confirmed booking so that it began 20 minutes ago,
+// which is past the grace period.
+func startBooking(ctx context.Context, conn *pgx.Conn, bookingID string) error {
+	tag, err := conn.Exec(ctx, `
+		UPDATE bookings b
+		SET appointment_during = tstzrange(lower(appointment_during) - s.by, upper(appointment_during) - s.by, '[)'),
+		    staff_blocked_during = tstzrange(lower(staff_blocked_during) - s.by, upper(staff_blocked_during) - s.by, '[)')
+		FROM (SELECT id, lower(appointment_during) - (date_trunc('minute', now()) - interval '20 minutes') AS by FROM bookings) s
+		WHERE b.id = $1 AND s.id = b.id AND b.status = 'confirmed'`, bookingID)
+	if err != nil {
+		return fmt.Errorf("start booking: %w", err)
+	}
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("no confirmed booking %s", bookingID)
+	}
 	return nil
 }
 
