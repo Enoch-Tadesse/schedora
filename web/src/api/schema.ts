@@ -810,6 +810,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bookings/{booking_id}/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The dispute of the customer's own booking, if any */
+        get: operations["listDisputes"];
+        put?: never;
+        /**
+         * Contest a no-show or a late-cancellation penalty
+         * @description Within 48 hours of the penalty, once per booking. The penalty does not
+         *     settle while the dispute is open.
+         */
+        post: operations["createDispute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bookings/{booking_id}/provider-failure-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report that the business did not serve the customer
+         * @description From the start until 24 hours after the end, once per booking. While the
+         *     report is open the business cannot mark the booking as missed.
+         */
+        post: operations["createProviderFailureReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a file
+         * @description JPEG, PNG or PDF up to 5 MB, recognised by its content. Image metadata
+         *     is removed. 20 per hour per account.
+         */
+        post: operations["uploadAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open a file
+         * @description Redirects to a link that works for 5 minutes. For the uploader, admins,
+         *     and owners of the business a piece of evidence concerns; owners and
+         *     admins need a recent two-step check.
+         */
+        get: operations["getAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/strikes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strikes of the signed-in customer, newest first */
+        get: operations["listStrikes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bookings/{booking_id}/reschedule": {
         parameters: {
             query?: never;
@@ -893,6 +996,91 @@ export interface paths {
         put?: never;
         /** Cancel a confirmed booking before it starts */
         post: operations["cancelProviderBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/bookings/{booking_id}/arrival": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that the customer is here
+         * @description Once, from 60 minutes before the start until the end.
+         *     The staff role reaches its own bookings only.
+         */
+        post: operations["recordArrival"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/bookings/{booking_id}/late-outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shorten the service of a late customer or mark the booking as missed
+         * @description After the arrival is recorded, from the end of the grace period until the end.
+         *     The staff role reaches its own bookings only.
+         */
+        post: operations["recordLateOutcome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/bookings/{booking_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that the service was given
+         * @description From the start until 48 hours after the end.
+         *     The staff role reaches its own bookings only.
+         */
+        post: operations["completeBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/bookings/{booking_id}/no-show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record that the customer did not come
+         * @description From the end of the grace period until 24 hours after the end, unless the
+         *     customer has an open report. The customer has 48 hours to dispute it.
+         *     The staff role reaches its own bookings only.
+         */
+        post: operations["markNoShow"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1948,6 +2136,13 @@ export interface components {
             status_reason: string | null;
             /** @description The business still has to answer this request; false when it only waits for its deposit. */
             awaiting_approval: boolean;
+            /** Format: date-time */
+            arrived_at: string | null;
+            /**
+             * Format: date-time
+             * @description Set while the booking carries a penalty. Until then it can be disputed.
+             */
+            dispute_until: string | null;
             open_report: boolean;
             open_dispute: boolean;
             arrival_notes: string | null;
@@ -2046,6 +2241,109 @@ export interface components {
             expected_version: number;
             /** @description Shown to the customer. */
             reason: string;
+        };
+        LateOutcomeRequest: {
+            expected_version: number;
+            /** @enum {string} */
+            outcome: "shortened" | "no_show";
+            /**
+             * Format: date-time
+             * @description Required to shorten. At least 5 minutes from now and not after the booked end.
+             */
+            new_end?: string;
+            /** @description Shown to the customer. */
+            reason: string;
+        };
+        CreateDisputeRequest: {
+            /** @enum {string} */
+            claim_type: "attended_served" | "attended_provider_absent" | "penalty_incorrect";
+            reason: string;
+            attachment_ids?: string[];
+        };
+        Dispute: {
+            id: string;
+            booking_id: string;
+            /** @enum {string} */
+            claim_type: "attended_served" | "attended_provider_absent" | "penalty_incorrect";
+            reason: string;
+            attachment_ids: string[];
+            /** @enum {string} */
+            status: "open" | "resolved";
+            outcome: string | null;
+            resolution_note: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+        };
+        DisputeSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Dispute"];
+        };
+        DisputesSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: {
+                items: components["schemas"]["Dispute"][];
+            };
+        };
+        CreateProviderFailureReportRequest: {
+            description: string;
+            attachment_ids?: string[];
+        };
+        ProviderFailureReport: {
+            id: string;
+            booking_id: string;
+            description: string;
+            attachment_ids: string[];
+            status: string;
+            resolution_note: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+        };
+        ProviderFailureReportSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ProviderFailureReport"];
+        };
+        UploadAttachmentRequest: {
+            /** Format: binary */
+            file: string;
+            /** @enum {string} */
+            purpose: "evidence" | "payment_proof" | "verification_document" | "provider_photo";
+        };
+        Attachment: {
+            id: string;
+            content_type: string;
+            size_bytes: number;
+        };
+        AttachmentSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Attachment"];
+        };
+        Strike: {
+            id: string;
+            booking_id: string | null;
+            /** @enum {string} */
+            status: "pending" | "active" | "voided" | "expired";
+            /** Format: date-time */
+            activates_at: string;
+            /** Format: date-time */
+            expires_at: string;
+            voided_reason: string | null;
+        };
+        Strikes: {
+            active_count: number;
+            items: components["schemas"]["Strike"][];
+        };
+        StrikesSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["Strikes"];
         };
         BookingsPage: {
             items: components["schemas"]["Booking"][];
@@ -2187,6 +2485,8 @@ export interface components {
             /** @enum {string} */
             created_by_role: "customer" | "owner" | "receptionist";
             override_reason: string | null;
+            /** @description How long after the start a customer counts as late. */
+            grace_minutes: number;
             /** @description The latest 20 entries, newest first. */
             history: components["schemas"]["HistoryEntry"][];
         };
@@ -2261,6 +2561,24 @@ export interface components {
         };
         /** @description Business rule validation failed */
         Unprocessable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description File is larger than 5 MB */
+        PayloadTooLarge: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"];
+            };
+        };
+        /** @description File is not a JPEG, PNG or PDF */
+        UnsupportedMediaType: {
             headers: {
                 [name: string]: unknown;
             };
@@ -3857,6 +4175,180 @@ export interface operations {
             429: components["responses"]["RateLimited"];
         };
     };
+    listDisputes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description None or one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputesSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createDispute: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDisputeRequest"];
+            };
+        };
+        responses: {
+            /** @description Opened */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    createProviderFailureReport: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProviderFailureReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Opened */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderFailureReportSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    uploadAttachment: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadAttachmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Stored file */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["RateLimited"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Download link */
+            302: {
+                headers: {
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listStrikes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Strikes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrikesSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
     rescheduleBooking: {
         parameters: {
             query?: never;
@@ -3998,6 +4490,154 @@ export interface operations {
         };
     };
     cancelProviderBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                provider_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    recordArrival: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                provider_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    recordLateOutcome: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                provider_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LateOutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    completeBooking: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+                /** @description Generated once per user action and reused on retries (TSP 5.6). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                provider_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    markNoShow: {
         parameters: {
             query?: never;
             header: {

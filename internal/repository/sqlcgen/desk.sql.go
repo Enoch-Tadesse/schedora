@@ -174,8 +174,9 @@ func (q *Queries) GetDeskAttendee(ctx context.Context, arg GetDeskAttendeeParams
 const getDeskBooking = `-- name: GetDeskBooking :one
 SELECT
     b.created_by_role, b.override_reason, a.kind, a.phone_e164, a.phone_verified,
-    (a.kind = 'walk_in' AND a.claimed_by_user_id IS NULL)::boolean AS claimable
+    (a.kind = 'walk_in' AND a.claimed_by_user_id IS NULL)::boolean AS claimable, p.grace_minutes
 FROM bookings b
+JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
 WHERE b.id = $1 AND b.provider_id = $2
 `
@@ -192,6 +193,7 @@ type GetDeskBookingRow struct {
 	PhoneE164      pgtype.Text `json:"phone_e164"`
 	PhoneVerified  bool        `json:"phone_verified"`
 	Claimable      bool        `json:"claimable"`
+	GraceMinutes   int32       `json:"grace_minutes"`
 }
 
 // What the business sees of a booking besides the Booking itself.
@@ -205,6 +207,7 @@ func (q *Queries) GetDeskBooking(ctx context.Context, arg GetDeskBookingParams) 
 		&i.PhoneE164,
 		&i.PhoneVerified,
 		&i.Claimable,
+		&i.GraceMinutes,
 	)
 	return i, err
 }
@@ -286,7 +289,8 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     lower(b.staff_blocked_during)::timestamptz AS blocked_start_at,
     upper(b.staff_blocked_during)::timestamptz AS blocked_end_at,
-    b.snapshot, a.display_name AS attendee_name, a.phone_e164, a.phone_verified
+    b.snapshot, a.display_name AS attendee_name, a.phone_e164, a.phone_verified,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report
 FROM bookings b
 JOIN attendee_profiles a ON a.id = b.attendee_id
 WHERE b.provider_id = $1
@@ -321,6 +325,7 @@ type ListCalendarBookingsRow struct {
 	AttendeeName   string             `json:"attendee_name"`
 	PhoneE164      pgtype.Text        `json:"phone_e164"`
 	PhoneVerified  bool               `json:"phone_verified"`
+	OpenReport     bool               `json:"open_report"`
 }
 
 // The front desk: calendar, walk-ins, claim codes and feeds (TSP §4.17, S07).
@@ -357,6 +362,7 @@ func (q *Queries) ListCalendarBookings(ctx context.Context, arg ListCalendarBook
 			&i.AttendeeName,
 			&i.PhoneE164,
 			&i.PhoneVerified,
+			&i.OpenReport,
 		); err != nil {
 			return nil, err
 		}

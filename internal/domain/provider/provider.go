@@ -37,6 +37,16 @@ const (
 // Late-cancellation consequences.
 var LateConsequences = []string{ConsequenceNone, ConsequenceDepositForfeited, ConsequenceStrike}
 
+// What counts against a business, and by how much (TSP §3.2 reliability_events).
+const (
+	ReliabilityNoShow       = "provider_no_show"
+	ReliabilityCancellation = "provider_cancellation"
+	ReliabilityStaleRefund  = "stale_refund"
+)
+
+// ReliabilityWeights are the points each event costs.
+var ReliabilityWeights = map[string]int32{ReliabilityNoShow: 10, ReliabilityCancellation: 3, ReliabilityStaleRefund: 2}
+
 // Deposit types.
 const (
 	DepositNone    = "none"

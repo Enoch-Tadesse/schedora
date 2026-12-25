@@ -1534,6 +1534,188 @@ paths:
           $ref: "#/components/responses/Conflict"
         "429":
           $ref: "#/components/responses/RateLimited"
+  /v1/bookings/{booking_id}/disputes:
+    get:
+      operationId: listDisputes
+      summary: The dispute of the customer's own booking, if any
+      tags:
+      - cases
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: None or one
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createDispute
+      summary: Contest a no-show or a late-cancellation penalty
+      description: |
+        Within 48 hours of the penalty, once per booking. The penalty does not
+        settle while the dispute is open.
+      tags:
+      - cases
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDisputeRequest"
+      responses:
+        "201":
+          description: Opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/bookings/{booking_id}/provider-failure-reports:
+    post:
+      operationId: createProviderFailureReport
+      summary: Report that the business did not serve the customer
+      description: |
+        From the start until 24 hours after the end, once per booking. While the
+        report is open the business cannot mark the booking as missed.
+      tags:
+      - cases
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProviderFailureReportRequest"
+      responses:
+        "201":
+          description: Opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFailureReportSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/attachments:
+    post:
+      operationId: uploadAttachment
+      summary: Upload a file
+      description: |
+        JPEG, PNG or PDF up to 5 MB, recognised by its content. Image metadata
+        is removed. 20 per hour per account.
+      tags:
+      - cases
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadAttachmentRequest"
+      responses:
+        "201":
+          description: Stored file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttachmentSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/attachments/{attachment_id}:
+    get:
+      operationId: getAttachment
+      summary: Open a file
+      description: |
+        Redirects to a link that works for 5 minutes. For the uploader, admins,
+        and owners of the business a piece of evidence concerns; owners and
+        admins need a recent two-step check.
+      tags:
+      - cases
+      parameters:
+      - name: attachment_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Download link
+          headers:
+            Location:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/strikes:
+    get:
+      operationId: listStrikes
+      summary: Strikes of the signed-in customer, newest first
+      tags:
+      - cases
+      responses:
+        "200":
+          description: Strikes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StrikesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
   /v1/bookings/{booking_id}/reschedule:
     post:
       operationId: rescheduleBooking
@@ -1697,6 +1879,191 @@ paths:
       tags:
       - provider bookings
       x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingReasonRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/arrival:
+    post:
+      operationId: recordArrival
+      summary: Record that the customer is here
+      description: |
+        Once, from 60 minutes before the start until the end.
+        The staff role reaches its own bookings only.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingVersionRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/late-outcome:
+    post:
+      operationId: recordLateOutcome
+      summary: Shorten the service of a late customer or mark the booking as missed
+      description: |
+        After the arrival is recorded, from the end of the grace period until the end.
+        The staff role reaches its own bookings only.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LateOutcomeRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/complete:
+    post:
+      operationId: completeBooking
+      summary: Record that the service was given
+      description: |
+        From the start until 48 hours after the end.
+        The staff role reaches its own bookings only.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingVersionRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/no-show:
+    post:
+      operationId: markNoShow
+      summary: Record that the customer did not come
+      description: |
+        From the end of the grace period until 24 hours after the end, unless the
+        customer has an open report. The customer has 48 hours to dispute it.
+        The staff role reaches its own bookings only.
+      tags:
+      - provider bookings
+      x-schedora-access: member
       parameters:
       - $ref: "#/components/parameters/SchedoraClient"
       - $ref: "#/components/parameters/IdempotencyKey"
@@ -2367,6 +2734,18 @@ components:
             $ref: "#/components/schemas/ErrorEnvelope"
     Unprocessable:
       description: Business rule validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    PayloadTooLarge:
+      description: File is larger than 5 MB
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    UnsupportedMediaType:
+      description: File is not a JPEG, PNG or PDF
       content:
         application/json:
           schema:
@@ -4488,6 +4867,8 @@ components:
       - expires_at
       - status_reason
       - awaiting_approval
+      - arrived_at
+      - dispute_until
       - open_report
       - open_dispute
       - arrival_notes
@@ -4553,6 +4934,17 @@ components:
         awaiting_approval:
           type: boolean
           description: The business still has to answer this request; false when it only waits for its deposit.
+        arrived_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+        dispute_until:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Set while the booking carries a penalty. Until then it can be disputed.
         open_report:
           type: boolean
         open_dispute:
@@ -4783,6 +5175,293 @@ components:
           minLength: 1
           maxLength: 500
           description: Shown to the customer.
+    LateOutcomeRequest:
+      type: object
+      required:
+      - expected_version
+      - outcome
+      - reason
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        outcome:
+          type: string
+          enum:
+          - shortened
+          - no_show
+        new_end:
+          type: string
+          format: date-time
+          description: Required to shorten. At least 5 minutes from now and not after the booked end.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Shown to the customer.
+    CreateDisputeRequest:
+      type: object
+      required:
+      - claim_type
+      - reason
+      properties:
+        claim_type:
+          type: string
+          enum:
+          - attended_served
+          - attended_provider_absent
+          - penalty_incorrect
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        attachment_ids:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+    Dispute:
+      type: object
+      required:
+      - id
+      - booking_id
+      - claim_type
+      - reason
+      - attachment_ids
+      - status
+      - outcome
+      - resolution_note
+      - created_at
+      - resolved_at
+      properties:
+        id:
+          type: string
+        booking_id:
+          type: string
+        claim_type:
+          type: string
+          enum:
+          - attended_served
+          - attended_provider_absent
+          - penalty_incorrect
+        reason:
+          type: string
+        attachment_ids:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+          - open
+          - resolved
+        outcome:
+          type:
+          - string
+          - "null"
+        resolution_note:
+          type:
+          - string
+          - "null"
+        created_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+    DisputeSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Dispute"
+    DisputesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          type: object
+          required:
+          - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Dispute"
+    CreateProviderFailureReportRequest:
+      type: object
+      required:
+      - description
+      properties:
+        description:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        attachment_ids:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+    ProviderFailureReport:
+      type: object
+      required:
+      - id
+      - booking_id
+      - description
+      - attachment_ids
+      - status
+      - resolution_note
+      - created_at
+      - resolved_at
+      properties:
+        id:
+          type: string
+        booking_id:
+          type: string
+        description:
+          type: string
+        attachment_ids:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+        resolution_note:
+          type:
+          - string
+          - "null"
+        created_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+    ProviderFailureReportSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ProviderFailureReport"
+    UploadAttachmentRequest:
+      type: object
+      required:
+      - file
+      - purpose
+      properties:
+        file:
+          type: string
+          format: binary
+        purpose:
+          type: string
+          enum:
+          - evidence
+          - payment_proof
+          - verification_document
+          - provider_photo
+    Attachment:
+      type: object
+      required:
+      - id
+      - content_type
+      - size_bytes
+      properties:
+        id:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+    AttachmentSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Attachment"
+    Strike:
+      type: object
+      required:
+      - id
+      - booking_id
+      - status
+      - activates_at
+      - expires_at
+      - voided_reason
+      properties:
+        id:
+          type: string
+        booking_id:
+          type:
+          - string
+          - "null"
+        status:
+          type: string
+          enum:
+          - pending
+          - active
+          - voided
+          - expired
+        activates_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        voided_reason:
+          type:
+          - string
+          - "null"
+    Strikes:
+      type: object
+      required:
+      - active_count
+      - items
+      properties:
+        active_count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Strike"
+    StrikesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Strikes"
     BookingsPage:
       type: object
       required:
@@ -5146,6 +5825,7 @@ components:
       - claimable
       - created_by_role
       - override_reason
+      - grace_minutes
       - history
       properties:
         booking:
@@ -5171,6 +5851,9 @@ components:
           type:
           - string
           - "null"
+        grace_minutes:
+          description: How long after the start a customer counts as late.
+          type: integer
         history:
           description: The latest 20 entries, newest first.
           type: array

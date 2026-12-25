@@ -31,6 +31,7 @@ const (
 	PaymentPaid        = "paid"
 	PaymentWaived      = "waived"
 	PaymentReleased    = "released"
+	PaymentForfeited   = "forfeited"
 	PaymentRefundDue   = "refund_due"
 )
 
@@ -39,6 +40,7 @@ const (
 	EntryOwed      = "owed"
 	EntryReleased  = "released"
 	EntryRefundDue = "refund_due"
+	EntryForfeited = "forfeited"
 )
 
 // EffectiveStatus is the status to show and count: a pending booking whose

@@ -233,7 +233,10 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
-    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved,
+    b.arrived_at, b.penalty_applied_at,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = b.id AND d.status = 'open') AS open_dispute
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -264,6 +267,10 @@ type GetBookingRow struct {
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	Approved          bool               `json:"approved"`
+	ArrivedAt         pgtype.Timestamptz `json:"arrived_at"`
+	PenaltyAppliedAt  pgtype.Timestamptz `json:"penalty_applied_at"`
+	OpenReport        bool               `json:"open_report"`
+	OpenDispute       bool               `json:"open_dispute"`
 }
 
 func (q *Queries) GetBooking(ctx context.Context, id string) (GetBookingRow, error) {
@@ -293,6 +300,10 @@ func (q *Queries) GetBooking(ctx context.Context, id string) (GetBookingRow, err
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Approved,
+		&i.ArrivedAt,
+		&i.PenaltyAppliedAt,
+		&i.OpenReport,
+		&i.OpenDispute,
 	)
 	return i, err
 }
@@ -365,7 +376,7 @@ SELECT
     landmark, sub_city, woreda, time_zone, booking_mode, response_window_minutes,
     approval_cutoff_minutes, deposit_window_minutes, min_notice_minutes, max_advance_days,
     max_future_bookings_per_customer, require_verified_phone, payment_instructions,
-    default_policy_version_id
+    default_policy_version_id, grace_minutes
 FROM providers
 WHERE id = $1 AND deleted_at IS NULL
 `
@@ -392,6 +403,7 @@ type GetBookingProviderRow struct {
 	RequireVerifiedPhone         bool        `json:"require_verified_phone"`
 	PaymentInstructions          pgtype.Text `json:"payment_instructions"`
 	DefaultPolicyVersionID       pgtype.Text `json:"default_policy_version_id"`
+	GraceMinutes                 int32       `json:"grace_minutes"`
 }
 
 func (q *Queries) GetBookingProvider(ctx context.Context, id string) (GetBookingProviderRow, error) {
@@ -419,6 +431,7 @@ func (q *Queries) GetBookingProvider(ctx context.Context, id string) (GetBooking
 		&i.RequireVerifiedPhone,
 		&i.PaymentInstructions,
 		&i.DefaultPolicyVersionID,
+		&i.GraceMinutes,
 	)
 	return i, err
 }
@@ -857,7 +870,10 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
-    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved,
+    b.arrived_at, b.penalty_applied_at,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = b.id AND d.status = 'open') AS open_dispute
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -903,6 +919,10 @@ type ListApprovalRequestsRow struct {
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	Approved          bool               `json:"approved"`
+	ArrivedAt         pgtype.Timestamptz `json:"arrived_at"`
+	PenaltyAppliedAt  pgtype.Timestamptz `json:"penalty_applied_at"`
+	OpenReport        bool               `json:"open_report"`
+	OpenDispute       bool               `json:"open_dispute"`
 }
 
 // Requests waiting for the business's answer, oldest deadline first (PRV-08).
@@ -946,6 +966,10 @@ func (q *Queries) ListApprovalRequests(ctx context.Context, arg ListApprovalRequ
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Approved,
+			&i.ArrivedAt,
+			&i.PenaltyAppliedAt,
+			&i.OpenReport,
+			&i.OpenDispute,
 		); err != nil {
 			return nil, err
 		}
@@ -1117,7 +1141,10 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
-    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved,
+    b.arrived_at, b.penalty_applied_at,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = b.id AND d.status = 'open') AS open_dispute
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -1164,6 +1191,10 @@ type ListPastBookingsRow struct {
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	Approved          bool               `json:"approved"`
+	ArrivedAt         pgtype.Timestamptz `json:"arrived_at"`
+	PenaltyAppliedAt  pgtype.Timestamptz `json:"penalty_applied_at"`
+	OpenReport        bool               `json:"open_report"`
+	OpenDispute       bool               `json:"open_dispute"`
 }
 
 // Everything else, latest first.
@@ -1206,6 +1237,10 @@ func (q *Queries) ListPastBookings(ctx context.Context, arg ListPastBookingsPara
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Approved,
+			&i.ArrivedAt,
+			&i.PenaltyAppliedAt,
+			&i.OpenReport,
+			&i.OpenDispute,
 		); err != nil {
 			return nil, err
 		}
@@ -1360,7 +1395,10 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
-    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved,
+    b.arrived_at, b.penalty_applied_at,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = b.id AND d.status = 'open') AS open_dispute
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -1405,6 +1443,10 @@ type ListUpcomingBookingsRow struct {
 	CreatedAt         pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 	Approved          bool               `json:"approved"`
+	ArrivedAt         pgtype.Timestamptz `json:"arrived_at"`
+	PenaltyAppliedAt  pgtype.Timestamptz `json:"penalty_applied_at"`
+	OpenReport        bool               `json:"open_report"`
+	OpenDispute       bool               `json:"open_dispute"`
 }
 
 // Active bookings that have not ended, soonest first.
@@ -1447,6 +1489,10 @@ func (q *Queries) ListUpcomingBookings(ctx context.Context, arg ListUpcomingBook
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Approved,
+			&i.ArrivedAt,
+			&i.PenaltyAppliedAt,
+			&i.OpenReport,
+			&i.OpenDispute,
 		); err != nil {
 			return nil, err
 		}
@@ -1464,6 +1510,7 @@ SELECT
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.payment_status, b.snapshot, b.operational, b.created_at,
+    b.arrived_at, b.penalty_applied_at,
     EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 WHERE b.id = $1
@@ -1488,6 +1535,8 @@ type LockBookingRow struct {
 	Snapshot         []byte             `json:"snapshot"`
 	Operational      []byte             `json:"operational"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	ArrivedAt        pgtype.Timestamptz `json:"arrived_at"`
+	PenaltyAppliedAt pgtype.Timestamptz `json:"penalty_applied_at"`
 	Approved         bool               `json:"approved"`
 }
 
@@ -1513,6 +1562,8 @@ func (q *Queries) LockBooking(ctx context.Context, id string) (LockBookingRow, e
 		&i.Snapshot,
 		&i.Operational,
 		&i.CreatedAt,
+		&i.ArrivedAt,
+		&i.PenaltyAppliedAt,
 		&i.Approved,
 	)
 	return i, err
@@ -1697,9 +1748,10 @@ SET status             = $1,
     expires_at         = $3,
     status_reason      = $4,
     penalty_applied_at = $5,
+    completed_at       = $6,
     version            = version + 1,
-    updated_at         = $6
-WHERE id = $7 AND status = $8 AND version = $9
+    updated_at         = $7
+WHERE id = $8 AND status = $9 AND version = $10
 RETURNING version
 `
 
@@ -1709,6 +1761,7 @@ type MoveBookingParams struct {
 	ExpiresAt        pgtype.Timestamptz `json:"expires_at"`
 	StatusReason     pgtype.Text        `json:"status_reason"`
 	PenaltyAppliedAt pgtype.Timestamptz `json:"penalty_applied_at"`
+	CompletedAt      pgtype.Timestamptz `json:"completed_at"`
 	Now              pgtype.Timestamptz `json:"now"`
 	ID               string             `json:"id"`
 	FromStatus       string             `json:"from_status"`
@@ -1723,6 +1776,7 @@ func (q *Queries) MoveBooking(ctx context.Context, arg MoveBookingParams) (int32
 		arg.ExpiresAt,
 		arg.StatusReason,
 		arg.PenaltyAppliedAt,
+		arg.CompletedAt,
 		arg.Now,
 		arg.ID,
 		arg.FromStatus,
@@ -1782,6 +1836,26 @@ func (q *Queries) RankEligibleStaff(ctx context.Context, arg RankEligibleStaffPa
 	return items, nil
 }
 
+const recordArrival = `-- name: RecordArrival :one
+UPDATE bookings
+SET arrived_at = $1, version = version + 1, updated_at = $1
+WHERE id = $2 AND status = 'confirmed' AND version = $3 AND arrived_at IS NULL
+RETURNING version
+`
+
+type RecordArrivalParams struct {
+	Now     pgtype.Timestamptz `json:"now"`
+	ID      string             `json:"id"`
+	Version int32              `json:"version"`
+}
+
+func (q *Queries) RecordArrival(ctx context.Context, arg RecordArrivalParams) (int32, error) {
+	row := q.db.QueryRow(ctx, recordArrival, arg.Now, arg.ID, arg.Version)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
+}
+
 const rescheduleBooking = `-- name: RescheduleBooking :one
 UPDATE bookings
 SET staff_id             = $1,
@@ -1823,6 +1897,38 @@ func (q *Queries) RescheduleBooking(ctx context.Context, arg RescheduleBookingPa
 		arg.RescheduleCount,
 		arg.FreeCancelUntil,
 		arg.OverrideReason,
+		arg.Now,
+		arg.ID,
+		arg.Version,
+	)
+	var version int32
+	err := row.Scan(&version)
+	return version, err
+}
+
+const shortenBooking = `-- name: ShortenBooking :one
+UPDATE bookings
+SET appointment_during   = tstzrange(lower(appointment_during), $1::timestamptz, '[)'),
+    staff_blocked_during = tstzrange(
+        lower(staff_blocked_during),
+        upper(staff_blocked_during) - (upper(appointment_during) - $1::timestamptz), '[)'),
+    version              = version + 1,
+    updated_at           = $2
+WHERE id = $3 AND status = 'confirmed' AND version = $4
+RETURNING version
+`
+
+type ShortenBookingParams struct {
+	NewEnd  pgtype.Timestamptz `json:"new_end"`
+	Now     pgtype.Timestamptz `json:"now"`
+	ID      string             `json:"id"`
+	Version int32              `json:"version"`
+}
+
+// Both ranges end earlier by the same amount, so the cleanup time stays.
+func (q *Queries) ShortenBooking(ctx context.Context, arg ShortenBookingParams) (int32, error) {
+	row := q.db.QueryRow(ctx, shortenBooking,
+		arg.NewEnd,
 		arg.Now,
 		arg.ID,
 		arg.Version,

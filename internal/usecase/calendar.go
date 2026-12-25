@@ -38,8 +38,8 @@ type CalendarBookingView struct {
 	ServiceName   string               `json:"service_name"`
 	Attendee      CalendarAttendeeView `json:"attendee"`
 	PaymentStatus string               `json:"payment_status"`
-	// The flags are false until S10 and S12 fill them.
-	OpenReport          bool    `json:"open_report"`
+	OpenReport    bool                 `json:"open_report"`
+	// These two are false until S12 fills them.
 	ReminderUndelivered bool    `json:"reminder_undelivered"`
 	CustomerUnreachable bool    `json:"customer_unreachable"`
 	CreatedByRole       string  `json:"created_by_role"`
@@ -178,6 +178,7 @@ func (v *CalendarView) addBookings(ctx context.Context, q *sqlcgen.Queries, m Me
 			ServiceName:   snap.ServiceName,
 			Attendee:      CalendarAttendeeView{DisplayName: r.AttendeeName, PhoneVerified: r.PhoneVerified},
 			PaymentStatus: r.PaymentStatus, CreatedByRole: r.CreatedByRole, OverrideReason: nonEmpty(r.OverrideReason.String),
+			OpenReport: r.OpenReport,
 		}
 		if m.Role != provider.RoleStaff {
 			item.Attendee.PhoneE164 = nonEmpty(r.PhoneE164.String)
@@ -195,7 +196,9 @@ type ProviderBookingView struct {
 	Claimable      bool                 `json:"claimable"`
 	CreatedByRole  string               `json:"created_by_role"`
 	OverrideReason *string              `json:"override_reason"`
-	History        []HistoryEntryView   `json:"history"`
+	// GraceMinutes is how long after the start a customer counts as late.
+	GraceMinutes int                `json:"grace_minutes"`
+	History      []HistoryEntryView `json:"history"`
 }
 
 // panelHistory is how many of the latest history entries the panel shows.
@@ -219,6 +222,7 @@ func (s *BookingService) ProviderBooking(ctx context.Context, c Caller, provider
 			Booking: b, AttendeeKind: extra.Kind,
 			Attendee:      CalendarAttendeeView{DisplayName: b.Attendee.DisplayName, PhoneVerified: extra.PhoneVerified},
 			CreatedByRole: extra.CreatedByRole, OverrideReason: nonEmpty(extra.OverrideReason.String),
+			GraceMinutes: int(extra.GraceMinutes),
 		}
 		if m.Role != provider.RoleStaff {
 			out.Attendee.PhoneE164 = nonEmpty(extra.PhoneE164.String)

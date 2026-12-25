@@ -34,12 +34,16 @@ type BookingView struct {
 	StatusReason  *string             `json:"status_reason"`
 	// AwaitingApproval tells a request the business still has to answer from
 	// one that only waits for its deposit.
-	AwaitingApproval bool      `json:"awaiting_approval"`
-	OpenReport       bool      `json:"open_report"`
-	OpenDispute      bool      `json:"open_dispute"`
-	ArrivalNotes     *string   `json:"arrival_notes"`
-	CreatedAt        time.Time `json:"created_at"`
-	UpdatedAt        time.Time `json:"updated_at"`
+	AwaitingApproval bool       `json:"awaiting_approval"`
+	ArrivedAt        *time.Time `json:"arrived_at"`
+	// DisputeUntil is set while the booking carries a penalty: until then the
+	// customer may dispute it, afterwards it is final.
+	DisputeUntil *time.Time `json:"dispute_until"`
+	OpenReport   bool       `json:"open_report"`
+	OpenDispute  bool       `json:"open_dispute"`
+	ArrivalNotes *string    `json:"arrival_notes"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
 }
 
 // BookingProviderView is the business of a booking.
@@ -168,6 +172,11 @@ func bookingView(r sqlcgen.GetBookingRow, now time.Time) (BookingView, error) {
 	if payment == booking.PaymentWaived {
 		balance = snap.TotalMinor
 	}
+	var disputeUntil *time.Time
+	if r.PenaltyAppliedAt.Valid && (status == booking.NoShow || status == booking.Cancelled) {
+		until := booking.DisputeUntil(r.PenaltyAppliedAt.Time)
+		disputeUntil = utcPtr(&until)
+	}
 	return BookingView{
 		ID:       r.ID,
 		Version:  int(r.Version),
@@ -197,6 +206,10 @@ func bookingView(r sqlcgen.GetBookingRow, now time.Time) (BookingView, error) {
 		ExpiresAt:        expiresAt,
 		StatusReason:     nonEmpty(r.StatusReason.String),
 		AwaitingApproval: booking.AwaitingApproval(status, snap.ApprovalRequired, r.Approved, payment),
+		ArrivedAt:        optionalTime(r.ArrivedAt),
+		DisputeUntil:     disputeUntil,
+		OpenReport:       r.OpenReport,
+		OpenDispute:      r.OpenDispute,
 		ArrivalNotes:     nonEmpty(op.ArrivalNotes),
 		CreatedAt:        r.CreatedAt.Time.UTC(),
 		UpdatedAt:        r.UpdatedAt.Time.UTC(),

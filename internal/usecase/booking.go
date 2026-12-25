@@ -30,6 +30,14 @@ const (
 	EventBookingExpired     = "booking.expired"
 	EventBookingCancelled   = "booking.cancelled"
 	EventBookingRescheduled = "booking.rescheduled"
+	EventBookingArrived     = "booking.arrived"
+	EventBookingShortened   = "booking.shortened"
+	EventBookingCompleted   = "booking.completed"
+	// EventBookingNoShow also starts the customer's 48 hours to dispute.
+	EventBookingNoShow          = "booking.no_show"
+	EventBookingDisputed        = "booking.disputed"
+	EventBookingFailureReported = "booking.failure_reported"
+	EventBookingPenaltySettled  = "booking.penalty_settled"
 )
 
 // BookingEvents lists every booking event: only these can be emitted, and the
@@ -37,6 +45,8 @@ const (
 var BookingEvents = []string{
 	EventBookingCreated, EventBookingApproved, EventBookingDeclined,
 	EventBookingExpired, EventBookingCancelled, EventBookingRescheduled,
+	EventBookingArrived, EventBookingShortened, EventBookingCompleted, EventBookingNoShow,
+	EventBookingDisputed, EventBookingFailureReported, EventBookingPenaltySettled,
 }
 
 // BookingEventPayload names the booking; consumers read its current state.

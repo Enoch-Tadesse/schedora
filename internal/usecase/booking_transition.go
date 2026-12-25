@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/schedora/schedora/internal/domain/booking"
 	"github.com/schedora/schedora/internal/domain/errs"
@@ -57,6 +58,12 @@ func (b *lockedBooking) cancelFacts() booking.CancelFacts {
 	return f
 }
 
+// over reports whether the booking no longer holds any time, cleanup included.
+// Ending it then frees nothing.
+func (b *lockedBooking) over(now time.Time) bool {
+	return b.EndAt.Valid && !now.Before(b.EndAt.Time.Add(time.Duration(b.snap.BufferAfterMinutes)*time.Minute))
+}
+
 // actorInfo is who makes a change.
 type actorInfo struct {
 	userID    string // empty for the system
@@ -101,10 +108,14 @@ func bookingChanged[V any](current V, err error) error {
 func moveBooking(ctx context.Context, tx pgx.Tx, w *repository.OutboxWriter, b lockedBooking, ch statusChange, by actorInfo, now time.Time) error {
 	q := repository.Queries(tx)
 	from := booking.Status(b.Status)
+	var completedAt pgtype.Timestamptz
+	if ch.to == booking.Completed {
+		completedAt = repository.Timestamptz(now)
+	}
 	version, err := q.MoveBooking(ctx, sqlcgen.MoveBookingParams{
 		ID: b.ID, FromStatus: string(from), Version: b.Version, ToStatus: string(ch.to), PaymentStatus: ch.payment,
 		ExpiresAt: repository.OptionalTimestamptz(ch.expiresAt), StatusReason: repository.OptionalText(ch.reason),
-		PenaltyAppliedAt: repository.OptionalTimestamptz(ch.penaltyAt), Now: repository.Timestamptz(now),
+		PenaltyAppliedAt: repository.OptionalTimestamptz(ch.penaltyAt), CompletedAt: completedAt, Now: repository.Timestamptz(now),
 	})
 	if err != nil {
 		return fmt.Errorf("move booking %s to %s: %w", b.ID, ch.to, err)
@@ -148,7 +159,7 @@ func moveBooking(ctx context.Context, tx pgx.Tx, w *repository.OutboxWriter, b l
 	if err := emitBooking(ctx, tx, w, ch.event, b.ID, b.ProviderID, ch.to, version); err != nil {
 		return err
 	}
-	if !ended {
+	if !ended || b.over(now) {
 		return nil
 	}
 	return emitAvailabilityChanged(ctx, tx, w, b.ProviderID, []string{b.StaffID}, nil)
@@ -286,22 +297,24 @@ func (s *BookingService) cancelAsCustomer(ctx context.Context, tx pgx.Tx, b lock
 	if pre.Consequence != provider.ConsequenceStrike {
 		return nil
 	}
-	account := b.BookingAccountID.String
-	insert := func() error {
-		activates, expires := booking.StrikeTimes(now)
-		return repository.Queries(tx).InsertPenaltyStrike(ctx, sqlcgen.InsertPenaltyStrikeParams{
-			ID: id.New(id.Strike), UserID: account, BookingID: b.ID,
-			ActivatesAt: repository.Timestamptz(activates), ExpiresAt: repository.Timestamptz(expires),
-			Now: repository.Timestamptz(now),
-		})
+	if by.role != booking.ActorManageLink {
+		return insertPenaltyStrike(ctx, tx, b, now)
 	}
-	var err error
-	if by.role == booking.ActorManageLink {
-		// The link sees one booking; the strike belongs to its account.
-		err = repository.InCustomerScope(ctx, tx, account, repository.Scope{Kind: repository.ScopeToken, BookingID: b.ID}, insert)
-	} else {
-		err = insert()
-	}
+	// The link sees one booking; the strike belongs to its account.
+	return repository.InCustomerScope(ctx, tx, b.BookingAccountID.String,
+		repository.Scope{Kind: repository.ScopeToken, BookingID: b.ID},
+		func() error { return insertPenaltyStrike(ctx, tx, b, now) })
+}
+
+// insertPenaltyStrike gives the booking's account a strike that counts once
+// the penalty can no longer be disputed. It runs in the customer's scope.
+func insertPenaltyStrike(ctx context.Context, tx pgx.Tx, b lockedBooking, now time.Time) error {
+	activates, expires := booking.StrikeTimes(now)
+	err := repository.Queries(tx).InsertPenaltyStrike(ctx, sqlcgen.InsertPenaltyStrikeParams{
+		ID: id.New(id.Strike), UserID: b.BookingAccountID.String, BookingID: b.ID,
+		ActivatesAt: repository.Timestamptz(activates), ExpiresAt: repository.Timestamptz(expires),
+		Now: repository.Timestamptz(now),
+	})
 	if err != nil {
 		return fmt.Errorf("insert strike: %w", err)
 	}
@@ -325,31 +338,39 @@ func (b *lockedBooking) cancellationPreview(now time.Time) (CancellationPreview,
 	}, nil
 }
 
-// CheckDesk lets owners and receptionists of the business through. Provider
-// writes call it before their transaction, so that 401 MFA_REQUIRED can carry
-// its details; the transaction checks again.
-func (s *BookingService) CheckDesk(ctx context.Context, c Caller, providerID string) error {
-	return inProviderTx(ctx, s.d.DB, c, providerID, DeskOnly, s.d.Clock.Now(),
+// CheckMember lets members of the business with the given access through.
+// Provider writes call it before their transaction, so that 401 MFA_REQUIRED
+// can carry its details; the transaction checks again.
+func (s *BookingService) CheckMember(ctx context.Context, c Caller, providerID string, access Access) error {
+	return inProviderTx(ctx, s.d.DB, c, providerID, access, s.d.Clock.Now(),
 		func(context.Context, pgx.Tx, Member) error { return nil })
 }
 
-// deskBooking resolves the caller and locks a booking of the business.
+// deskBooking resolves an owner or receptionist and locks a booking of the
+// business.
 func (s *BookingService) deskBooking(ctx context.Context, tx pgx.Tx, c Caller, providerID, bookingID string, now time.Time) (lockedBooking, actorInfo, error) {
-	m, err := resolveMember(ctx, tx, c, providerID, DeskOnly, now)
+	b, m, err := s.memberBooking(ctx, tx, c, providerID, bookingID, DeskOnly, now)
+	return b, actorInfo{c.UserID, booking.Actor(m.Role), c.RequestID}, err
+}
+
+// memberBooking resolves the caller and locks a booking of the business. The
+// staff role reaches its own calendar's bookings only.
+func (s *BookingService) memberBooking(ctx context.Context, tx pgx.Tx, c Caller, providerID, bookingID string, access Access, now time.Time) (lockedBooking, Member, error) {
+	m, err := resolveMember(ctx, tx, c, providerID, access, now)
 	if errors.Is(err, errMFANeeded) {
 		err = errs.New(errs.MFARequired)
 	}
 	if err != nil {
-		return lockedBooking{}, actorInfo{}, err
+		return lockedBooking{}, m, err
 	}
 	b, err := lockBooking(ctx, repository.Queries(tx), bookingID, now)
 	if err != nil {
-		return b, actorInfo{}, err
+		return b, m, err
 	}
-	if b.ProviderID != providerID {
-		return b, actorInfo{}, errs.New(errs.NotFound)
+	if b.ProviderID != providerID || (m.Role == provider.RoleStaff && b.StaffID != m.StaffID) {
+		return b, m, errs.New(errs.NotFound)
 	}
-	return b, actorInfo{c.UserID, booking.Actor(m.Role), c.RequestID}, nil
+	return b, m, nil
 }
 
 // Approve accepts a request (S08-T02). With the deposit still owed the booking
@@ -390,13 +411,24 @@ func (s *BookingService) Decline(ctx context.Context, tx pgx.Tx, c Caller, provi
 	})
 }
 
-// CancelByProvider cancels a confirmed booking before it starts (S08-T05). The
-// reliability_events table arrives in S10, which backfills these cancellations
-// from booking_history.
+// CancelByProvider cancels a confirmed booking before it starts (S08-T05). It
+// counts against the business, except inside an incident (S19-T04).
 func (s *BookingService) CancelByProvider(ctx context.Context, tx pgx.Tx, c Caller, providerID, bookingID string, expectedVersion int, reason string) (BookingView, error) {
-	return s.endByDesk(ctx, tx, c, providerID, bookingID, expectedVersion, reason, statusChange{
+	out, err := s.endByDesk(ctx, tx, c, providerID, bookingID, expectedVersion, reason, statusChange{
 		to: booking.Cancelled, action: "cancelled", event: EventBookingCancelled,
 	})
+	if err != nil {
+		return out, err
+	}
+	err = repository.Queries(tx).InsertReliabilityEvent(ctx, sqlcgen.InsertReliabilityEventParams{
+		ID: id.New(id.ReliabilityEvent), ProviderID: providerID, BookingID: pgText(bookingID),
+		Kind: provider.ReliabilityCancellation, Weight: provider.ReliabilityWeights[provider.ReliabilityCancellation],
+		Now: repository.Timestamptz(s.d.Clock.Now()),
+	})
+	if err != nil {
+		return out, fmt.Errorf("insert reliability event: %w", err)
+	}
+	return out, nil
 }
 
 func (s *BookingService) endByDesk(ctx context.Context, tx pgx.Tx, c Caller, providerID, bookingID string, expectedVersion int, reason string, ch statusChange) (BookingView, error) {

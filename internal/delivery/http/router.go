@@ -38,6 +38,7 @@ type Server struct {
 	providers    *usecase.ProviderService
 	availability *usecase.AvailabilityService
 	bookings     *usecase.BookingService
+	attachments  *usecase.AttachmentService
 	idempotency  *IdempotencyRunner
 	limiter      Limiter
 	cookieSecure bool
@@ -53,6 +54,7 @@ type ServerDeps struct {
 	Providers    *usecase.ProviderService
 	Availability *usecase.AvailabilityService
 	Bookings     *usecase.BookingService
+	Attachments  *usecase.AttachmentService
 	Idempotency  *IdempotencyRunner
 	// Limiter counts what only a handler can attribute; nil means no limit.
 	Limiter      Limiter
@@ -74,6 +76,7 @@ func NewServer(d ServerDeps) *Server {
 		providers:    d.Providers,
 		availability: d.Availability,
 		bookings:     d.Bookings,
+		attachments:  d.Attachments,
 		idempotency:  d.Idempotency,
 		limiter:      d.Limiter,
 		cookieSecure: d.CookieSecure,
@@ -137,7 +140,7 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 		AccessLog(logger, o.Metrics),
 		Recover(logger),
 		CORS(o.CORSOrigins),
-		BodyLimit(MaxBodyBytes, logger),
+		bodyLimits(logger),
 		Compress,
 	)
 	if o.MinVersion != nil {

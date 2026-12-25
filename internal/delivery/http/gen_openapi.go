@@ -14,6 +14,21 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AttachmentSuccessEnvelopeSuccess.
+const (
+	AttachmentSuccessEnvelopeSuccessTrue AttachmentSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the AttachmentSuccessEnvelopeSuccess enum.
+func (e AttachmentSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case AttachmentSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AttendeeKind.
 const (
 	AttendeeKindDependent AttendeeKind = "dependent"
@@ -368,6 +383,27 @@ func (e ClaimCodeSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for CreateDisputeRequestClaimType.
+const (
+	CreateDisputeRequestClaimTypeAttendedProviderAbsent CreateDisputeRequestClaimType = "attended_provider_absent"
+	CreateDisputeRequestClaimTypeAttendedServed         CreateDisputeRequestClaimType = "attended_served"
+	CreateDisputeRequestClaimTypePenaltyIncorrect       CreateDisputeRequestClaimType = "penalty_incorrect"
+)
+
+// Valid indicates whether the value is a known member of the CreateDisputeRequestClaimType enum.
+func (e CreateDisputeRequestClaimType) Valid() bool {
+	switch e {
+	case CreateDisputeRequestClaimTypeAttendedProviderAbsent:
+		return true
+	case CreateDisputeRequestClaimTypeAttendedServed:
+		return true
+	case CreateDisputeRequestClaimTypePenaltyIncorrect:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeskAttendeeKind.
 const (
 	DeskAttendeeKindDependent DeskAttendeeKind = "dependent"
@@ -413,6 +449,75 @@ const (
 func (e DeskBookingSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case DeskBookingSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DisputeClaimType.
+const (
+	DisputeClaimTypeAttendedProviderAbsent DisputeClaimType = "attended_provider_absent"
+	DisputeClaimTypeAttendedServed         DisputeClaimType = "attended_served"
+	DisputeClaimTypePenaltyIncorrect       DisputeClaimType = "penalty_incorrect"
+)
+
+// Valid indicates whether the value is a known member of the DisputeClaimType enum.
+func (e DisputeClaimType) Valid() bool {
+	switch e {
+	case DisputeClaimTypeAttendedProviderAbsent:
+		return true
+	case DisputeClaimTypeAttendedServed:
+		return true
+	case DisputeClaimTypePenaltyIncorrect:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DisputeStatus.
+const (
+	Open     DisputeStatus = "open"
+	Resolved DisputeStatus = "resolved"
+)
+
+// Valid indicates whether the value is a known member of the DisputeStatus enum.
+func (e DisputeStatus) Valid() bool {
+	switch e {
+	case Open:
+		return true
+	case Resolved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DisputeSuccessEnvelopeSuccess.
+const (
+	DisputeSuccessEnvelopeSuccessTrue DisputeSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the DisputeSuccessEnvelopeSuccess enum.
+func (e DisputeSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case DisputeSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DisputesSuccessEnvelopeSuccess.
+const (
+	DisputesSuccessEnvelopeSuccessTrue DisputesSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the DisputesSuccessEnvelopeSuccess enum.
+func (e DisputesSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case DisputesSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -710,6 +815,24 @@ const (
 func (e HistoryPageSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case HistoryPageSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LateOutcomeRequestOutcome.
+const (
+	LateOutcomeRequestOutcomeNoShow    LateOutcomeRequestOutcome = "no_show"
+	LateOutcomeRequestOutcomeShortened LateOutcomeRequestOutcome = "shortened"
+)
+
+// Valid indicates whether the value is a known member of the LateOutcomeRequestOutcome enum.
+func (e LateOutcomeRequestOutcome) Valid() bool {
+	switch e {
+	case LateOutcomeRequestOutcomeNoShow:
+		return true
+	case LateOutcomeRequestOutcomeShortened:
 		return true
 	default:
 		return false
@@ -1124,6 +1247,21 @@ func (e ProviderBookingSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for ProviderFailureReportSuccessEnvelopeSuccess.
+const (
+	ProviderFailureReportSuccessEnvelopeSuccessTrue ProviderFailureReportSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ProviderFailureReportSuccessEnvelopeSuccess enum.
+func (e ProviderFailureReportSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ProviderFailureReportSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProviderPageBookingMode.
 const (
 	ProviderPageBookingModeApproval ProviderPageBookingMode = "approval"
@@ -1511,6 +1649,45 @@ func (e StaffSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for StrikeStatus.
+const (
+	StrikeStatusActive  StrikeStatus = "active"
+	StrikeStatusExpired StrikeStatus = "expired"
+	StrikeStatusPending StrikeStatus = "pending"
+	StrikeStatusVoided  StrikeStatus = "voided"
+)
+
+// Valid indicates whether the value is a known member of the StrikeStatus enum.
+func (e StrikeStatus) Valid() bool {
+	switch e {
+	case StrikeStatusActive:
+		return true
+	case StrikeStatusExpired:
+		return true
+	case StrikeStatusPending:
+		return true
+	case StrikeStatusVoided:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StrikesSuccessEnvelopeSuccess.
+const (
+	StrikesSuccessEnvelopeSuccessTrue StrikesSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the StrikesSuccessEnvelopeSuccess enum.
+func (e StrikesSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case StrikesSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SuccessEnvelopeSuccess.
 const (
 	SuccessEnvelopeSuccessTrue SuccessEnvelopeSuccess = true
@@ -1595,21 +1772,45 @@ func (e TimeOffKind) Valid() bool {
 	}
 }
 
+// Defines values for UploadAttachmentRequestPurpose.
+const (
+	Evidence             UploadAttachmentRequestPurpose = "evidence"
+	PaymentProof         UploadAttachmentRequestPurpose = "payment_proof"
+	ProviderPhoto        UploadAttachmentRequestPurpose = "provider_photo"
+	VerificationDocument UploadAttachmentRequestPurpose = "verification_document"
+)
+
+// Valid indicates whether the value is a known member of the UploadAttachmentRequestPurpose enum.
+func (e UploadAttachmentRequestPurpose) Valid() bool {
+	switch e {
+	case Evidence:
+		return true
+	case PaymentProof:
+		return true
+	case ProviderPhoto:
+		return true
+	case VerificationDocument:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserAccountStatus.
 const (
-	Active      UserAccountStatus = "active"
-	Anonymized  UserAccountStatus = "anonymized"
-	UnderReview UserAccountStatus = "under_review"
+	UserAccountStatusActive      UserAccountStatus = "active"
+	UserAccountStatusAnonymized  UserAccountStatus = "anonymized"
+	UserAccountStatusUnderReview UserAccountStatus = "under_review"
 )
 
 // Valid indicates whether the value is a known member of the UserAccountStatus enum.
 func (e UserAccountStatus) Valid() bool {
 	switch e {
-	case Active:
+	case UserAccountStatusActive:
 		return true
-	case Anonymized:
+	case UserAccountStatusAnonymized:
 		return true
-	case UnderReview:
+	case UserAccountStatusUnderReview:
 		return true
 	default:
 		return false
@@ -1676,6 +1877,21 @@ const (
 func (e SchedoraClient) Valid() bool {
 	switch e {
 	case SchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadAttachmentParamsXSchedoraClient.
+const (
+	UploadAttachmentParamsXSchedoraClientWeb UploadAttachmentParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the UploadAttachmentParamsXSchedoraClient enum.
+func (e UploadAttachmentParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case UploadAttachmentParamsXSchedoraClientWeb:
 		return true
 	default:
 		return false
@@ -1865,6 +2081,36 @@ const (
 func (e CancelBookingParamsXSchedoraClient) Valid() bool {
 	switch e {
 	case CancelBookingParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateDisputeParamsXSchedoraClient.
+const (
+	CreateDisputeParamsXSchedoraClientWeb CreateDisputeParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateDisputeParamsXSchedoraClient enum.
+func (e CreateDisputeParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateDisputeParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateProviderFailureReportParamsXSchedoraClient.
+const (
+	CreateProviderFailureReportParamsXSchedoraClientWeb CreateProviderFailureReportParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreateProviderFailureReportParamsXSchedoraClient enum.
+func (e CreateProviderFailureReportParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreateProviderFailureReportParamsXSchedoraClientWeb:
 		return true
 	default:
 		return false
@@ -2087,6 +2333,21 @@ func (e ApproveBookingParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for RecordArrivalParamsXSchedoraClient.
+const (
+	RecordArrivalParamsXSchedoraClientWeb RecordArrivalParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RecordArrivalParamsXSchedoraClient enum.
+func (e RecordArrivalParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case RecordArrivalParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CancelProviderBookingParamsXSchedoraClient.
 const (
 	CancelProviderBookingParamsXSchedoraClientWeb CancelProviderBookingParamsXSchedoraClient = "web"
@@ -2102,6 +2363,21 @@ func (e CancelProviderBookingParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for CompleteBookingParamsXSchedoraClient.
+const (
+	CompleteBookingParamsXSchedoraClientWeb CompleteBookingParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CompleteBookingParamsXSchedoraClient enum.
+func (e CompleteBookingParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CompleteBookingParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeclineBookingParamsXSchedoraClient.
 const (
 	DeclineBookingParamsXSchedoraClientWeb DeclineBookingParamsXSchedoraClient = "web"
@@ -2111,6 +2387,36 @@ const (
 func (e DeclineBookingParamsXSchedoraClient) Valid() bool {
 	switch e {
 	case DeclineBookingParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RecordLateOutcomeParamsXSchedoraClient.
+const (
+	RecordLateOutcomeParamsXSchedoraClientWeb RecordLateOutcomeParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RecordLateOutcomeParamsXSchedoraClient enum.
+func (e RecordLateOutcomeParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case RecordLateOutcomeParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MarkNoShowParamsXSchedoraClient.
+const (
+	MarkNoShowParamsXSchedoraClientWeb MarkNoShowParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the MarkNoShowParamsXSchedoraClient enum.
+func (e MarkNoShowParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case MarkNoShowParamsXSchedoraClientWeb:
 		return true
 	default:
 		return false
@@ -2357,6 +2663,22 @@ func (e CreateQuoteParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Attachment defines model for Attachment.
+type Attachment struct {
+	ContentType string `json:"content_type"`
+	Id          string `json:"id"`
+	SizeBytes   int    `json:"size_bytes"`
+}
+
+// AttachmentSuccessEnvelope defines model for AttachmentSuccessEnvelope.
+type AttachmentSuccessEnvelope struct {
+	Data    Attachment                       `json:"data"`
+	Success AttachmentSuccessEnvelopeSuccess `json:"success"`
+}
+
+// AttachmentSuccessEnvelopeSuccess defines model for AttachmentSuccessEnvelope.Success.
+type AttachmentSuccessEnvelopeSuccess bool
+
 // Attendee defines model for Attendee.
 type Attendee struct {
 	CreatedAt     time.Time    `json:"created_at"`
@@ -2431,30 +2753,34 @@ type AvailabilitySuccessEnvelopeSuccess bool
 // Booking defines model for Booking.
 type Booking struct {
 	// Appointment Half-open range [start, end) in UTC.
-	Appointment  TimeRange `json:"appointment"`
-	ArrivalNotes *string   `json:"arrival_notes"`
-	Attendee     NamedRef  `json:"attendee"`
+	Appointment  TimeRange  `json:"appointment"`
+	ArrivalNotes *string    `json:"arrival_notes"`
+	ArrivedAt    *time.Time `json:"arrived_at"`
+	Attendee     NamedRef   `json:"attendee"`
 
 	// AwaitingApproval The business still has to answer this request; false when it only waits for its deposit.
-	AwaitingApproval bool                 `json:"awaiting_approval"`
-	Balance          Money                `json:"balance"`
-	CreatedAt        time.Time            `json:"created_at"`
-	ExpiresAt        *time.Time           `json:"expires_at"`
-	Id               string               `json:"id"`
-	Location         BookingLocation      `json:"location"`
-	OpenDispute      bool                 `json:"open_dispute"`
-	OpenReport       bool                 `json:"open_report"`
-	PaymentStatus    BookingPaymentStatus `json:"payment_status"`
-	Policy           BookingPolicy        `json:"policy"`
-	Provider         BookingProvider      `json:"provider"`
-	Service          BookingService       `json:"service"`
-	Snapshot         BookingSnapshot      `json:"snapshot"`
-	Staff            NamedRef             `json:"staff"`
-	Status           BookingStatus        `json:"status"`
-	StatusReason     *string              `json:"status_reason"`
-	TimeZone         string               `json:"time_zone"`
-	UpdatedAt        time.Time            `json:"updated_at"`
-	Version          int                  `json:"version"`
+	AwaitingApproval bool      `json:"awaiting_approval"`
+	Balance          Money     `json:"balance"`
+	CreatedAt        time.Time `json:"created_at"`
+
+	// DisputeUntil Set while the booking carries a penalty. Until then it can be disputed.
+	DisputeUntil  *time.Time           `json:"dispute_until"`
+	ExpiresAt     *time.Time           `json:"expires_at"`
+	Id            string               `json:"id"`
+	Location      BookingLocation      `json:"location"`
+	OpenDispute   bool                 `json:"open_dispute"`
+	OpenReport    bool                 `json:"open_report"`
+	PaymentStatus BookingPaymentStatus `json:"payment_status"`
+	Policy        BookingPolicy        `json:"policy"`
+	Provider      BookingProvider      `json:"provider"`
+	Service       BookingService       `json:"service"`
+	Snapshot      BookingSnapshot      `json:"snapshot"`
+	Staff         NamedRef             `json:"staff"`
+	Status        BookingStatus        `json:"status"`
+	StatusReason  *string              `json:"status_reason"`
+	TimeZone      string               `json:"time_zone"`
+	UpdatedAt     time.Time            `json:"updated_at"`
+	Version       int                  `json:"version"`
 }
 
 // BookingPaymentStatus defines model for Booking.PaymentStatus.
@@ -2687,6 +3013,16 @@ type CreateBookingRequest struct {
 	Start              time.Time `json:"start"`
 }
 
+// CreateDisputeRequest defines model for CreateDisputeRequest.
+type CreateDisputeRequest struct {
+	AttachmentIds *[]string                     `json:"attachment_ids,omitempty"`
+	ClaimType     CreateDisputeRequestClaimType `json:"claim_type"`
+	Reason        string                        `json:"reason"`
+}
+
+// CreateDisputeRequestClaimType defines model for CreateDisputeRequest.ClaimType.
+type CreateDisputeRequestClaimType string
+
 // CreateMemberInviteRequest defines model for CreateMemberInviteRequest.
 type CreateMemberInviteRequest struct {
 	Role    string  `json:"role"`
@@ -2714,6 +3050,12 @@ type CreateProviderBookingRequest struct {
 	// StaffId Leave out for any available staff.
 	StaffId *string   `json:"staff_id,omitempty"`
 	Start   time.Time `json:"start"`
+}
+
+// CreateProviderFailureReportRequest defines model for CreateProviderFailureReportRequest.
+type CreateProviderFailureReportRequest struct {
+	AttachmentIds *[]string `json:"attachment_ids,omitempty"`
+	Description   string    `json:"description"`
 }
 
 // CreateProviderRequest defines model for CreateProviderRequest.
@@ -2800,6 +3142,46 @@ type DeskBookingSuccessEnvelope struct {
 // DeskBookingSuccessEnvelopeSuccess defines model for DeskBookingSuccessEnvelope.Success.
 type DeskBookingSuccessEnvelopeSuccess bool
 
+// Dispute defines model for Dispute.
+type Dispute struct {
+	AttachmentIds  []string         `json:"attachment_ids"`
+	BookingId      string           `json:"booking_id"`
+	ClaimType      DisputeClaimType `json:"claim_type"`
+	CreatedAt      time.Time        `json:"created_at"`
+	Id             string           `json:"id"`
+	Outcome        *string          `json:"outcome"`
+	Reason         string           `json:"reason"`
+	ResolutionNote *string          `json:"resolution_note"`
+	ResolvedAt     *time.Time       `json:"resolved_at"`
+	Status         DisputeStatus    `json:"status"`
+}
+
+// DisputeClaimType defines model for Dispute.ClaimType.
+type DisputeClaimType string
+
+// DisputeStatus defines model for Dispute.Status.
+type DisputeStatus string
+
+// DisputeSuccessEnvelope defines model for DisputeSuccessEnvelope.
+type DisputeSuccessEnvelope struct {
+	Data    Dispute                       `json:"data"`
+	Success DisputeSuccessEnvelopeSuccess `json:"success"`
+}
+
+// DisputeSuccessEnvelopeSuccess defines model for DisputeSuccessEnvelope.Success.
+type DisputeSuccessEnvelopeSuccess bool
+
+// DisputesSuccessEnvelope defines model for DisputesSuccessEnvelope.
+type DisputesSuccessEnvelope struct {
+	Data struct {
+		Items []Dispute `json:"items"`
+	} `json:"data"`
+	Success DisputesSuccessEnvelopeSuccess `json:"success"`
+}
+
+// DisputesSuccessEnvelopeSuccess defines model for DisputesSuccessEnvelope.Success.
+type DisputesSuccessEnvelopeSuccess bool
+
 // EmptySuccessEnvelope defines model for EmptySuccessEnvelope.
 type EmptySuccessEnvelope struct {
 	Data    map[string]any              `json:"data"`
@@ -2884,6 +3266,21 @@ type LatLng struct {
 	Lat float64 `json:"lat"`
 	Lng float64 `json:"lng"`
 }
+
+// LateOutcomeRequest defines model for LateOutcomeRequest.
+type LateOutcomeRequest struct {
+	ExpectedVersion int `json:"expected_version"`
+
+	// NewEnd Required to shorten. At least 5 minutes from now and not after the booked end.
+	NewEnd  *time.Time                `json:"new_end,omitempty"`
+	Outcome LateOutcomeRequestOutcome `json:"outcome"`
+
+	// Reason Shown to the customer.
+	Reason string `json:"reason"`
+}
+
+// LateOutcomeRequestOutcome defines model for LateOutcomeRequest.Outcome.
+type LateOutcomeRequestOutcome string
 
 // LinkedIdentity defines model for LinkedIdentity.
 type LinkedIdentity struct {
@@ -3162,6 +3559,9 @@ type ProviderBooking struct {
 	Claimable     bool                         `json:"claimable"`
 	CreatedByRole ProviderBookingCreatedByRole `json:"created_by_role"`
 
+	// GraceMinutes How long after the start a customer counts as late.
+	GraceMinutes int `json:"grace_minutes"`
+
 	// History The latest 20 entries, newest first.
 	History        []HistoryEntry `json:"history"`
 	OverrideReason *string        `json:"override_reason"`
@@ -3181,6 +3581,27 @@ type ProviderBookingSuccessEnvelope struct {
 
 // ProviderBookingSuccessEnvelopeSuccess defines model for ProviderBookingSuccessEnvelope.Success.
 type ProviderBookingSuccessEnvelopeSuccess bool
+
+// ProviderFailureReport defines model for ProviderFailureReport.
+type ProviderFailureReport struct {
+	AttachmentIds  []string   `json:"attachment_ids"`
+	BookingId      string     `json:"booking_id"`
+	CreatedAt      time.Time  `json:"created_at"`
+	Description    string     `json:"description"`
+	Id             string     `json:"id"`
+	ResolutionNote *string    `json:"resolution_note"`
+	ResolvedAt     *time.Time `json:"resolved_at"`
+	Status         string     `json:"status"`
+}
+
+// ProviderFailureReportSuccessEnvelope defines model for ProviderFailureReportSuccessEnvelope.
+type ProviderFailureReportSuccessEnvelope struct {
+	Data    ProviderFailureReport                       `json:"data"`
+	Success ProviderFailureReportSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ProviderFailureReportSuccessEnvelopeSuccess defines model for ProviderFailureReportSuccessEnvelope.Success.
+type ProviderFailureReportSuccessEnvelopeSuccess bool
 
 // ProviderPage defines model for ProviderPage.
 type ProviderPage struct {
@@ -3628,6 +4049,34 @@ type StaffTime struct {
 	StaffId string    `json:"staff_id"`
 }
 
+// Strike defines model for Strike.
+type Strike struct {
+	ActivatesAt  time.Time    `json:"activates_at"`
+	BookingId    *string      `json:"booking_id"`
+	ExpiresAt    time.Time    `json:"expires_at"`
+	Id           string       `json:"id"`
+	Status       StrikeStatus `json:"status"`
+	VoidedReason *string      `json:"voided_reason"`
+}
+
+// StrikeStatus defines model for Strike.Status.
+type StrikeStatus string
+
+// Strikes defines model for Strikes.
+type Strikes struct {
+	ActiveCount int      `json:"active_count"`
+	Items       []Strike `json:"items"`
+}
+
+// StrikesSuccessEnvelope defines model for StrikesSuccessEnvelope.
+type StrikesSuccessEnvelope struct {
+	Data    Strikes                       `json:"data"`
+	Success StrikesSuccessEnvelopeSuccess `json:"success"`
+}
+
+// StrikesSuccessEnvelopeSuccess defines model for StrikesSuccessEnvelope.Success.
+type StrikesSuccessEnvelopeSuccess bool
+
 // SuccessEnvelope defines model for SuccessEnvelope.
 type SuccessEnvelope struct {
 	Data    map[string]any         `json:"data"`
@@ -3765,6 +4214,15 @@ type UpdateServiceRequest struct {
 	Sensitive           *bool   `json:"sensitive,omitempty"`
 }
 
+// UploadAttachmentRequest defines model for UploadAttachmentRequest.
+type UploadAttachmentRequest struct {
+	File    openapi_types.File             `json:"file"`
+	Purpose UploadAttachmentRequestPurpose `json:"purpose"`
+}
+
+// UploadAttachmentRequestPurpose defines model for UploadAttachmentRequest.Purpose.
+type UploadAttachmentRequestPurpose string
+
 // User defines model for User.
 type User struct {
 	AccountStatus  UserAccountStatus `json:"account_status"`
@@ -3835,6 +4293,9 @@ type InternalError = ErrorEnvelope
 // NotFound defines model for NotFound.
 type NotFound = ErrorEnvelope
 
+// PayloadTooLarge defines model for PayloadTooLarge.
+type PayloadTooLarge = ErrorEnvelope
+
 // RateLimited defines model for RateLimited.
 type RateLimited = ErrorEnvelope
 
@@ -3847,8 +4308,20 @@ type Unauthenticated = ErrorEnvelope
 // Unprocessable defines model for Unprocessable.
 type Unprocessable = ErrorEnvelope
 
+// UnsupportedMediaType defines model for UnsupportedMediaType.
+type UnsupportedMediaType = ErrorEnvelope
+
 // ValidationFailed defines model for ValidationFailed.
 type ValidationFailed = ErrorEnvelope
+
+// UploadAttachmentParams defines parameters for UploadAttachment.
+type UploadAttachmentParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient UploadAttachmentParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// UploadAttachmentParamsXSchedoraClient defines parameters for UploadAttachment.
+type UploadAttachmentParamsXSchedoraClient string
 
 // ClaimAttendeeParams defines parameters for ClaimAttendee.
 type ClaimAttendeeParams struct {
@@ -3978,12 +4451,36 @@ type CancelBookingParams struct {
 // CancelBookingParamsXSchedoraClient defines parameters for CancelBooking.
 type CancelBookingParamsXSchedoraClient string
 
+// CreateDisputeParams defines parameters for CreateDispute.
+type CreateDisputeParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateDisputeParamsXSchedoraClient `json:"X-Schedora-Client"`
+
+	// IdempotencyKey Generated once per user action and reused on retries (TSP 5.6).
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateDisputeParamsXSchedoraClient defines parameters for CreateDispute.
+type CreateDisputeParamsXSchedoraClient string
+
 // ListBookingHistoryParams defines parameters for ListBookingHistory.
 type ListBookingHistoryParams struct {
 	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// CreateProviderFailureReportParams defines parameters for CreateProviderFailureReport.
+type CreateProviderFailureReportParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreateProviderFailureReportParamsXSchedoraClient `json:"X-Schedora-Client"`
+
+	// IdempotencyKey Generated once per user action and reused on retries (TSP 5.6).
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CreateProviderFailureReportParamsXSchedoraClient defines parameters for CreateProviderFailureReport.
+type CreateProviderFailureReportParamsXSchedoraClient string
 
 // RescheduleBookingParams defines parameters for RescheduleBooking.
 type RescheduleBookingParams struct {
@@ -4164,6 +4661,18 @@ type ApproveBookingParams struct {
 // ApproveBookingParamsXSchedoraClient defines parameters for ApproveBooking.
 type ApproveBookingParamsXSchedoraClient string
 
+// RecordArrivalParams defines parameters for RecordArrival.
+type RecordArrivalParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient RecordArrivalParamsXSchedoraClient `json:"X-Schedora-Client"`
+
+	// IdempotencyKey Generated once per user action and reused on retries (TSP 5.6).
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RecordArrivalParamsXSchedoraClient defines parameters for RecordArrival.
+type RecordArrivalParamsXSchedoraClient string
+
 // CancelProviderBookingParams defines parameters for CancelProviderBooking.
 type CancelProviderBookingParams struct {
 	// XSchedoraClient Required on every state-changing request (CSRF check).
@@ -4176,6 +4685,18 @@ type CancelProviderBookingParams struct {
 // CancelProviderBookingParamsXSchedoraClient defines parameters for CancelProviderBooking.
 type CancelProviderBookingParamsXSchedoraClient string
 
+// CompleteBookingParams defines parameters for CompleteBooking.
+type CompleteBookingParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CompleteBookingParamsXSchedoraClient `json:"X-Schedora-Client"`
+
+	// IdempotencyKey Generated once per user action and reused on retries (TSP 5.6).
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// CompleteBookingParamsXSchedoraClient defines parameters for CompleteBooking.
+type CompleteBookingParamsXSchedoraClient string
+
 // DeclineBookingParams defines parameters for DeclineBooking.
 type DeclineBookingParams struct {
 	// XSchedoraClient Required on every state-changing request (CSRF check).
@@ -4187,6 +4708,30 @@ type DeclineBookingParams struct {
 
 // DeclineBookingParamsXSchedoraClient defines parameters for DeclineBooking.
 type DeclineBookingParamsXSchedoraClient string
+
+// RecordLateOutcomeParams defines parameters for RecordLateOutcome.
+type RecordLateOutcomeParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient RecordLateOutcomeParamsXSchedoraClient `json:"X-Schedora-Client"`
+
+	// IdempotencyKey Generated once per user action and reused on retries (TSP 5.6).
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// RecordLateOutcomeParamsXSchedoraClient defines parameters for RecordLateOutcome.
+type RecordLateOutcomeParamsXSchedoraClient string
+
+// MarkNoShowParams defines parameters for MarkNoShow.
+type MarkNoShowParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient MarkNoShowParamsXSchedoraClient `json:"X-Schedora-Client"`
+
+	// IdempotencyKey Generated once per user action and reused on retries (TSP 5.6).
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// MarkNoShowParamsXSchedoraClient defines parameters for MarkNoShow.
+type MarkNoShowParamsXSchedoraClient string
 
 // RescheduleProviderBookingParams defines parameters for RescheduleProviderBooking.
 type RescheduleProviderBookingParams struct {
@@ -4393,6 +4938,9 @@ type GetStaffFeedParams struct {
 	Key *string `form:"key,omitempty" json:"key,omitempty"`
 }
 
+// UploadAttachmentMultipartRequestBody defines body for UploadAttachment for multipart/form-data ContentType.
+type UploadAttachmentMultipartRequestBody = UploadAttachmentRequest
+
 // ClaimAttendeeJSONRequestBody defines body for ClaimAttendee for application/json ContentType.
 type ClaimAttendeeJSONRequestBody = ClaimAttendeeRequest
 
@@ -4407,6 +4955,12 @@ type CreateBookingJSONRequestBody = CreateBookingRequest
 
 // CancelBookingJSONRequestBody defines body for CancelBooking for application/json ContentType.
 type CancelBookingJSONRequestBody = CancelBookingRequest
+
+// CreateDisputeJSONRequestBody defines body for CreateDispute for application/json ContentType.
+type CreateDisputeJSONRequestBody = CreateDisputeRequest
+
+// CreateProviderFailureReportJSONRequestBody defines body for CreateProviderFailureReport for application/json ContentType.
+type CreateProviderFailureReportJSONRequestBody = CreateProviderFailureReportRequest
 
 // RescheduleBookingJSONRequestBody defines body for RescheduleBooking for application/json ContentType.
 type RescheduleBookingJSONRequestBody = RescheduleBookingRequest
@@ -4432,11 +4986,23 @@ type CreateProviderBookingJSONRequestBody = CreateProviderBookingRequest
 // ApproveBookingJSONRequestBody defines body for ApproveBooking for application/json ContentType.
 type ApproveBookingJSONRequestBody = BookingVersionRequest
 
+// RecordArrivalJSONRequestBody defines body for RecordArrival for application/json ContentType.
+type RecordArrivalJSONRequestBody = BookingVersionRequest
+
 // CancelProviderBookingJSONRequestBody defines body for CancelProviderBooking for application/json ContentType.
 type CancelProviderBookingJSONRequestBody = BookingReasonRequest
 
+// CompleteBookingJSONRequestBody defines body for CompleteBooking for application/json ContentType.
+type CompleteBookingJSONRequestBody = BookingVersionRequest
+
 // DeclineBookingJSONRequestBody defines body for DeclineBooking for application/json ContentType.
 type DeclineBookingJSONRequestBody = BookingReasonRequest
+
+// RecordLateOutcomeJSONRequestBody defines body for RecordLateOutcome for application/json ContentType.
+type RecordLateOutcomeJSONRequestBody = LateOutcomeRequest
+
+// MarkNoShowJSONRequestBody defines body for MarkNoShow for application/json ContentType.
+type MarkNoShowJSONRequestBody = BookingReasonRequest
 
 // RescheduleProviderBookingJSONRequestBody defines body for RescheduleProviderBooking for application/json ContentType.
 type RescheduleProviderBookingJSONRequestBody = RescheduleProviderBookingRequest
@@ -4482,6 +5048,12 @@ type ServerInterface interface {
 	// GetReadyz Readiness check for PostgreSQL and Redis
 	// (GET /readyz)
 	GetReadyz(w http.ResponseWriter, r *http.Request)
+	// UploadAttachment Upload a file
+	// (POST /v1/attachments)
+	UploadAttachment(w http.ResponseWriter, r *http.Request, params UploadAttachmentParams)
+	// GetAttachment Open a file
+	// (GET /v1/attachments/{attachment_id})
+	GetAttachment(w http.ResponseWriter, r *http.Request, attachmentId string)
 	// ClaimAttendee Claim a walk-in profile with a code from the front desk
 	// (POST /v1/attendee-claims)
 	ClaimAttendee(w http.ResponseWriter, r *http.Request, params ClaimAttendeeParams)
@@ -4527,9 +5099,18 @@ type ServerInterface interface {
 	// PreviewCancellation What cancelling now would cost the customer
 	// (GET /v1/bookings/{booking_id}/cancellation-preview)
 	PreviewCancellation(w http.ResponseWriter, r *http.Request, bookingId string)
+	// ListDisputes The dispute of the customer's own booking, if any
+	// (GET /v1/bookings/{booking_id}/disputes)
+	ListDisputes(w http.ResponseWriter, r *http.Request, bookingId string)
+	// CreateDispute Contest a no-show or a late-cancellation penalty
+	// (POST /v1/bookings/{booking_id}/disputes)
+	CreateDispute(w http.ResponseWriter, r *http.Request, bookingId string, params CreateDisputeParams)
 	// ListBookingHistory What happened to a booking, newest first
 	// (GET /v1/bookings/{booking_id}/history)
 	ListBookingHistory(w http.ResponseWriter, r *http.Request, bookingId string, params ListBookingHistoryParams)
+	// CreateProviderFailureReport Report that the business did not serve the customer
+	// (POST /v1/bookings/{booking_id}/provider-failure-reports)
+	CreateProviderFailureReport(w http.ResponseWriter, r *http.Request, bookingId string, params CreateProviderFailureReportParams)
 	// RescheduleBooking Move the customer's own confirmed booking
 	// (POST /v1/bookings/{booking_id}/reschedule)
 	RescheduleBooking(w http.ResponseWriter, r *http.Request, bookingId string, params RescheduleBookingParams)
@@ -4572,6 +5153,9 @@ type ServerInterface interface {
 	// RevokeMySession Revoke one session of the signed-in user
 	// (DELETE /v1/me/sessions/{session_id})
 	RevokeMySession(w http.ResponseWriter, r *http.Request, sessionId openapi_types.UUID, params RevokeMySessionParams)
+	// ListStrikes Strikes of the signed-in customer, newest first
+	// (GET /v1/me/strikes)
+	ListStrikes(w http.ResponseWriter, r *http.Request)
 	// GetMemberInvite Show what a member invite grants before joining
 	// (GET /v1/member-invites/{token})
 	GetMemberInvite(w http.ResponseWriter, r *http.Request, token string)
@@ -4608,12 +5192,24 @@ type ServerInterface interface {
 	// ApproveBooking Accept a booking request
 	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/approve)
 	ApproveBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params ApproveBookingParams)
+	// RecordArrival Record that the customer is here
+	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/arrival)
+	RecordArrival(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params RecordArrivalParams)
 	// CancelProviderBooking Cancel a confirmed booking before it starts
 	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/cancel)
 	CancelProviderBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params CancelProviderBookingParams)
+	// CompleteBooking Record that the service was given
+	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/complete)
+	CompleteBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params CompleteBookingParams)
 	// DeclineBooking Refuse a booking request with a reason
 	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/decline)
 	DeclineBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params DeclineBookingParams)
+	// RecordLateOutcome Shorten the service of a late customer or mark the booking as missed
+	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/late-outcome)
+	RecordLateOutcome(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params RecordLateOutcomeParams)
+	// MarkNoShow Record that the customer did not come
+	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/no-show)
+	MarkNoShow(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params MarkNoShowParams)
 	// RescheduleProviderBooking Move a confirmed booking for the business
 	// (POST /v1/providers/{provider_id}/bookings/{booking_id}/reschedule)
 	RescheduleProviderBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params RescheduleProviderBookingParams)
@@ -4712,6 +5308,18 @@ func (_ Unimplemented) GetReadyz(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// UploadAttachment Upload a file
+// (POST /v1/attachments)
+func (_ Unimplemented) UploadAttachment(w http.ResponseWriter, r *http.Request, params UploadAttachmentParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAttachment Open a file
+// (GET /v1/attachments/{attachment_id})
+func (_ Unimplemented) GetAttachment(w http.ResponseWriter, r *http.Request, attachmentId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ClaimAttendee Claim a walk-in profile with a code from the front desk
 // (POST /v1/attendee-claims)
 func (_ Unimplemented) ClaimAttendee(w http.ResponseWriter, r *http.Request, params ClaimAttendeeParams) {
@@ -4802,9 +5410,27 @@ func (_ Unimplemented) PreviewCancellation(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListDisputes The dispute of the customer's own booking, if any
+// (GET /v1/bookings/{booking_id}/disputes)
+func (_ Unimplemented) ListDisputes(w http.ResponseWriter, r *http.Request, bookingId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateDispute Contest a no-show or a late-cancellation penalty
+// (POST /v1/bookings/{booking_id}/disputes)
+func (_ Unimplemented) CreateDispute(w http.ResponseWriter, r *http.Request, bookingId string, params CreateDisputeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListBookingHistory What happened to a booking, newest first
 // (GET /v1/bookings/{booking_id}/history)
 func (_ Unimplemented) ListBookingHistory(w http.ResponseWriter, r *http.Request, bookingId string, params ListBookingHistoryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateProviderFailureReport Report that the business did not serve the customer
+// (POST /v1/bookings/{booking_id}/provider-failure-reports)
+func (_ Unimplemented) CreateProviderFailureReport(w http.ResponseWriter, r *http.Request, bookingId string, params CreateProviderFailureReportParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -4892,6 +5518,12 @@ func (_ Unimplemented) RevokeMySession(w http.ResponseWriter, r *http.Request, s
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListStrikes Strikes of the signed-in customer, newest first
+// (GET /v1/me/strikes)
+func (_ Unimplemented) ListStrikes(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetMemberInvite Show what a member invite grants before joining
 // (GET /v1/member-invites/{token})
 func (_ Unimplemented) GetMemberInvite(w http.ResponseWriter, r *http.Request, token string) {
@@ -4964,15 +5596,39 @@ func (_ Unimplemented) ApproveBooking(w http.ResponseWriter, r *http.Request, pr
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RecordArrival Record that the customer is here
+// (POST /v1/providers/{provider_id}/bookings/{booking_id}/arrival)
+func (_ Unimplemented) RecordArrival(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params RecordArrivalParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // CancelProviderBooking Cancel a confirmed booking before it starts
 // (POST /v1/providers/{provider_id}/bookings/{booking_id}/cancel)
 func (_ Unimplemented) CancelProviderBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params CancelProviderBookingParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// CompleteBooking Record that the service was given
+// (POST /v1/providers/{provider_id}/bookings/{booking_id}/complete)
+func (_ Unimplemented) CompleteBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params CompleteBookingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DeclineBooking Refuse a booking request with a reason
 // (POST /v1/providers/{provider_id}/bookings/{booking_id}/decline)
 func (_ Unimplemented) DeclineBooking(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params DeclineBookingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RecordLateOutcome Shorten the service of a late customer or mark the booking as missed
+// (POST /v1/providers/{provider_id}/bookings/{booking_id}/late-outcome)
+func (_ Unimplemented) RecordLateOutcome(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params RecordLateOutcomeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MarkNoShow Record that the customer did not come
+// (POST /v1/providers/{provider_id}/bookings/{booking_id}/no-show)
+func (_ Unimplemented) MarkNoShow(w http.ResponseWriter, r *http.Request, providerId string, bookingId string, params MarkNoShowParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5166,6 +5822,77 @@ func (siw *ServerInterfaceWrapper) GetReadyz(w http.ResponseWriter, r *http.Requ
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReadyz(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadAttachment operation middleware
+func (siw *ServerInterfaceWrapper) UploadAttachment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadAttachmentParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient UploadAttachmentParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadAttachment(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAttachment operation middleware
+func (siw *ServerInterfaceWrapper) GetAttachment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "attachment_id" -------------
+	var attachmentId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "attachment_id", chi.URLParam(r, "attachment_id"), &attachmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attachment_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAttachment(w, r, attachmentId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5924,6 +6651,109 @@ func (siw *ServerInterfaceWrapper) PreviewCancellation(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// ListDisputes operation middleware
+func (siw *ServerInterfaceWrapper) ListDisputes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDisputes(w, r, bookingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateDispute operation middleware
+func (siw *ServerInterfaceWrapper) CreateDispute(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateDisputeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateDisputeParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateDispute(w, r, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListBookingHistory operation middleware
 func (siw *ServerInterfaceWrapper) ListBookingHistory(w http.ResponseWriter, r *http.Request) {
 
@@ -5970,6 +6800,83 @@ func (siw *ServerInterfaceWrapper) ListBookingHistory(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListBookingHistory(w, r, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProviderFailureReport operation middleware
+func (siw *ServerInterfaceWrapper) CreateProviderFailureReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateProviderFailureReportParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreateProviderFailureReportParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProviderFailureReport(w, r, bookingId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6604,6 +7511,20 @@ func (siw *ServerInterfaceWrapper) RevokeMySession(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeMySession(w, r, sessionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListStrikes operation middleware
+func (siw *ServerInterfaceWrapper) ListStrikes(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStrikes(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7270,6 +8191,92 @@ func (siw *ServerInterfaceWrapper) ApproveBooking(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// RecordArrival operation middleware
+func (siw *ServerInterfaceWrapper) RecordArrival(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RecordArrivalParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient RecordArrivalParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordArrival(w, r, providerId, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CancelProviderBooking operation middleware
 func (siw *ServerInterfaceWrapper) CancelProviderBooking(w http.ResponseWriter, r *http.Request) {
 
@@ -7356,6 +8363,92 @@ func (siw *ServerInterfaceWrapper) CancelProviderBooking(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// CompleteBooking operation middleware
+func (siw *ServerInterfaceWrapper) CompleteBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CompleteBookingParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CompleteBookingParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteBooking(w, r, providerId, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeclineBooking operation middleware
 func (siw *ServerInterfaceWrapper) DeclineBooking(w http.ResponseWriter, r *http.Request) {
 
@@ -7433,6 +8526,178 @@ func (siw *ServerInterfaceWrapper) DeclineBooking(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DeclineBooking(w, r, providerId, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordLateOutcome operation middleware
+func (siw *ServerInterfaceWrapper) RecordLateOutcome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RecordLateOutcomeParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient RecordLateOutcomeParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordLateOutcome(w, r, providerId, bookingId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MarkNoShow operation middleware
+func (siw *ServerInterfaceWrapper) MarkNoShow(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", chi.URLParam(r, "booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params MarkNoShowParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient MarkNoShowParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	// ------------- Required header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = IdempotencyKey
+
+	} else {
+		err := fmt.Errorf("Header parameter Idempotency-Key is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "Idempotency-Key", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MarkNoShow(w, r, providerId, bookingId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9197,6 +10462,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/v1/bookings/{booking_id}/availability", wrapper.GetRescheduleTimes)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/bookings/{booking_id}/disputes", wrapper.ListDisputes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/bookings/{booking_id}/disputes", wrapper.CreateDispute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/bookings/{booking_id}/provider-failure-reports", wrapper.CreateProviderFailureReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/attachments", wrapper.UploadAttachment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/attachments/{attachment_id}", wrapper.GetAttachment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/strikes", wrapper.ListStrikes)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/bookings/{booking_id}/reschedule", wrapper.RescheduleBooking)
 	})
 	r.Group(func(r chi.Router) {
@@ -9210,6 +10493,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/providers/{provider_id}/bookings/{booking_id}/cancel", wrapper.CancelProviderBooking)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/bookings/{booking_id}/arrival", wrapper.RecordArrival)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/bookings/{booking_id}/late-outcome", wrapper.RecordLateOutcome)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/bookings/{booking_id}/complete", wrapper.CompleteBooking)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/providers/{provider_id}/bookings/{booking_id}/no-show", wrapper.MarkNoShow)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/providers/{provider_id}/bookings/{booking_id}/reschedule", wrapper.RescheduleProviderBooking)

@@ -10,6 +10,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Attachment struct {
+	ID          string             `json:"id"`
+	OwnerUserID string             `json:"owner_user_id"`
+	Purpose     string             `json:"purpose"`
+	ObjectKey   string             `json:"object_key"`
+	ContentType string             `json:"content_type"`
+	SizeBytes   int32              `json:"size_bytes"`
+	Sha256      []byte             `json:"sha256"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	DeletedAt   pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type AttendeeProfile struct {
 	ID              string             `json:"id"`
 	Kind            string             `json:"kind"`
@@ -101,6 +113,23 @@ type ClaimMiss struct {
 	ID        pgtype.UUID        `json:"id"`
 	UserID    string             `json:"user_id"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type Dispute struct {
+	ID               string             `json:"id"`
+	BookingID        string             `json:"booking_id"`
+	StrikeID         pgtype.Text        `json:"strike_id"`
+	UserID           string             `json:"user_id"`
+	ClaimType        string             `json:"claim_type"`
+	WindowEndsAt     pgtype.Timestamptz `json:"window_ends_at"`
+	Reason           string             `json:"reason"`
+	AttachmentIds    []string           `json:"attachment_ids"`
+	Status           string             `json:"status"`
+	Outcome          pgtype.Text        `json:"outcome"`
+	ResolvedByUserID pgtype.Text        `json:"resolved_by_user_id"`
+	ResolutionNote   pgtype.Text        `json:"resolution_note"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	ResolvedAt       pgtype.Timestamptz `json:"resolved_at"`
 }
 
 type IdempotencyKey struct {
@@ -273,6 +302,19 @@ type Provider struct {
 	DeletedAt                    pgtype.Timestamptz `json:"deleted_at"`
 }
 
+type ProviderFailureReport struct {
+	ID               string             `json:"id"`
+	BookingID        string             `json:"booking_id"`
+	UserID           string             `json:"user_id"`
+	Description      string             `json:"description"`
+	AttachmentIds    []string           `json:"attachment_ids"`
+	Status           string             `json:"status"`
+	ResolvedByUserID pgtype.Text        `json:"resolved_by_user_id"`
+	ResolutionNote   pgtype.Text        `json:"resolution_note"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	ResolvedAt       pgtype.Timestamptz `json:"resolved_at"`
+}
+
 type PublicHoliday struct {
 	ID                string             `json:"id"`
 	Name              string             `json:"name"`
@@ -280,6 +322,16 @@ type PublicHoliday struct {
 	Tentative         bool               `json:"tentative"`
 	ConfirmedAt       pgtype.Timestamptz `json:"confirmed_at"`
 	PreviousLocalDate pgtype.Date        `json:"previous_local_date"`
+}
+
+type ReliabilityEvent struct {
+	ID         string             `json:"id"`
+	ProviderID string             `json:"provider_id"`
+	BookingID  pgtype.Text        `json:"booking_id"`
+	Kind       string             `json:"kind"`
+	Weight     pgtype.Numeric     `json:"weight"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	VoidedAt   pgtype.Timestamptz `json:"voided_at"`
 }
 
 type Reminder struct {

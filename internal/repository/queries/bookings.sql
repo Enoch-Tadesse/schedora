@@ -66,7 +66,7 @@ SELECT
     landmark, sub_city, woreda, time_zone, booking_mode, response_window_minutes,
     approval_cutoff_minutes, deposit_window_minutes, min_notice_minutes, max_advance_days,
     max_future_bookings_per_customer, require_verified_phone, payment_instructions,
-    default_policy_version_id
+    default_policy_version_id, grace_minutes
 FROM providers
 WHERE id = @id AND deleted_at IS NULL;
 
@@ -147,6 +147,7 @@ SELECT
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.payment_status, b.snapshot, b.operational, b.created_at,
+    b.arrived_at, b.penalty_applied_at,
     EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
 FROM bookings b
 WHERE b.id = @id
@@ -160,9 +161,28 @@ SET status             = @to_status,
     expires_at         = sqlc.narg('expires_at'),
     status_reason      = sqlc.narg('status_reason'),
     penalty_applied_at = sqlc.narg('penalty_applied_at'),
+    completed_at       = sqlc.narg('completed_at'),
     version            = version + 1,
     updated_at         = @now
 WHERE id = @id AND status = @from_status AND version = @version
+RETURNING version;
+
+-- name: RecordArrival :one
+UPDATE bookings
+SET arrived_at = @now, version = version + 1, updated_at = @now
+WHERE id = @id AND status = 'confirmed' AND version = @version AND arrived_at IS NULL
+RETURNING version;
+
+-- name: ShortenBooking :one
+-- Both ranges end earlier by the same amount, so the cleanup time stays.
+UPDATE bookings
+SET appointment_during   = tstzrange(lower(appointment_during), @new_end::timestamptz, '[)'),
+    staff_blocked_during = tstzrange(
+        lower(staff_blocked_during),
+        upper(staff_blocked_during) - (upper(appointment_during) - @new_end::timestamptz), '[)'),
+    version              = version + 1,
+    updated_at           = @now
+WHERE id = @id AND status = 'confirmed' AND version = @version
 RETURNING version;
 
 -- name: GetBookingPlace :one
@@ -274,7 +294,10 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
-    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved,
+    b.arrived_at, b.penalty_applied_at,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = b.id AND d.status = 'open') AS open_dispute
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -289,7 +312,10 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
-    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved,
+    b.arrived_at, b.penalty_applied_at,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = b.id AND d.status = 'open') AS open_dispute
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -310,7 +336,10 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
-    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved,
+    b.arrived_at, b.penalty_applied_at,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = b.id AND d.status = 'open') AS open_dispute
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
@@ -334,7 +363,10 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
     b.payment_status, b.status_reason, b.created_at, b.updated_at,
-    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved
+    EXISTS (SELECT 1 FROM booking_history h WHERE h.booking_id = b.id AND h.action = 'approved') AS approved,
+    b.arrived_at, b.penalty_applied_at,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (SELECT 1 FROM disputes d WHERE d.booking_id = b.id AND d.status = 'open') AS open_dispute
 FROM bookings b
 JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id

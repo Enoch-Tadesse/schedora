@@ -9,7 +9,8 @@ SELECT
     upper(b.appointment_during)::timestamptz AS end_at,
     lower(b.staff_blocked_during)::timestamptz AS blocked_start_at,
     upper(b.staff_blocked_during)::timestamptz AS blocked_end_at,
-    b.snapshot, a.display_name AS attendee_name, a.phone_e164, a.phone_verified
+    b.snapshot, a.display_name AS attendee_name, a.phone_e164, a.phone_verified,
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report
 FROM bookings b
 JOIN attendee_profiles a ON a.id = b.attendee_id
 WHERE b.provider_id = @provider_id
@@ -23,8 +24,9 @@ ORDER BY lower(b.appointment_during), b.id;
 -- What the business sees of a booking besides the Booking itself.
 SELECT
     b.created_by_role, b.override_reason, a.kind, a.phone_e164, a.phone_verified,
-    (a.kind = 'walk_in' AND a.claimed_by_user_id IS NULL)::boolean AS claimable
+    (a.kind = 'walk_in' AND a.claimed_by_user_id IS NULL)::boolean AS claimable, p.grace_minutes
 FROM bookings b
+JOIN providers p ON p.id = b.provider_id
 JOIN attendee_profiles a ON a.id = b.attendee_id
 WHERE b.id = @id AND b.provider_id = @provider_id;
 

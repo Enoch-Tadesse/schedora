@@ -22,11 +22,13 @@ import (
 	"github.com/schedora/schedora/internal/platform/id"
 	"github.com/schedora/schedora/internal/platform/metrics"
 	"github.com/schedora/schedora/internal/platform/redact"
+	"github.com/schedora/schedora/internal/usecase"
 )
 
 // Request limits (TSP §4.1).
 const (
 	MaxBodyBytes      = 64 << 10
+	MaxUploadBytes    = usecase.MaxAttachmentBytes + 64<<10 // a file and its form
 	compressThreshold = 1024
 )
 
@@ -209,6 +211,21 @@ func BodyLimit(limit int64, logger *slog.Logger) func(http.Handler) http.Handler
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// bodyLimits gives file uploads room for the largest file and everything else
+// MaxBodyBytes.
+func bodyLimits(logger *slog.Logger) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		small, large := BodyLimit(MaxBodyBytes, logger)(next), BodyLimit(MaxUploadBytes, logger)(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost && r.URL.Path == attachmentsPath {
+				large.ServeHTTP(w, r)
+				return
+			}
+			small.ServeHTTP(w, r)
 		})
 	}
 }

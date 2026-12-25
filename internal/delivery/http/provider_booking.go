@@ -42,11 +42,15 @@ func deskWrite[T any](s *Server, w http.ResponseWriter, r *http.Request, provide
 
 // deskCaller lets owners and receptionists of the business through.
 func (s *Server) deskCaller(w http.ResponseWriter, r *http.Request, providerID string) (usecase.Caller, bool) {
+	return s.memberCaller(w, r, providerID, usecase.DeskOnly)
+}
+
+func (s *Server) memberCaller(w http.ResponseWriter, r *http.Request, providerID string, access usecase.Access) (usecase.Caller, bool) {
 	c, ok := s.bookingCaller(w, r)
 	if !ok {
 		return c, false
 	}
-	if err := s.bookings.CheckDesk(r.Context(), c, providerID); err != nil {
+	if err := s.bookings.CheckMember(r.Context(), c, providerID, access); err != nil {
 		WriteError(w, r, s.logger, err)
 		return c, false
 	}
@@ -102,6 +106,45 @@ func (s *Server) RescheduleProviderBooking(w http.ResponseWriter, r *http.Reques
 			ExpectedVersion: b.ExpectedVersion, Start: b.Start, StaffID: derefString(b.StaffId),
 			Reason: b.Reason, OverrideReason: derefString(b.OverrideReason),
 		}, limits)
+	})
+}
+
+// memberWrite runs an idempotent write for any member of the business.
+func memberWrite[T any](s *Server, w http.ResponseWriter, r *http.Request, providerID string, fn func(ctx context.Context, tx pgx.Tx, c usecase.Caller, body T) (usecase.BookingView, error)) {
+	c, ok := s.memberCaller(w, r, providerID, usecase.AnyMember)
+	if !ok {
+		return
+	}
+	serveDesk(s, w, r, c, providerID, http.StatusOK, fn)
+}
+
+// RecordArrival handles POST /v1/providers/{provider_id}/bookings/{booking_id}/arrival.
+func (s *Server) RecordArrival(w http.ResponseWriter, r *http.Request, providerID, bookingID string, _ RecordArrivalParams) {
+	memberWrite(s, w, r, providerID, func(ctx context.Context, tx pgx.Tx, c usecase.Caller, b BookingVersionRequest) (usecase.BookingView, error) {
+		return s.bookings.RecordArrival(ctx, tx, c, providerID, bookingID, b.ExpectedVersion)
+	})
+}
+
+// RecordLateOutcome handles POST /v1/providers/{provider_id}/bookings/{booking_id}/late-outcome.
+func (s *Server) RecordLateOutcome(w http.ResponseWriter, r *http.Request, providerID, bookingID string, _ RecordLateOutcomeParams) {
+	memberWrite(s, w, r, providerID, func(ctx context.Context, tx pgx.Tx, c usecase.Caller, b LateOutcomeRequest) (usecase.BookingView, error) {
+		return s.bookings.LateOutcome(ctx, tx, c, providerID, bookingID, usecase.LateOutcomeRequest{
+			ExpectedVersion: b.ExpectedVersion, Outcome: string(b.Outcome), NewEnd: b.NewEnd, Reason: b.Reason,
+		})
+	})
+}
+
+// CompleteBooking handles POST /v1/providers/{provider_id}/bookings/{booking_id}/complete.
+func (s *Server) CompleteBooking(w http.ResponseWriter, r *http.Request, providerID, bookingID string, _ CompleteBookingParams) {
+	memberWrite(s, w, r, providerID, func(ctx context.Context, tx pgx.Tx, c usecase.Caller, b BookingVersionRequest) (usecase.BookingView, error) {
+		return s.bookings.Complete(ctx, tx, c, providerID, bookingID, b.ExpectedVersion)
+	})
+}
+
+// MarkNoShow handles POST /v1/providers/{provider_id}/bookings/{booking_id}/no-show.
+func (s *Server) MarkNoShow(w http.ResponseWriter, r *http.Request, providerID, bookingID string, _ MarkNoShowParams) {
+	memberWrite(s, w, r, providerID, func(ctx context.Context, tx pgx.Tx, c usecase.Caller, b BookingReasonRequest) (usecase.BookingView, error) {
+		return s.bookings.MarkNoShow(ctx, tx, c, providerID, bookingID, b.ExpectedVersion, b.Reason)
 	})
 }
 

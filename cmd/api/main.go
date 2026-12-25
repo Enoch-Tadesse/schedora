@@ -26,6 +26,7 @@ import (
 	"github.com/schedora/schedora/internal/platform/metrics"
 	"github.com/schedora/schedora/internal/platform/oidc"
 	"github.com/schedora/schedora/internal/platform/ratelimit"
+	"github.com/schedora/schedora/internal/platform/storage"
 	"github.com/schedora/schedora/internal/repository"
 	"github.com/schedora/schedora/internal/usecase"
 )
@@ -121,7 +122,13 @@ func run() error {
 		VerifiedPhoneAvailable: cfg.Features.VerifiedPhoneRequirement,
 	})
 
+	files, err := newStorage(ctx, cfg, clk, logger)
+	if err != nil {
+		return err
+	}
+
 	server := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
+		Attachments:  usecase.NewAttachmentService(db, clk, files),
 		Logger:       logger,
 		Postgres:     deliveryhttp.PingFunc(pool.Ping),
 		Redis:        deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
@@ -145,7 +152,8 @@ func run() error {
 		Limiter: limiter,
 		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute).
 			Merge(deliveryhttp.AvailabilityRateLimits()).
-			Merge(deliveryhttp.BookingRateLimits()),
+			Merge(deliveryhttp.BookingRateLimits()).
+			Merge(deliveryhttp.CaseRateLimits()),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,
@@ -184,4 +192,31 @@ func serve(srv *http.Server, name string, logger *slog.Logger, errCh chan<- erro
 		logger.Error("server failed", "server", name, "error", err)
 		errCh <- fmt.Errorf("%s server: %w", name, err)
 	}
+}
+
+// newStorage connects uploads to the object store. The server writes to its
+// internal address; links are signed for the one browsers use.
+func newStorage(ctx context.Context, cfg platform.Config, clk clock.Clock, logger *slog.Logger) (*storage.Client, error) {
+	o := storage.Options{
+		PublicURL: cfg.Storage.Endpoint, Region: cfg.Storage.Region, Bucket: cfg.Storage.Bucket,
+		AccessKey: cfg.Storage.AccessKey, SecretKey: cfg.Storage.SecretKey,
+	}
+	internal, err := storage.NewPresigner(o, clk)
+	if err != nil {
+		return nil, err
+	}
+	if cfg.Storage.PublicURL != "" {
+		o.PublicURL = cfg.Storage.PublicURL
+	}
+	public, err := storage.NewPresigner(o, clk)
+	if err != nil {
+		return nil, err
+	}
+	files := storage.NewClient(internal, public)
+	if cfg.AppEnv == platform.EnvDevelopment {
+		if err := files.CreateBucket(ctx); err != nil {
+			logger.Warn("uploads will fail until the bucket exists", "bucket", cfg.Storage.Bucket, "error", err)
+		}
+	}
+	return files, nil
 }

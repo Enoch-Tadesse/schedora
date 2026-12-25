@@ -76,6 +76,21 @@ func run() error {
 		return err
 	})
 
+	finished := worker.NewAutoCompletion(db)
+	go worker.Every(ctx, 15*time.Minute, "auto_completion", logger, func(ctx context.Context) error {
+		_, err := finished.RunOnce(ctx)
+		return err
+	})
+	penalties := worker.NewPenaltySettlement(db, repository.NewSettingsReader(db), logger)
+	go worker.Every(ctx, 15*time.Minute, "penalty_settlement", logger, func(ctx context.Context) error {
+		_, err := penalties.RunOnce(ctx)
+		return err
+	})
+	go worker.Daily(ctx, clock.System{}, 2*time.Hour, "strike_expiry", logger, func(ctx context.Context) error {
+		_, err := worker.ExpireStrikes(ctx, db)
+		return err
+	})
+
 	mux := http.NewServeMux()
 	mux.Handle("GET /metrics", m.Registry.Handler())
 	metricsSrv := &http.Server{Addr: cfg.WorkerMetricsAddr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}

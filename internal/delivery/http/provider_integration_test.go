@@ -43,6 +43,7 @@ type providerHarness struct {
 	db        *repository.DB
 	providers *usecase.ProviderService
 	bookings  *usecase.BookingService
+	files     *memStore
 	logger    *slog.Logger
 	metrics   *metrics.App
 	jwt       *auth.JWTManager
@@ -100,8 +101,10 @@ func newProviderHarness(t *testing.T) *providerHarness {
 		DB: db, Clock: clk, Logger: logger, Settings: repository.NewSettingsReader(db), Cursors: cursorSigner,
 		APIBaseURL: "https://api.schedora.test", WebBaseURL: "https://schedora.test", VerifiedPhoneAvailable: true,
 	})
+	files := newMemStore()
 	srv := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
 		Logger:       logger,
+		Attachments:  usecase.NewAttachmentService(db, clk, files),
 		Postgres:     deliveryhttp.PingFunc(appPool.Ping),
 		Providers:    providers,
 		Availability: usecase.NewAvailabilityService(usecase.AvailabilityDeps{DB: db, Clock: clk, Logger: logger}),
@@ -118,7 +121,7 @@ func newProviderHarness(t *testing.T) *providerHarness {
 	t.Cleanup(apiSrv.Close)
 
 	return &providerHarness{
-		tdb: tdb, ownerPool: ownerPool, db: db, providers: providers, bookings: bookings, logger: logger, metrics: m,
+		tdb: tdb, ownerPool: ownerPool, db: db, providers: providers, bookings: bookings, files: files, logger: logger, metrics: m,
 		jwt: jwtMgr, clock: clk, apiSrv: apiSrv,
 	}
 }
