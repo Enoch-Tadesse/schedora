@@ -1444,6 +1444,7 @@ button.cal-gap:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .unread-dot {
