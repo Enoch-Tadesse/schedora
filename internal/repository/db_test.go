@@ -225,3 +225,15 @@ func TestInTx_DoesNotRetryOtherErrors(t *testing.T) {
 		t.Errorf("calls = %d, want 1", calls)
 	}
 }
+
+func TestNewPool_StopsStatementsAfterFiveSeconds(t *testing.T) {
+	t.Parallel()
+	pool := testutil.NewTestDB(t).PoolAs(t, "schedora_app")
+	var got string
+	if err := pool.QueryRow(context.Background(), "SHOW statement_timeout").Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+	if got != "5s" {
+		t.Errorf("statement_timeout = %s, want 5s", got)
+	}
+}
