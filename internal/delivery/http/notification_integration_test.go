@@ -827,6 +827,32 @@ func TestPushSubscriptions_BelongToWhoeverIsSignedIn(t *testing.T) {
 	}
 }
 
+// A lost phone that is signed out from another device gets nothing any more,
+// neither what is on its way nor what comes later.
+func TestPushSubscriptions_EndWithTheirSession(t *testing.T) {
+	t.Parallel()
+	r := newNotifyRig(t)
+	tn := r.bookableTenant(t, "lost-phone")
+	r.exec(t, `UPDATE providers SET max_future_bookings_per_customer = 9 WHERE id = $1`, tn.providerID)
+	c, att := r.newCustomer(t, "Selam")
+	signIn := func(name string) (caller, string) {
+		on := caller{userID: c.userID, session: id.NewUUID()}
+		r.exec(t, `INSERT INTO sessions (id, user_id, refresh_token_hash, device_label, ip_prefix, created_at, last_used_at, expires_at)
+			VALUES ($1, $2, $3, $4, '10.0.0.0/24', $5, $5, $6)`, on.session, c.userID, []byte(on.session), name, r.clock.Now(), r.clock.Now().Add(24*time.Hour))
+		return on, r.device(t, on, name)
+	}
+	lost, lostPhone := signIn("lost")
+	_, kept := signIn("kept")
+	r.mustBook(t, c, bookBody(tn, att, nextTue(t, "10:00"), nil))
+	r.dispatch(t)
+	r.exec(t, `UPDATE sessions SET revoked_at = $2 WHERE id = $1`, lost.session, r.clock.Now())
+	r.sendPushes(t)
+	r.mustBook(t, c, bookBody(tn, att, nextTue(t, "11:00"), nil))
+	r.work(t)
+	expectTitles(t, "lost phone", r.push.to(lostPhone))
+	expectTitles(t, "other phone", r.push.to(kept), "Booking confirmed", "Booking confirmed")
+}
+
 // S12-T01: rows stay with the people they belong to, whatever the query asks.
 func TestNotificationsRLS(t *testing.T) {
 	t.Parallel()

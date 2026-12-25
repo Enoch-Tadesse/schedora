@@ -96,8 +96,9 @@ func (s *Server) CreatePushSubscription(w http.ResponseWriter, r *http.Request, 
 	if !s.decode(w, r, &b) {
 		return
 	}
+	p, _ := PrincipalFrom(r.Context())
 	out, created, err := s.notifications.Subscribe(r.Context(), c.UserID, usecase.SubscribeRequest{
-		Endpoint: b.Endpoint, P256dh: b.Keys.P256dh, Auth: b.Keys.Auth, Platform: string(b.Platform),
+		SessionID: p.SessionID, Endpoint: b.Endpoint, P256dh: b.Keys.P256dh, Auth: b.Keys.Auth, Platform: string(b.Platform),
 	})
 	status := http.StatusOK
 	if created {

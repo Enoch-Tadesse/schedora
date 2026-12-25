@@ -167,6 +167,8 @@ func (s *NotificationService) PublicKey() PublicKeyView { return PublicKeyView{K
 
 // SubscribeRequest is a browser's push subscription.
 type SubscribeRequest struct {
+	// SessionID is the sign-in the browser belongs to; its pushes end with it.
+	SessionID                        string
 	Endpoint, P256dh, Auth, Platform string
 }
 
@@ -190,7 +192,7 @@ func (s *NotificationService) Subscribe(ctx context.Context, userID string, r Su
 	created := false
 	err := s.asUser(ctx, userID, func(ctx context.Context, tx pgx.Tx, _ *sqlcgen.Queries) (err error) {
 		out.ID, created, err = repository.SavePushSubscription(ctx, tx, repository.PushSubscription{
-			ID: id.New(id.PushSubscription), UserID: userID, Endpoint: r.Endpoint, P256dh: r.P256dh, Auth: r.Auth, Platform: r.Platform,
+			ID: id.New(id.PushSubscription), UserID: userID, SessionID: r.SessionID, Endpoint: r.Endpoint, P256dh: r.P256dh, Auth: r.Auth, Platform: r.Platform,
 		}, s.d.Clock.Now())
 		return err
 	})

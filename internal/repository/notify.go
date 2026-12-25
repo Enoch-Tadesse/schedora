@@ -10,14 +10,14 @@ import (
 
 // PushSubscription is a browser to save.
 type PushSubscription struct {
-	ID, UserID, Endpoint, P256dh, Auth, Platform string
+	ID, UserID, SessionID, Endpoint, P256dh, Auth, Platform string
 }
 
 // SavePushSubscription saves a browser, or moves a known one to its new
 // account, and returns its ID.
 func SavePushSubscription(ctx context.Context, tx pgx.Tx, s PushSubscription, now time.Time) (subscriptionID string, created bool, err error) {
-	err = tx.QueryRow(ctx, `SELECT subscription_id, created FROM push_subscription_save($1, $2, $3, $4, $5, $6, $7)`,
-		s.ID, s.UserID, s.Endpoint, s.P256dh, s.Auth, s.Platform, now.UTC()).Scan(&subscriptionID, &created)
+	err = tx.QueryRow(ctx, `SELECT subscription_id, created FROM push_subscription_save($1, $2, $3, $4, $5, $6, $7, $8)`,
+		s.ID, s.UserID, s.SessionID, s.Endpoint, s.P256dh, s.Auth, s.Platform, now.UTC()).Scan(&subscriptionID, &created)
 	return subscriptionID, created, MapError(err)
 }
 

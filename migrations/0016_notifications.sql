@@ -34,6 +34,9 @@ CREATE TABLE push_subscriptions (
     p256dh          text        NOT NULL,
     auth_secret     text        NOT NULL,
     platform        text        NOT NULL CHECK (platform IN ('android', 'ios', 'desktop')),
+    -- The sign-in that saved the device; revoking it ends the pushes. No
+    -- foreign key: old sessions are purged, their devices are not.
+    session_id      uuid        NOT NULL,
     last_success_at timestamptz,
     created_at      timestamptz NOT NULL,
     deleted_at      timestamptz,
@@ -41,6 +44,7 @@ CREATE TABLE push_subscriptions (
 );
 
 CREATE INDEX push_subscriptions_user_idx ON push_subscriptions (user_id) WHERE deleted_at IS NULL;
+CREATE INDEX push_subscriptions_session_idx ON push_subscriptions (session_id) WHERE deleted_at IS NULL;
 
 CREATE TABLE push_deliveries (
     id              text        PRIMARY KEY CHECK (id LIKE 'pdl\_%'),
@@ -139,7 +143,8 @@ CREATE POLICY action_tokens_scope ON action_tokens FOR ALL TO schedora_app
 -- another account signs in on it, the device and everything still on its way
 -- to it leave the previous account. An account keeps its 10 newest devices.
 CREATE FUNCTION push_subscription_save(
-    p_id text, p_user_id text, p_endpoint text, p_p256dh text, p_auth_secret text, p_platform text, p_now timestamptz
+    p_id text, p_user_id text, p_session_id uuid, p_endpoint text, p_p256dh text, p_auth_secret text, p_platform text,
+    p_now timestamptz
 )
     RETURNS TABLE (subscription_id text, created boolean)
     LANGUAGE plpgsql
@@ -152,8 +157,8 @@ BEGIN
     IF p_user_id IS DISTINCT FROM app_current_user_id() THEN
         RAISE EXCEPTION 'push_subscription_save: not the current user' USING ERRCODE = '42501';
     END IF;
-    INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth_secret, platform, created_at)
-    VALUES (p_id, p_user_id, p_endpoint, p_p256dh, p_auth_secret, p_platform, p_now)
+    INSERT INTO push_subscriptions (id, user_id, session_id, endpoint, p256dh, auth_secret, platform, created_at)
+    VALUES (p_id, p_user_id, p_session_id, p_endpoint, p_p256dh, p_auth_secret, p_platform, p_now)
     ON CONFLICT (endpoint) DO NOTHING;
     IF FOUND THEN
         subscription_id := p_id;
@@ -165,7 +170,7 @@ BEGIN
             WHERE d.subscription_id = v_existing.id AND d.status = 'pending';
         END IF;
         UPDATE push_subscriptions s
-        SET user_id = p_user_id, p256dh = p_p256dh, auth_secret = p_auth_secret, platform = p_platform,
+        SET user_id = p_user_id, session_id = p_session_id, p256dh = p_p256dh, auth_secret = p_auth_secret, platform = p_platform,
             created_at = CASE WHEN s.user_id = p_user_id AND s.deleted_at IS NULL THEN s.created_at ELSE p_now END,
             deleted_at = NULL
         WHERE s.id = v_existing.id;
@@ -179,10 +184,33 @@ BEGIN
         ORDER BY o.created_at DESC, o.id
         OFFSET 9
     );
+    -- An access token outlives its revoked session by a few minutes.
+    UPDATE push_subscriptions s SET deleted_at = p_now
+    WHERE s.id = subscription_id
+      AND EXISTS (SELECT 1 FROM sessions e WHERE e.id = p_session_id AND e.revoked_at IS NOT NULL);
     RETURN NEXT;
 END
 $$;
 -- +goose StatementEnd
+
+-- +goose StatementBegin
+-- Signing a device out ends its pushes, however the session was revoked. What
+-- is still on its way is dropped by the sender.
+CREATE FUNCTION push_subscriptions_end_with_session() RETURNS trigger
+    LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = public, pg_temp
+AS $$
+BEGIN
+    UPDATE push_subscriptions SET deleted_at = NEW.revoked_at WHERE session_id = NEW.id AND deleted_at IS NULL;
+    RETURN NULL;
+END
+$$;
+-- +goose StatementEnd
+
+CREATE TRIGGER sessions_end_push AFTER UPDATE OF revoked_at ON sessions
+    FOR EACH ROW WHEN (OLD.revoked_at IS NULL AND NEW.revoked_at IS NOT NULL)
+    EXECUTE FUNCTION push_subscriptions_end_with_session();
 
 -- +goose StatementBegin
 -- A device showed a push. The caller has checked the signed receipt token.
@@ -239,20 +267,23 @@ AS $$
 $$;
 -- +goose StatementEnd
 
-REVOKE ALL ON FUNCTION push_subscription_save(text, text, text, text, text, text, timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION push_subscription_save(text, text, uuid, text, text, text, text, timestamptz) FROM PUBLIC;
+REVOKE ALL ON FUNCTION push_subscriptions_end_with_session() FROM PUBLIC;
 REVOKE ALL ON FUNCTION push_receipt(text, timestamptz) FROM PUBLIC;
 REVOKE ALL ON FUNCTION user_has_push(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION action_token_lookup(bytea) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION push_subscription_save(text, text, text, text, text, text, timestamptz) TO schedora_app;
+GRANT EXECUTE ON FUNCTION push_subscription_save(text, text, uuid, text, text, text, text, timestamptz) TO schedora_app;
 GRANT EXECUTE ON FUNCTION push_receipt(text, timestamptz) TO schedora_app;
 GRANT EXECUTE ON FUNCTION user_has_push(text) TO schedora_app;
 GRANT EXECUTE ON FUNCTION action_token_lookup(bytea) TO schedora_app;
 
 -- +goose Down
+DROP TRIGGER IF EXISTS sessions_end_push ON sessions;
+DROP FUNCTION IF EXISTS push_subscriptions_end_with_session();
 DROP FUNCTION IF EXISTS action_token_lookup(bytea);
 DROP FUNCTION IF EXISTS user_has_push(text);
 DROP FUNCTION IF EXISTS push_receipt(text, timestamptz);
-DROP FUNCTION IF EXISTS push_subscription_save(text, text, text, text, text, text, timestamptz);
+DROP FUNCTION IF EXISTS push_subscription_save(text, text, uuid, text, text, text, text, timestamptz);
 DROP INDEX IF EXISTS outbox_events_aggregate_idx;
 DROP INDEX IF EXISTS reminders_queued_idx;
 DROP INDEX IF EXISTS reminders_notification_idx;

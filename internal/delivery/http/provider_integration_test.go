@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"cmp"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -56,6 +57,8 @@ type providerHarness struct {
 type caller struct {
 	userID string
 	mfa    bool
+	// session is the session in the token; a made-up one when empty.
+	session string
 }
 
 var anonymous = caller{}
@@ -188,7 +191,7 @@ func (h *providerHarness) doKey(t *testing.T, c caller, method, path, key string
 			at := now.Add(-time.Minute)
 			mfaAt = &at
 		}
-		token, err := h.jwt.SignAccess(c.userID, id.NewUUID(), "customer", mfaAt, now)
+		token, err := h.jwt.SignAccess(c.userID, cmp.Or(c.session, id.NewUUID()), "customer", mfaAt, now)
 		if err != nil {
 			t.Fatal(err)
 		}

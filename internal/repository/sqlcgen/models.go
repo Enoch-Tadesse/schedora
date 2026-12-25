@@ -380,6 +380,7 @@ type PushSubscription struct {
 	P256dh        string             `json:"p256dh"`
 	AuthSecret    string             `json:"auth_secret"`
 	Platform      string             `json:"platform"`
+	SessionID     pgtype.UUID        `json:"session_id"`
 	LastSuccessAt pgtype.Timestamptz `json:"last_success_at"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 	DeletedAt     pgtype.Timestamptz `json:"deleted_at"`
