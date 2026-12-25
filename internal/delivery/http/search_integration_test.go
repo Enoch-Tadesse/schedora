@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image/png"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strings"
@@ -26,11 +27,15 @@ const (
 )
 
 type cardJSON struct {
-	ID         string   `json:"id"`
-	Slug       string   `json:"slug"`
-	DistanceKm float64  `json:"distance_km"`
-	Rating     *float64 `json:"rating_average"`
-	PriceFrom  struct {
+	ID         string  `json:"id"`
+	Slug       string  `json:"slug"`
+	DistanceKm float64 `json:"distance_km"`
+	Location   struct {
+		Lat float64 `json:"lat"`
+		Lng float64 `json:"lng"`
+	} `json:"location"`
+	Rating    *float64 `json:"rating_average"`
+	PriceFrom struct {
 		Amount int64 `json:"amount_minor"`
 	} `json:"price_from"`
 	EarliestSlot *struct {
@@ -107,6 +112,9 @@ func TestSearch_RanksByBandSlotReliabilityAndRating(t *testing.T) {
 	first := got.Items[0]
 	if first.DistanceKm != 1.9 || *first.Rating != 4.5 || *first.Band != "usually_reliable" || first.PriceFrom.Amount != 50000 {
 		t.Errorf("card = %+v", first)
+	}
+	if math.Abs(first.Location.Lat-(searchLat+1.9*kmLat)) > 1e-6 || math.Abs(first.Location.Lng-searchLng) > 1e-6 {
+		t.Errorf("location = %+v", first.Location)
 	}
 	if first.EarliestSlot == nil || !first.EarliestSlot.Start.Equal(tue(t, "09:00")) || first.EarliestSlot.ServiceID != good.serviceID || first.EarliestSlot.StaffID != good.staffID {
 		t.Errorf("earliest slot = %+v", first.EarliestSlot)

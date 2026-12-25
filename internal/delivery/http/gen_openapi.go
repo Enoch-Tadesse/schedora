@@ -4730,8 +4730,9 @@ type ProviderCard struct {
 		StaffId   string    `json:"staff_id"`
 		Start     time.Time `json:"start"`
 	} `json:"earliest_slot"`
-	Id   string `json:"id"`
-	Name string `json:"name"`
+	Id       string `json:"id"`
+	Location LatLng `json:"location"`
+	Name     string `json:"name"`
 
 	// PhotoUrl Path of the photo; missing with low_bandwidth or without a photo.
 	PhotoUrl      *string  `json:"photo_url,omitempty"`

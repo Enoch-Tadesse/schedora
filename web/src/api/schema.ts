@@ -2559,6 +2559,7 @@ export interface components {
             name: string;
             category: string;
             time_zone: string;
+            location: components["schemas"]["LatLng"];
             distance_km: number;
             rating_average: number | null;
             review_count: number;

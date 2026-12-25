@@ -132,6 +132,7 @@ WITH near AS (
         COALESCE(p.payment_instructions, '') <> '' AS takes_deposits,
         CAST($8 AS timestamptz) + p.min_notice_minutes * interval '1 minute' AS bookable_from,
         CASE WHEN p.review_count > 0 THEN p.rating_sum::float8 / p.review_count ELSE 0 END AS rating,
+        ST_Y(p.location::geometry)::float8 AS lat, ST_X(p.location::geometry)::float8 AS lng,
         ST_Distance(p.location, ST_SetSRID(ST_MakePoint($9::float8, $10::float8), 4326)::geography) AS distance_m
     FROM providers p
     WHERE p.status = 'verified' AND p.deleted_at IS NULL
@@ -139,10 +140,10 @@ WITH near AS (
       AND ($12::text IS NULL OR p.category = $12::text)
       AND ($13::text IS NULL OR p.name % $13::text OR p.name ILIKE $14::text)
 ), rated AS (
-    SELECT id, slug, name, category, time_zone, photo_attachment_id, review_count, rating_sum, reliability_score, default_policy_version_id, min_notice_minutes, takes_deposits, bookable_from, rating, distance_m FROM near WHERE rating >= $15::float8
+    SELECT id, slug, name, category, time_zone, photo_attachment_id, review_count, rating_sum, reliability_score, default_policy_version_id, min_notice_minutes, takes_deposits, bookable_from, rating, lat, lng, distance_m FROM near WHERE rating >= $15::float8
 ), ordered AS (
     SELECT
-        r.id, r.slug, r.name, r.category, r.time_zone, r.photo_attachment_id, r.review_count, r.rating, r.distance_m, r.reliability_score, r.min_notice_minutes,
+        r.id, r.slug, r.name, r.category, r.time_zone, r.photo_attachment_id, r.review_count, r.rating, r.lat, r.lng, r.distance_m, r.reliability_score, r.min_notice_minutes,
         c.price_minor, c.currency, c.slot_start, c.slot_service_id, c.slot_staff_id, c.stale_service_ids,
         CASE WHEN r.distance_m <= 2000 THEN 0 WHEN r.distance_m <= 5000 THEN 1 ELSE 2 END AS order_band,
         COALESCE((extract(epoch FROM c.slot_start))::bigint, 9223372036854775807) AS order_slot,
@@ -183,6 +184,7 @@ WITH near AS (
 )
 SELECT
     id, slug, name, category, time_zone, photo_attachment_id, review_count,
+    lat::float8 AS lat, lng::float8 AS lng,
     rating::float8 AS rating, distance_m::float8 AS distance_m, reliability_score::float8 AS reliability_score,
     min_notice_minutes, price_minor::bigint AS price_minor, currency::text AS currency,
     slot_start::timestamptz AS slot_start, slot_service_id::text AS slot_service_id, COALESCE(slot_staff_id, '')::text AS slot_staff_id,
@@ -226,6 +228,8 @@ type SearchProvidersRow struct {
 	TimeZone          string             `json:"time_zone"`
 	PhotoAttachmentID pgtype.Text        `json:"photo_attachment_id"`
 	ReviewCount       int32              `json:"review_count"`
+	Lat               float64            `json:"lat"`
+	Lng               float64            `json:"lng"`
 	Rating            float64            `json:"rating"`
 	DistanceM         float64            `json:"distance_m"`
 	ReliabilityScore  float64            `json:"reliability_score"`
@@ -282,6 +286,8 @@ func (q *Queries) SearchProviders(ctx context.Context, arg SearchProvidersParams
 			&i.TimeZone,
 			&i.PhotoAttachmentID,
 			&i.ReviewCount,
+			&i.Lat,
+			&i.Lng,
 			&i.Rating,
 			&i.DistanceM,
 			&i.ReliabilityScore,

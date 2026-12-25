@@ -70,6 +70,7 @@ type ProviderCard struct {
 	Name            string        `json:"name"`
 	Category        string        `json:"category"`
 	TimeZone        string        `json:"time_zone"`
+	Location        LatLng        `json:"location"`
 	DistanceKm      float64       `json:"distance_km"`
 	RatingAverage   *float64      `json:"rating_average"`
 	ReviewCount     int           `json:"review_count"`
@@ -233,7 +234,7 @@ func (in SearchInput) cards(rows []sqlcgen.SearchProvidersRow) []ProviderCard {
 	out := make([]ProviderCard, 0, len(rows))
 	for _, r := range rows {
 		c := ProviderCard{
-			ID: r.ID, Slug: r.Slug, Name: r.Name, Category: r.Category, TimeZone: r.TimeZone,
+			ID: r.ID, Slug: r.Slug, Name: r.Name, Category: r.Category, TimeZone: r.TimeZone, Location: LatLng{Lat: r.Lat, Lng: r.Lng},
 			// Tenths: a precise distance would suggest a precise route.
 			DistanceKm:  float64(int(r.DistanceM/100+0.5)) / 10,
 			ReviewCount: int(r.ReviewCount), PriceFrom: MoneyView{AmountMinor: r.PriceMinor, Currency: r.Currency},

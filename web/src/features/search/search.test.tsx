@@ -34,6 +34,7 @@ function card(slug: string, overrides: Partial<ProviderCard> = {}): ProviderCard
     name: `Shop ${slug}`,
     category: "salon",
     time_zone: "Africa/Addis_Ababa",
+    location: { lat: 9, lng: 38.79 },
     distance_km: 1.2,
     rating_average: 4.5,
     review_count: 12,

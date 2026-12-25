@@ -5600,6 +5600,7 @@ components:
       - name
       - category
       - time_zone
+      - location
       - distance_km
       - rating_average
       - review_count
@@ -5617,6 +5618,8 @@ components:
           type: string
         time_zone:
           type: string
+        location:
+          $ref: "#/components/schemas/LatLng"
         distance_km:
           type: number
         rating_average:
