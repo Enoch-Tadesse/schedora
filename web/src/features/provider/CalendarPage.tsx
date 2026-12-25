@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useConnectivity } from "../../app/contexts";
 import { Button } from "../../components/Button";
 import { Field, SelectField } from "../../components/Field";
+import { Notice } from "../../components/Notice";
 import { QueryView } from "../../components/QueryView";
 import type { Membership } from "../../lib/api";
 import { deskApi } from "../../lib/bookingApi";
@@ -20,7 +21,7 @@ import { useStaff } from "./business";
 import { calendarDates, calendarHeading, isDate, type CalendarMode } from "./calendar";
 import { Board } from "./CalendarBoard";
 import { NewBookingDrawer, type Prefill } from "./NewBookingDrawer";
-import { OfflineCalendar } from "./OfflineCalendar";
+import { SavedCalendarView } from "./OfflineCalendar";
 
 /** How often an open calendar looks for changes made elsewhere. */
 const REFRESH_MS = 60_000;
@@ -104,10 +105,11 @@ function CalendarScreen({ business }: { business: Membership }) {
   const loaded = query.data;
   const [providerName, savedDates] = [business.provider.name, dates.join()];
   useEffect(() => {
-    if (loaded && userId) {
+    // Only the whole business: the saved copy does not say whom it leaves out.
+    if (loaded && userId && !staffId) {
       void saveCalendar({ providerId, providerName, userId, mode, dates: savedDates.split(","), calendar: loaded, savedAt: Date.parse(loaded.generated_at) });
     }
-  }, [loaded, userId, providerId, providerName, mode, savedDates]);
+  }, [loaded, userId, providerId, providerName, mode, savedDates, staffId]);
   const book = desk && !writesDisabled && (staff.data?.length ?? 0) > 0 ? setDrawer : undefined;
   const markAbsent = (id: string) => {
     const state: SchedulesState = { editor: { kind: "time-off", staffId: id, absent: true } };
@@ -115,11 +117,6 @@ function CalendarScreen({ business }: { business: Membership }) {
   };
   const step = mode === "week" ? 7 : 1;
   const heading = calendarHeading(mode, dates);
-
-  // A day that was never loaded: show the one that was.
-  if (!online && !loaded) {
-    return <OfflineCalendar />;
-  }
 
   return (
     <section className="page">
@@ -171,9 +168,16 @@ function CalendarScreen({ business }: { business: Membership }) {
         ) : null}
       </div>
       {desk ? <RequestsLink providerId={providerId} /> : null}
-      <QueryView query={query}>
-        {(cal) => <Board cal={cal} mode={mode} dates={dates} on={{ open: online ? (id) => update({ booking: id }, false) : undefined, book }} />}
-      </QueryView>
+      {!online && !loaded ? (
+        <>
+          <Notice tone="info">{messages.dayNotLoaded}</Notice>
+          <SavedCalendarView providerId={providerId} />
+        </>
+      ) : (
+        <QueryView query={query}>
+          {(cal) => <Board cal={cal} mode={mode} dates={dates} on={{ open: online ? (id) => update({ booking: id }, false) : undefined, book }} />}
+        </QueryView>
+      )}
       {bookingId ? (
         <BookingPanel key={bookingId} providerId={providerId} bookingId={bookingId} desk={desk} onClose={() => update({ booking: null })} />
       ) : null}

@@ -10,12 +10,12 @@ import { Board } from "./CalendarBoard";
 
 const READ_ONLY = {};
 
-/** PRV-04 without a connection: the last loaded calendar, to look at only (US-048). */
-export function OfflineCalendar() {
+/** The last calendar saved on this device, to look at only (US-048). */
+export function SavedCalendarView({ providerId }: { providerId?: string }) {
   const [saved, setSaved] = useState<SavedCalendar | null>();
   useEffect(() => {
     let current = true;
-    void readCalendar(Date.now()).then((found) => {
+    void readCalendar(Date.now(), providerId).then((found) => {
       if (current) {
         setSaved(found);
       }
@@ -23,28 +23,30 @@ export function OfflineCalendar() {
     return () => {
       current = false;
     };
-  }, []);
+  }, [providerId]);
 
   if (saved === undefined) {
     return <Skeleton />;
   }
   if (!saved) {
-    return (
-      <section className="page">
-        <h1>{messages.calendar}</h1>
-        <EmptyState title={messages.noOfflineCalendar} />
-      </section>
-    );
+    return <EmptyState title={messages.noOfflineCalendar} />;
   }
   const { calendar, mode, dates, providerName, savedAt } = saved;
   return (
-    <section className="page">
-      <header className="page__header">
-        <h1>{messages.calendar}</h1>
-        <p>{calendarHeading(mode, dates)}</p>
-        <p className="small muted">{fillMessage(messages.calendarAsOf, { business: providerName, time: formatDateTime(new Date(savedAt).toISOString(), calendar.time_zone) })}</p>
-      </header>
+    <>
+      <p>{calendarHeading(mode, dates)}</p>
+      <p className="small muted">{fillMessage(messages.calendarAsOf, { business: providerName, time: formatDateTime(new Date(savedAt).toISOString(), calendar.time_zone) })}</p>
       <Board cal={calendar} mode={mode} dates={dates} on={READ_ONLY} />
+    </>
+  );
+}
+
+/** PRV-04 opened without a connection, when not even the account can be loaded. */
+export function OfflineCalendar() {
+  return (
+    <section className="page">
+      <h1>{messages.calendar}</h1>
+      <SavedCalendarView />
     </section>
   );
 }

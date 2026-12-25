@@ -30,6 +30,7 @@ export const messages = {
   offline: "You're offline. Showing the last loaded information. Changes are turned off.",
   offlineLastLoaded: "Last loaded {time}",
   calendar: "Calendar",
+  dayNotLoaded: "This day was not loaded. This is the last calendar saved on this device.",
   noOfflineCalendar: "No calendar is saved on this device",
   calendarAsOf: "{business}, as of {time}",
   offlineNeverLoaded: "Nothing has loaded yet on this device.",

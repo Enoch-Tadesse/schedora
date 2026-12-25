@@ -33,4 +33,7 @@ it("belongs to one account and its businesses, for seven days", () => {
   expect(mayKeep(saved, "usr_1", ["prv_1"], 1000 + 7 * DAY)).toBe(false);
   expect(mayKeep(saved, "usr_2", ["prv_1"], 1000)).toBe(false);
   expect(mayKeep(saved, "usr_1", ["prv_2"], 1000)).toBe(false);
+  // Before the businesses are known, the account decides.
+  expect(mayKeep(saved, "usr_1", null, 1000)).toBe(true);
+  expect(mayKeep(saved, "usr_2", null, 1000)).toBe(false);
 });

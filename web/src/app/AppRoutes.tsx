@@ -29,7 +29,7 @@ import InboxPage from "../features/notifications/InboxPage";
 import type { BusinessOutlet } from "../features/provider/business";
 import SearchPage from "../features/search/SearchPage";
 import { registerAuthHandlers } from "../lib/api";
-import { pruneCalendars } from "../lib/offlineCalendar";
+import { forgetCalendars, pruneCalendars } from "../lib/offlineCalendar";
 import { forgetDevice } from "../lib/push";
 import { AppShell } from "./AppShell";
 import { areaForPath, areaHome } from "./areas";
@@ -195,7 +195,22 @@ const plannedAdmin: Array<[string, string]> = [
   ["notifications", "Notification failures"],
 ];
 
+/** The calendar kept for offline use ends with the session, and is never another account's. */
+function useCalendarOwner() {
+  const me = useMe();
+  const signedOut = me.data === null;
+  const userId = me.data?.id;
+  useEffect(() => {
+    if (signedOut) {
+      void forgetCalendars();
+    } else if (userId) {
+      void pruneCalendars(userId, null, Date.now());
+    }
+  }, [signedOut, userId]);
+}
+
 export function AppRoutes() {
+  useCalendarOwner();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { showMessage } = useTopMessage();

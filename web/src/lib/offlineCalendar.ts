@@ -51,9 +51,9 @@ export function toSaved(saved: SavedCalendar): SavedCalendar {
   };
 }
 
-/** Whether a saved calendar may still be kept for this account and these businesses. */
-export function mayKeep(saved: SavedCalendar, userId: string, providerIds: string[], now: number): boolean {
-  return saved.userId === userId && providerIds.includes(saved.providerId) && now - saved.savedAt < KEEP_MS;
+/** Whether a saved calendar may still be kept for this account and these businesses (null: not known yet). */
+export function mayKeep(saved: SavedCalendar, userId: string, providerIds: string[] | null, now: number): boolean {
+  return saved.userId === userId && (providerIds === null || providerIds.includes(saved.providerId)) && now - saved.savedAt < KEEP_MS;
 }
 
 function done<T>(request: IDBRequest<T>): Promise<T> {
@@ -86,16 +86,19 @@ export async function saveCalendar(saved: SavedCalendar): Promise<void> {
   await withStore("readwrite", (store) => done(store.put(toSaved(saved))));
 }
 
-/** The saved calendar of the business in use, or else the newest one. */
-export async function readCalendar(now: number): Promise<SavedCalendar | null> {
+/** The saved calendar of one business, or else of the business last in use, or else the newest one. */
+export async function readCalendar(now: number, providerId?: string): Promise<SavedCalendar | null> {
   const all = await withStore("readonly", (store) => done(store.getAll() as IDBRequest<SavedCalendar[]>));
   const fresh = (all ?? []).filter((s) => now - s.savedAt < KEEP_MS).sort((a, b) => b.savedAt - a.savedAt);
+  if (providerId !== undefined) {
+    return fresh.find((s) => s.providerId === providerId) ?? null;
+  }
   const selected = readDevice(deviceKeys.selectedProvider);
   return fresh.find((s) => s.providerId === selected) ?? fresh[0] ?? null;
 }
 
 /** Removes what this account may no longer see, and anything too old. */
-export async function pruneCalendars(userId: string, providerIds: string[], now: number): Promise<void> {
+export async function pruneCalendars(userId: string, providerIds: string[] | null, now: number): Promise<void> {
   await withStore("readwrite", async (store) => {
     const all = await done(store.getAll() as IDBRequest<SavedCalendar[]>);
     await Promise.all(all.filter((s) => !mayKeep(s, userId, providerIds, now)).map((s) => done(store.delete(s.providerId))));
