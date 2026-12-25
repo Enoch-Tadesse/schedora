@@ -1242,6 +1242,7 @@ h1[tabindex="-1"]:focus {
   padding: var(--space-1) var(--screen-padding);
   overflow-x: auto;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--screen-padding);
 }
 
 .day,
