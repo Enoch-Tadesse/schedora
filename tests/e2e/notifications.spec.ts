@@ -96,8 +96,39 @@ async function serviceWorker(context: BrowserContext): Promise<Worker> {
   return context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
 }
 
+interface Recording {
+  shownTitles?: Map<string, string>;
+}
+
+/**
+ * Has the service worker record what it has shown, by tag. Asking the browser
+ * instead (getNotifications) while a notification is on its way loses it:
+ * Chromium then drops from its list whatever is not on the screen yet.
+ */
+async function record(page: Page) {
+  const worker = await serviceWorker(page.context());
+  await worker.evaluate(() => {
+    const scope = globalThis as unknown as ServiceWorkerGlobalScope & Recording;
+    if (scope.shownTitles) {
+      return;
+    }
+    const titles = new Map<string, string>();
+    scope.shownTitles = titles;
+    const show = scope.registration.showNotification.bind(scope.registration);
+    scope.registration.showNotification = async (title, options) => {
+      await show(title, options);
+      titles.set(options?.tag ?? "", title);
+    };
+  });
+}
+
 /** Hands a decrypted message to the page's service worker, as the browser's push client does. */
 async function deliver(page: Page, data: string) {
+  // Unlike the push client, the protocol drops messages for a worker that is still activating.
+  await expect
+    .poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state))
+    .toBe("activated");
+  await record(page);
   const cdp = await page.context().newCDPSession(page);
   const registered = new Promise<string>((resolve) => {
     cdp.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => {
@@ -112,11 +143,11 @@ async function deliver(page: Page, data: string) {
   await cdp.detach();
 }
 
-const shown = (page: Page) =>
-  page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.ready;
-    return (await registration.getNotifications()).map((n) => n.title);
-  });
+/** The titles on the screen, once they are really there. */
+async function shown(page: Page): Promise<string[]> {
+  const worker = await serviceWorker(page.context());
+  return worker.evaluate(() => [...((globalThis as unknown as Recording).shownTitles?.values() ?? [])]);
+}
 
 /** Taps the notification, or one of its buttons. */
 async function tap(page: Page, title: string, action = "") {
@@ -227,6 +258,20 @@ test("a customer turns reminders on and hears from the business", async ({ brows
   await page.getByRole("button", { name: "Cancel booking" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cancel booking" }).click();
   await desk.close();
+});
+
+test("a tap opens in the window of a first visit", async ({ page, context }) => {
+  await context.grantPermissions(["notifications"], { origin: ORIGIN });
+  await page.goto("/"); // the service worker does not control this page yet
+  await expect(page.getByRole("heading", { name: "Book a time without calling" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+  await deliver(
+    page,
+    JSON.stringify({ notification_id: "ntf_first", title: "Reminder", body: "Tomorrow", deep_link: "/search", tag: "first", receipt_token: "none", actions: [] }),
+  );
+  await expect.poll(() => shown(page)).toEqual(["Reminder"]);
+  await tap(page, "Reminder");
+  await page.waitForURL("**/search");
 });
 
 test("the desk sees whom it has to call", async ({ browser, page }) => {

@@ -90,9 +90,9 @@ self.addEventListener("push", (event: PushEvent) => {
   );
 });
 
-/** Opens a path in the app: in the window that is there, or a new one. */
+/** Opens a path in the app: in the window that is there, also one from before this worker, or a new one. */
 async function open(path: string): Promise<void> {
-  const windows = await self.clients.matchAll({ type: "window" });
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   const window = windows.find((w) => w.visibilityState === "visible") ?? windows[0];
   if (!window) {
     await self.clients.openWindow(path);
