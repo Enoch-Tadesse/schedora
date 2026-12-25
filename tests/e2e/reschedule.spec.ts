@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./test";
 
 // S09: rescheduling at the seeded "Bole Hair Studio" and "Piassa Barbers".
 // Each run books a time of its own, so a rerun meets a changed calendar only.

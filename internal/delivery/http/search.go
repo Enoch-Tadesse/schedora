@@ -175,7 +175,6 @@ func writeFile(w http.ResponseWriter, contentType, cache string, data []byte) {
 	h.Set("Content-Type", contentType)
 	h.Set("Content-Length", strconv.Itoa(len(data)))
 	h.Set("Cache-Control", cache)
-	h.Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(data) // #nosec G705 -- a stored JPEG or PNG, served as one
 }

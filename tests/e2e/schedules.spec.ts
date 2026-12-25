@@ -1,6 +1,7 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 import { expectNoSeriousViolations, openBusiness, seed, setHours, signIn } from "./steps";
+import { expect, test } from "./test";
 
 // S13: an owner puts a staff member on leave and settles the bookings under
 // it. The business is new, so no other spec shares its calendar.

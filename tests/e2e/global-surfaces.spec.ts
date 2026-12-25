@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./test";
 
 // S03: GLB-03 offline, GLB-06 not found, GLB-07 server error, with axe on the status pages (S03-AC5).
 

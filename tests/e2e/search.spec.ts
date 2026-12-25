@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./test";
 
 // S15: a guest finds the seeded "Bole Hair Studio" (go run ./cmd/seed).
 

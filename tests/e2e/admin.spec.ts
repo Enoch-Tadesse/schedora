@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { expectNoSeriousViolations, openAdmin, openBusiness, setHours } from "./steps";
+import { expect, test } from "./test";
 
 // S17: a new business is checked by an admin and then takes bookings.
 

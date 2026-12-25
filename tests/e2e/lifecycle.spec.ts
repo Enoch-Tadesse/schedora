@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./test";
 
 // S08: requests and cancellations against the seeded "Piassa Barbers", which
 // answers each request by hand (go run ./cmd/seed). Shave is free to cancel

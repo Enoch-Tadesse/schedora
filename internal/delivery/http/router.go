@@ -148,6 +148,7 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 		WithRequestID,
 		AccessLog(logger, o.Metrics),
 		Recover(logger),
+		SecurityHeaders,
 		CORS(o.CORSOrigins),
 		bodyLimits(logger),
 		Compress,

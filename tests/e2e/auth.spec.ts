@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test";
-
 import { generateTotp } from "./totp";
+import { expect, test } from "./test";
 
 test("guest signs in with Telegram via AUTH-01, links Google, enrolls TOTP, revokes session, and signs out", async ({
   browser,

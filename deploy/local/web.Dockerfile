@@ -8,4 +8,5 @@ RUN npm run build
 
 FROM nginx:1.29-alpine
 COPY --from=builder /web/dist /usr/share/nginx/html
+COPY security-headers.conf /etc/nginx/security-headers.conf
 COPY nginx.local.conf /etc/nginx/conf.d/default.conf

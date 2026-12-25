@@ -1,6 +1,7 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
 import { expectNoSeriousViolations, openAdmin, seed, signIn } from "./steps";
+import { expect, test } from "./test";
 
 // S10: the day of an appointment at the seeded "Piassa Barbers". Each test
 // makes its booking start 20 minutes ago and ends it, so that they can share

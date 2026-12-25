@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { generateTotp } from "./totp";
+import { expect, test } from "./test";
 
 /** Signs in through the fake Telegram page as a fresh account, so runs never share users. */
 async function signInAs(page: Page, returnTo: string, subject: string, name: string) {

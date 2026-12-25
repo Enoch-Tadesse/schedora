@@ -1,7 +1,9 @@
 import { createDecipheriv, createECDH, hkdfSync, randomBytes, type ECDH } from "node:crypto";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type BrowserContext, type Page, type Worker } from "@playwright/test";
+import type { BrowserContext, Page, Worker } from "@playwright/test";
+
+import { expect, test } from "./test";
 
 // S12: pushes from the worker through the fake push service to the service
 // worker. Chromium has no push service of its own here, so the subscription is

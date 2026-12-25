@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+import { expect, test } from "./test";
 
 // S06: the booking flow against the seeded "Bole Hair Studio" (go run ./cmd/seed).
 // The tests share one calendar, so they run one after another.

@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
 import { expectNoSeriousViolations, signIn } from "./steps";
+import { expect, test } from "./test";
 
 /** Everything the app keeps in IndexedDB, as text. */
 const stored = (page: Page) =>

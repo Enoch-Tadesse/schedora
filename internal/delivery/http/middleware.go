@@ -105,6 +105,23 @@ func (s *statusRecorder) Write(b []byte) (int, error) {
 
 func (s *statusRecorder) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
+// apiPolicy lets a response do nothing if a browser opens it as a page.
+const apiPolicy = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+
+// SecurityHeaders sets the headers of TSP §6.4. The app shell is a page of its
+// own, and its server sends the policy in web/security-headers.conf.
+func SecurityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", apiPolicy)
+		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), payment=()")
+		next.ServeHTTP(w, r)
+	})
+}
+
 // AccessLog writes one redacted line per request and records its duration.
 // It never logs headers, cookies, bodies or query values; token-like path
 // segments are replaced and phone numbers are masked.
