@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="{{.Left}}">
+<title>Two-step code of the demo accounts</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f4f7fc; --card: #fff; --text: #0e1836; --muted: #46557a; --line: #d3dbea; --primary: #2f5fa7; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0b1226; --card: #16203f; --text: #f3f6fc; --muted: #b9c6e4; --line: #33416b; --primary: #6f9be0; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 2rem 1rem; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+  main { max-width: 26rem; margin: 0 auto; display: grid; gap: 1.25rem; }
+  h1 { margin: 0; font-size: 1.5rem; }
+  h2 { margin: 0; font-size: 1rem; }
+  p { margin: 0; color: var(--muted); }
+  form, .card { display: grid; gap: .75rem; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--card); }
+  label { display: grid; gap: .25rem; font-weight: 600; }
+  input { width: 100%; min-height: 2.75rem; padding: 0 .75rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--bg); color: inherit; font: inherit; }
+  button { min-height: 2.75rem; padding: .5rem 1rem; border: 0; border-radius: 1.5rem; background: #2f5fa7; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button.account { display: flex; justify-content: space-between; gap: 1rem; border: 1px solid var(--line); border-radius: .75rem; background: transparent; color: inherit; text-align: left; }
+  button.account span { color: var(--muted); font-weight: 400; }
+  a { color: var(--primary); }
+  :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .code { font-size: 3rem; font-weight: 700; letter-spacing: .15em; color: var(--text); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+<h1>Two-step code</h1>
+<div class="card">
+<p class="code">{{.Code}}</p>
+<p>For the demo's owner and admin. A new code follows in {{.Left}} seconds.</p>
+</div>
+</main>
+</body>
+</html>

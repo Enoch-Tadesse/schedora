@@ -123,9 +123,15 @@ func run() error {
 		VerifiedPhoneAvailable: cfg.Features.VerifiedPhoneRequirement,
 	})
 
-	files, err := newStorage(ctx, cfg, clk, logger)
+	files, err := storage.Open(cfg.Storage, clk)
 	if err != nil {
 		return err
+	}
+
+	if cfg.AppEnv == platform.EnvDevelopment {
+		if err := files.CreateBucket(ctx); err != nil {
+			logger.Warn("uploads will fail until the bucket exists", "bucket", cfg.Storage.Bucket, "error", err)
+		}
 	}
 
 	pushSigner, err := push.NewSigner(cfg.NotificationKey)
@@ -206,31 +212,4 @@ func serve(srv *http.Server, name string, logger *slog.Logger, errCh chan<- erro
 		logger.Error("server failed", "server", name, "error", err)
 		errCh <- fmt.Errorf("%s server: %w", name, err)
 	}
-}
-
-// newStorage connects uploads to the object store. The server writes to its
-// internal address; links are signed for the one browsers use.
-func newStorage(ctx context.Context, cfg platform.Config, clk clock.Clock, logger *slog.Logger) (*storage.Client, error) {
-	o := storage.Options{
-		PublicURL: cfg.Storage.Endpoint, Region: cfg.Storage.Region, Bucket: cfg.Storage.Bucket,
-		AccessKey: cfg.Storage.AccessKey, SecretKey: cfg.Storage.SecretKey,
-	}
-	internal, err := storage.NewPresigner(o, clk)
-	if err != nil {
-		return nil, err
-	}
-	if cfg.Storage.PublicURL != "" {
-		o.PublicURL = cfg.Storage.PublicURL
-	}
-	public, err := storage.NewPresigner(o, clk)
-	if err != nil {
-		return nil, err
-	}
-	files := storage.NewClient(internal, public)
-	if cfg.AppEnv == platform.EnvDevelopment {
-		if err := files.CreateBucket(ctx); err != nil {
-			logger.Warn("uploads will fail until the bucket exists", "bucket", cfg.Storage.Bucket, "error", err)
-		}
-	}
-	return files, nil
 }

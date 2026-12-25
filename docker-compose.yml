@@ -151,6 +151,25 @@ services:
       api:
         condition: service_healthy
 
+  # Sample businesses, bookings and accounts, loaded once:
+  # docker compose --profile demo up -d --build
+  demo:
+    profiles: ["demo"]
+    build:
+      context: .
+      dockerfile: deploy/local/api.Dockerfile
+    image: schedora-local-api
+    network_mode: host
+    env_file: .env.example
+    environment:
+      WEB_BASE_URL: http://localhost:5173
+    command: ["sh", "-c", "seed && seed demo"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:

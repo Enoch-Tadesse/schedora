@@ -11,6 +11,9 @@
 // The admin signs in with the subject tg_100003. "seed make-admin <subject>"
 // makes another one.
 //
+// "seed demo" adds more businesses with pictures, a busy calendar, a customer
+// and cases for the admin; run it after the plain seed.
+//
 // "seed start-booking <booking ID>" makes a confirmed booking start 20 minutes
 // ago. "seed manage-link <booking ID>" instead gives a booking a new manage link and
 // prints it: only hashes are stored, so tests can't read the link that a
@@ -88,6 +91,9 @@ func run() error {
 	}
 	if len(os.Args) == 3 && os.Args[1] == "verify-provider" {
 		return verifyProvider(ctx, conn, os.Args[2])
+	}
+	if len(os.Args) == 2 && os.Args[1] == "demo" {
+		return runDemo(ctx, conn)
 	}
 	if len(os.Args) == 3 && os.Args[1] == "make-admin" {
 		return makeAdmin(ctx, conn, os.Args[2])

@@ -166,6 +166,12 @@ jobs:
           npx --prefix web playwright install --with-deps chromium
           npm --prefix web run test:e2e
 
+      # After the tests: the demo gives the seeded owner a two-step secret.
+      - name: The demo data loads
+        run: |
+          set -a && . ./.env.example && set +a
+          go run ./cmd/seed demo
+
       - name: API log
         if: failure()
         run: cat "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/worker.log" || true
