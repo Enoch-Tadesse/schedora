@@ -28,7 +28,7 @@ test("a business completes its setup, is approved on the second try and can be b
   const admin = await openAdmin(browser, run);
   // The queue tabs with their counts fit a small phone.
   await admin.setViewportSize({ width: 360, height: 740 });
-  expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await expect.poll(() => admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await expectNoSeriousViolations(admin);
   await admin.getByRole("link", { name }).click();
   await expect(admin.getByText("Next to the Bole post office")).toBeVisible();
