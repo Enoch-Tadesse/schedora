@@ -688,6 +688,8 @@ export const messages = {
   outcomeUpheldEffect: "The strike or the kept deposit becomes final now. The customer can't dispute it again.",
   outcomePenaltyRemoved: "The penalty is wrong",
   outcomePenaltyRemovedEffect: "The booking stays cancelled. The strike is removed and a paid deposit is due back to the customer.",
+  penaltyMissed: "The customer was marked as missed.",
+  penaltyLate: "The customer cancelled after the free cancellation time.",
   fileNotOpened: "The file could not be opened. Try again.",
   reportUpheld: "The business failed the customer",
   reportUpheldEffect: "The customer gets no penalty, a paid deposit is due back to them, and the business loses reliability.",

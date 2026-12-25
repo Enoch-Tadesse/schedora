@@ -71,5 +71,5 @@ export function providerStatusChip(status: string): string {
 
 /** What the customer stands to lose: the case turns on it. */
 export function penaltyText(b: Booking): string {
-  return b.status === "no_show" ? messages.missedNotice : messages.lateCancelNotice;
+  return b.status === "no_show" ? messages.penaltyMissed : messages.penaltyLate;
 }
