@@ -140,7 +140,7 @@ jobs:
       - name: Start backing services
         run: |
           cp .env.example .env
-          docker compose up -d --wait postgres redis minio fakeoidc
+          docker compose up -d --wait postgres redis minio fakeoidc fakepush
 
       - name: Migrate, seed and start the API and worker
         run: |
