@@ -913,6 +913,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox of the signed-in person, newest first */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications/{notification_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a notification as read */
+        post: operations["readNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark every notification as read */
+        post: operations["readAllNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/vapid-public-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Key that browsers subscribe with */
+        get: operations["getVapidPublicKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send pushes to this browser
+         * @description The endpoint must be an address of a known push service. A browser that
+         *     another account used before moves to the signed-in one.
+         */
+        post: operations["createPushSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/push-subscriptions/{subscription_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Stop pushes to a browser */
+        delete: operations["deletePushSubscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A device showed a push */
+        post: operations["createPushReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/notification-actions/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a booking request from its notification
+         * @description The token works once, for 15 minutes. The person's membership is checked
+         *     again; owners need a two-step check within the last 12 hours.
+         */
+        post: operations["runNotificationAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/providers/{provider_id}/notification-failures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customers whose latest message did not arrive */
+        get: operations["listNotificationFailures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bookings/{booking_id}/reschedule": {
         parameters: {
             query?: never;
@@ -2344,6 +2505,102 @@ export interface components {
             /** @enum {boolean} */
             success: true;
             data: components["schemas"]["Strikes"];
+        };
+        Notification: {
+            id: string;
+            type: string;
+            title: string;
+            body: string;
+            /** @description Path inside the app. */
+            deep_link: string;
+            booking_id: string | null;
+            urgent: boolean;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        NotificationsPage: {
+            items: components["schemas"]["Notification"][];
+            next_cursor: string | null;
+            unread_count: number;
+        };
+        NotificationsPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["NotificationsPage"];
+        };
+        ReadAllResult: {
+            updated: number;
+        };
+        ReadAllSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ReadAllResult"];
+        };
+        VapidPublicKey: {
+            /** @description Uncompressed P-256 point, base64url. */
+            key: string;
+        };
+        VapidPublicKeySuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["VapidPublicKey"];
+        };
+        CreatePushSubscriptionRequest: {
+            endpoint: string;
+            keys: {
+                p256dh: string;
+                auth: string;
+            };
+            /** @enum {string} */
+            platform: "android" | "ios" | "desktop";
+        };
+        PushSubscriptionRef: {
+            id: string;
+        };
+        PushSubscriptionSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["PushSubscriptionRef"];
+        };
+        PushReceiptRequest: {
+            receipt_token: string;
+        };
+        NotificationActionRequest: {
+            /** @enum {string} */
+            action: "approve" | "decline";
+        };
+        NotificationActionResult: {
+            booking_id: string;
+            status: string;
+        };
+        NotificationActionSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["NotificationActionResult"];
+        };
+        NotificationFailure: {
+            notification_id: string;
+            booking_id: string;
+            customer_first_name: string;
+            customer_phone_e164: string | null;
+            type: string;
+            service_name: string;
+            /** Format: date-time */
+            appointment_start: string;
+            /** Format: date-time */
+            failed_at: string;
+        };
+        NotificationFailuresPage: {
+            items: components["schemas"]["NotificationFailure"][];
+            next_cursor: string | null;
+            time_zone: string;
+        };
+        NotificationFailuresPageSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["NotificationFailuresPage"];
         };
         BookingsPage: {
             items: components["schemas"]["Booking"][];
@@ -4351,6 +4608,262 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                unread_only?: boolean;
+                /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of notifications */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsPageSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    readNotification: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                notification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked as read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    readAllNotifications: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many were unread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadAllSuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getVapidPublicKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VapidPublicKeySuccessEnvelope"];
+                };
+            };
+        };
+    };
+    createPushSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description This browser was known; its ID */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionSuccessEnvelope"];
+                };
+            };
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscriptionSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    deletePushSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                subscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createPushReceipt: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted, whether or not the token is known */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    runNotificationAction: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationActionRequest"];
+            };
+        };
+        responses: {
+            /** @description The booking after the answer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationActionSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listNotificationFailures: {
+        parameters: {
+            query?: {
+                /** @description Opaque signed cursor from next_cursor; expires after 24 hours. */
+                cursor?: components["parameters"]["Cursor"];
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                provider_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of failures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationFailuresPageSuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
     rescheduleBooking: {

@@ -25,6 +25,7 @@ import (
 	"github.com/schedora/schedora/internal/platform/cursor"
 	"github.com/schedora/schedora/internal/platform/metrics"
 	"github.com/schedora/schedora/internal/platform/oidc"
+	"github.com/schedora/schedora/internal/platform/push"
 	"github.com/schedora/schedora/internal/platform/ratelimit"
 	"github.com/schedora/schedora/internal/platform/storage"
 	"github.com/schedora/schedora/internal/repository"
@@ -127,7 +128,15 @@ func run() error {
 		return err
 	}
 
+	pushSigner, err := push.NewSigner(cfg.NotificationKey)
+	if err != nil {
+		return err
+	}
 	server := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
+		Notifications: usecase.NewNotificationService(usecase.NotificationDeps{
+			DB: db, Clock: clk, Cursors: cursorSigner, Signer: pushSigner, PublicKey: cfg.Push.Keys.Public,
+			Endpoints: push.Endpoints{AllowFake: cfg.Push.FakeURL != ""}, Bookings: bookingSvc,
+		}),
 		Attachments:  usecase.NewAttachmentService(db, clk, files),
 		Logger:       logger,
 		Postgres:     deliveryhttp.PingFunc(pool.Ping),
@@ -153,7 +162,8 @@ func run() error {
 		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute).
 			Merge(deliveryhttp.AvailabilityRateLimits()).
 			Merge(deliveryhttp.BookingRateLimits()).
-			Merge(deliveryhttp.CaseRateLimits()),
+			Merge(deliveryhttp.CaseRateLimits()).
+			Merge(deliveryhttp.NotificationRateLimits()),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,

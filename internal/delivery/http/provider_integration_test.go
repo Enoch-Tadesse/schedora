@@ -29,6 +29,7 @@ import (
 	"github.com/schedora/schedora/internal/platform/cursor"
 	"github.com/schedora/schedora/internal/platform/id"
 	"github.com/schedora/schedora/internal/platform/metrics"
+	"github.com/schedora/schedora/internal/platform/push"
 	"github.com/schedora/schedora/internal/repository"
 	"github.com/schedora/schedora/internal/testutil"
 	"github.com/schedora/schedora/internal/usecase"
@@ -103,8 +104,12 @@ func newProviderHarness(t *testing.T) *providerHarness {
 	})
 	files := newMemStore()
 	srv := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
-		Logger:       logger,
-		Attachments:  usecase.NewAttachmentService(db, clk, files),
+		Logger:      logger,
+		Attachments: usecase.NewAttachmentService(db, clk, files),
+		Notifications: usecase.NewNotificationService(usecase.NotificationDeps{
+			DB: db, Clock: clk, Cursors: cursorSigner, Signer: pushSigner(t), PublicKey: "test-key",
+			Endpoints: push.Endpoints{AllowFake: true}, Bookings: bookings,
+		}),
 		Postgres:     deliveryhttp.PingFunc(appPool.Ping),
 		Providers:    providers,
 		Availability: usecase.NewAvailabilityService(usecase.AvailabilityDeps{DB: db, Clock: clk, Logger: logger}),

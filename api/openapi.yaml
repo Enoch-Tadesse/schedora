@@ -1720,6 +1720,236 @@ paths:
                 $ref: "#/components/schemas/StrikesSuccessEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
+  /v1/me/notifications:
+    get:
+      operationId: listNotifications
+      summary: Inbox of the signed-in person, newest first
+      tags:
+      - notifications
+      parameters:
+      - name: unread_only
+        in: query
+        schema:
+          type: boolean
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me/notifications/{notification_id}/read:
+    post:
+      operationId: readNotification
+      summary: Mark a notification as read
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: notification_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/me/notifications/read-all:
+    post:
+      operationId: readAllNotifications
+      summary: Mark every notification as read
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      responses:
+        "200":
+          description: How many were unread
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadAllSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/push/vapid-public-key:
+    get:
+      operationId: getVapidPublicKey
+      summary: Key that browsers subscribe with
+      tags:
+      - notifications
+      responses:
+        "200":
+          description: Public key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VapidPublicKeySuccessEnvelope"
+  /v1/me/push-subscriptions:
+    post:
+      operationId: createPushSubscription
+      summary: Send pushes to this browser
+      description: |
+        The endpoint must be an address of a known push service. A browser that
+        another account used before moves to the signed-in one.
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePushSubscriptionRequest"
+      responses:
+        "200":
+          description: This browser was known; its ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushSubscriptionSuccessEnvelope"
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushSubscriptionSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me/push-subscriptions/{subscription_id}:
+    delete:
+      operationId: deletePushSubscription
+      summary: Stop pushes to a browser
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: subscription_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/push-receipts:
+    post:
+      operationId: createPushReceipt
+      summary: A device showed a push
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushReceiptRequest"
+      responses:
+        "202":
+          description: Accepted, whether or not the token is known
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/notification-actions/{token}:
+    post:
+      operationId: runNotificationAction
+      summary: Answer a booking request from its notification
+      description: |
+        The token works once, for 15 minutes. The person's membership is checked
+        again; owners need a two-step check within the last 12 hours.
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationActionRequest"
+      responses:
+        "200":
+          description: The booking after the answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationActionSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/providers/{provider_id}/notification-failures:
+    get:
+      operationId: listNotificationFailures
+      summary: Customers whose latest message did not arrive
+      tags:
+      - notifications
+      x-schedora-access: desk
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of failures
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationFailuresPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/bookings/{booking_id}/reschedule:
     post:
       operationId: rescheduleBooking
@@ -5466,6 +5696,258 @@ components:
           - true
         data:
           $ref: "#/components/schemas/Strikes"
+    Notification:
+      type: object
+      required:
+      - id
+      - type
+      - title
+      - body
+      - deep_link
+      - booking_id
+      - urgent
+      - read_at
+      - created_at
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        deep_link:
+          description: Path inside the app.
+          type: string
+        booking_id:
+          type:
+          - string
+          - "null"
+        urgent:
+          type: boolean
+        read_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    NotificationsPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      - unread_count
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        next_cursor:
+          type:
+          - string
+          - "null"
+        unread_count:
+          type: integer
+    NotificationsPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/NotificationsPage"
+    ReadAllResult:
+      type: object
+      required:
+      - updated
+      properties:
+        updated:
+          type: integer
+    ReadAllSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ReadAllResult"
+    VapidPublicKey:
+      type: object
+      required:
+      - key
+      properties:
+        key:
+          description: Uncompressed P-256 point, base64url.
+          type: string
+    VapidPublicKeySuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/VapidPublicKey"
+    CreatePushSubscriptionRequest:
+      type: object
+      required:
+      - endpoint
+      - keys
+      - platform
+      properties:
+        endpoint:
+          type: string
+          maxLength: 2048
+        keys:
+          type: object
+          required:
+          - p256dh
+          - auth
+          properties:
+            p256dh:
+              type: string
+            auth:
+              type: string
+        platform:
+          type: string
+          enum:
+          - android
+          - ios
+          - desktop
+    PushSubscriptionRef:
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          type: string
+    PushSubscriptionSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/PushSubscriptionRef"
+    PushReceiptRequest:
+      type: object
+      required:
+      - receipt_token
+      properties:
+        receipt_token:
+          type: string
+          maxLength: 512
+    NotificationActionRequest:
+      type: object
+      required:
+      - action
+      properties:
+        action:
+          type: string
+          enum:
+          - approve
+          - decline
+    NotificationActionResult:
+      type: object
+      required:
+      - booking_id
+      - status
+      properties:
+        booking_id:
+          type: string
+        status:
+          type: string
+    NotificationActionSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/NotificationActionResult"
+    NotificationFailure:
+      type: object
+      required:
+      - notification_id
+      - booking_id
+      - customer_first_name
+      - customer_phone_e164
+      - type
+      - service_name
+      - appointment_start
+      - failed_at
+      properties:
+        notification_id:
+          type: string
+        booking_id:
+          type: string
+        customer_first_name:
+          type: string
+        customer_phone_e164:
+          type:
+          - string
+          - "null"
+        type:
+          type: string
+        service_name:
+          type: string
+        appointment_start:
+          type: string
+          format: date-time
+        failed_at:
+          type: string
+          format: date-time
+    NotificationFailuresPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      - time_zone
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationFailure"
+        next_cursor:
+          type:
+          - string
+          - "null"
+        time_zone:
+          type: string
+    NotificationFailuresPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/NotificationFailuresPage"
     BookingsPage:
       type: object
       required:

@@ -404,6 +404,27 @@ func (e CreateDisputeRequestClaimType) Valid() bool {
 	}
 }
 
+// Defines values for CreatePushSubscriptionRequestPlatform.
+const (
+	Android CreatePushSubscriptionRequestPlatform = "android"
+	Desktop CreatePushSubscriptionRequestPlatform = "desktop"
+	Ios     CreatePushSubscriptionRequestPlatform = "ios"
+)
+
+// Valid indicates whether the value is a known member of the CreatePushSubscriptionRequestPlatform enum.
+func (e CreatePushSubscriptionRequestPlatform) Valid() bool {
+	switch e {
+	case Android:
+		return true
+	case Desktop:
+		return true
+	case Ios:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeskAttendeeKind.
 const (
 	DeskAttendeeKindDependent DeskAttendeeKind = "dependent"
@@ -1046,6 +1067,69 @@ func (e MembershipsSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for NotificationActionRequestAction.
+const (
+	Approve NotificationActionRequestAction = "approve"
+	Decline NotificationActionRequestAction = "decline"
+)
+
+// Valid indicates whether the value is a known member of the NotificationActionRequestAction enum.
+func (e NotificationActionRequestAction) Valid() bool {
+	switch e {
+	case Approve:
+		return true
+	case Decline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationActionSuccessEnvelopeSuccess.
+const (
+	NotificationActionSuccessEnvelopeSuccessTrue NotificationActionSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the NotificationActionSuccessEnvelopeSuccess enum.
+func (e NotificationActionSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case NotificationActionSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationFailuresPageSuccessEnvelopeSuccess.
+const (
+	NotificationFailuresPageSuccessEnvelopeSuccessTrue NotificationFailuresPageSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the NotificationFailuresPageSuccessEnvelopeSuccess enum.
+func (e NotificationFailuresPageSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case NotificationFailuresPageSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationsPageSuccessEnvelopeSuccess.
+const (
+	NotificationsPageSuccessEnvelopeSuccessTrue NotificationsPageSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the NotificationsPageSuccessEnvelopeSuccess enum.
+func (e NotificationsPageSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case NotificationsPageSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PoliciesPageSuccessEnvelopeSuccess.
 const (
 	PoliciesPageSuccessEnvelopeSuccessTrue PoliciesPageSuccessEnvelopeSuccess = true
@@ -1340,6 +1424,21 @@ func (e PublicReviewsPageSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for PushSubscriptionSuccessEnvelopeSuccess.
+const (
+	PushSubscriptionSuccessEnvelopeSuccessTrue PushSubscriptionSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the PushSubscriptionSuccessEnvelopeSuccess enum.
+func (e PushSubscriptionSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case PushSubscriptionSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QuoteBookingMode.
 const (
 	QuoteBookingModeApproval QuoteBookingMode = "approval"
@@ -1388,6 +1487,21 @@ const (
 func (e QuoteSuccessEnvelopeSuccess) Valid() bool {
 	switch e {
 	case QuoteSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadAllSuccessEnvelopeSuccess.
+const (
+	ReadAllSuccessEnvelopeSuccessTrue ReadAllSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the ReadAllSuccessEnvelopeSuccess enum.
+func (e ReadAllSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case ReadAllSuccessEnvelopeSuccessTrue:
 		return true
 	default:
 		return false
@@ -1850,6 +1964,21 @@ func (e UserSuccessEnvelopeSuccess) Valid() bool {
 	}
 }
 
+// Defines values for VapidPublicKeySuccessEnvelopeSuccess.
+const (
+	VapidPublicKeySuccessEnvelopeSuccessTrue VapidPublicKeySuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the VapidPublicKeySuccessEnvelopeSuccess enum.
+func (e VapidPublicKeySuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case VapidPublicKeySuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Idp.
 const (
 	IdpGoogle   Idp = "google"
@@ -2228,6 +2357,66 @@ func (e LinkIdentityParamsIdp) Valid() bool {
 	}
 }
 
+// Defines values for ReadAllNotificationsParamsXSchedoraClient.
+const (
+	ReadAllNotificationsParamsXSchedoraClientWeb ReadAllNotificationsParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ReadAllNotificationsParamsXSchedoraClient enum.
+func (e ReadAllNotificationsParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case ReadAllNotificationsParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReadNotificationParamsXSchedoraClient.
+const (
+	ReadNotificationParamsXSchedoraClientWeb ReadNotificationParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the ReadNotificationParamsXSchedoraClient enum.
+func (e ReadNotificationParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case ReadNotificationParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreatePushSubscriptionParamsXSchedoraClient.
+const (
+	CreatePushSubscriptionParamsXSchedoraClientWeb CreatePushSubscriptionParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreatePushSubscriptionParamsXSchedoraClient enum.
+func (e CreatePushSubscriptionParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreatePushSubscriptionParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeletePushSubscriptionParamsXSchedoraClient.
+const (
+	DeletePushSubscriptionParamsXSchedoraClientWeb DeletePushSubscriptionParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the DeletePushSubscriptionParamsXSchedoraClient enum.
+func (e DeletePushSubscriptionParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case DeletePushSubscriptionParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RevokeMySessionParamsXSchedoraClient.
 const (
 	RevokeMySessionParamsXSchedoraClientWeb RevokeMySessionParamsXSchedoraClient = "web"
@@ -2252,6 +2441,21 @@ const (
 func (e AcceptMemberInviteParamsXSchedoraClient) Valid() bool {
 	switch e {
 	case AcceptMemberInviteParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RunNotificationActionParamsXSchedoraClient.
+const (
+	RunNotificationActionParamsXSchedoraClientWeb RunNotificationActionParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the RunNotificationActionParamsXSchedoraClient enum.
+func (e RunNotificationActionParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case RunNotificationActionParamsXSchedoraClientWeb:
 		return true
 	default:
 		return false
@@ -2642,6 +2846,21 @@ const (
 func (e CreateStaffFeedLinkParamsXSchedoraClient) Valid() bool {
 	switch e {
 	case CreateStaffFeedLinkParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreatePushReceiptParamsXSchedoraClient.
+const (
+	CreatePushReceiptParamsXSchedoraClientWeb CreatePushReceiptParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the CreatePushReceiptParamsXSchedoraClient enum.
+func (e CreatePushReceiptParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case CreatePushReceiptParamsXSchedoraClientWeb:
 		return true
 	default:
 		return false
@@ -3071,6 +3290,19 @@ type CreateProviderRequest struct {
 	Woreda            *string `json:"woreda"`
 }
 
+// CreatePushSubscriptionRequest defines model for CreatePushSubscriptionRequest.
+type CreatePushSubscriptionRequest struct {
+	Endpoint string `json:"endpoint"`
+	Keys     struct {
+		Auth   string `json:"auth"`
+		P256dh string `json:"p256dh"`
+	} `json:"keys"`
+	Platform CreatePushSubscriptionRequestPlatform `json:"platform"`
+}
+
+// CreatePushSubscriptionRequestPlatform defines model for CreatePushSubscriptionRequest.Platform.
+type CreatePushSubscriptionRequestPlatform string
+
 // CreateServiceOptionRequest defines model for CreateServiceOptionRequest.
 type CreateServiceOptionRequest struct {
 	ExtraMinutes    int    `json:"extra_minutes"`
@@ -3450,6 +3682,88 @@ type NamedRef struct {
 	Id          string `json:"id"`
 }
 
+// Notification defines model for Notification.
+type Notification struct {
+	Body      string    `json:"body"`
+	BookingId *string   `json:"booking_id"`
+	CreatedAt time.Time `json:"created_at"`
+
+	// DeepLink Path inside the app.
+	DeepLink string     `json:"deep_link"`
+	Id       string     `json:"id"`
+	ReadAt   *time.Time `json:"read_at"`
+	Title    string     `json:"title"`
+	Type     string     `json:"type"`
+	Urgent   bool       `json:"urgent"`
+}
+
+// NotificationActionRequest defines model for NotificationActionRequest.
+type NotificationActionRequest struct {
+	Action NotificationActionRequestAction `json:"action"`
+}
+
+// NotificationActionRequestAction defines model for NotificationActionRequest.Action.
+type NotificationActionRequestAction string
+
+// NotificationActionResult defines model for NotificationActionResult.
+type NotificationActionResult struct {
+	BookingId string `json:"booking_id"`
+	Status    string `json:"status"`
+}
+
+// NotificationActionSuccessEnvelope defines model for NotificationActionSuccessEnvelope.
+type NotificationActionSuccessEnvelope struct {
+	Data    NotificationActionResult                 `json:"data"`
+	Success NotificationActionSuccessEnvelopeSuccess `json:"success"`
+}
+
+// NotificationActionSuccessEnvelopeSuccess defines model for NotificationActionSuccessEnvelope.Success.
+type NotificationActionSuccessEnvelopeSuccess bool
+
+// NotificationFailure defines model for NotificationFailure.
+type NotificationFailure struct {
+	AppointmentStart  time.Time `json:"appointment_start"`
+	BookingId         string    `json:"booking_id"`
+	CustomerFirstName string    `json:"customer_first_name"`
+	CustomerPhoneE164 *string   `json:"customer_phone_e164"`
+	FailedAt          time.Time `json:"failed_at"`
+	NotificationId    string    `json:"notification_id"`
+	ServiceName       string    `json:"service_name"`
+	Type              string    `json:"type"`
+}
+
+// NotificationFailuresPage defines model for NotificationFailuresPage.
+type NotificationFailuresPage struct {
+	Items      []NotificationFailure `json:"items"`
+	NextCursor *string               `json:"next_cursor"`
+	TimeZone   string                `json:"time_zone"`
+}
+
+// NotificationFailuresPageSuccessEnvelope defines model for NotificationFailuresPageSuccessEnvelope.
+type NotificationFailuresPageSuccessEnvelope struct {
+	Data    NotificationFailuresPage                       `json:"data"`
+	Success NotificationFailuresPageSuccessEnvelopeSuccess `json:"success"`
+}
+
+// NotificationFailuresPageSuccessEnvelopeSuccess defines model for NotificationFailuresPageSuccessEnvelope.Success.
+type NotificationFailuresPageSuccessEnvelopeSuccess bool
+
+// NotificationsPage defines model for NotificationsPage.
+type NotificationsPage struct {
+	Items       []Notification `json:"items"`
+	NextCursor  *string        `json:"next_cursor"`
+	UnreadCount int            `json:"unread_count"`
+}
+
+// NotificationsPageSuccessEnvelope defines model for NotificationsPageSuccessEnvelope.
+type NotificationsPageSuccessEnvelope struct {
+	Data    NotificationsPage                       `json:"data"`
+	Success NotificationsPageSuccessEnvelopeSuccess `json:"success"`
+}
+
+// NotificationsPageSuccessEnvelopeSuccess defines model for NotificationsPageSuccessEnvelope.Success.
+type NotificationsPageSuccessEnvelopeSuccess bool
+
 // Page Keyset page; next_cursor is null on the last page.
 type Page struct {
 	Items      []any   `json:"items"`
@@ -3697,6 +4011,25 @@ type PublicReviewsPageSuccessEnvelope struct {
 // PublicReviewsPageSuccessEnvelopeSuccess defines model for PublicReviewsPageSuccessEnvelope.Success.
 type PublicReviewsPageSuccessEnvelopeSuccess bool
 
+// PushReceiptRequest defines model for PushReceiptRequest.
+type PushReceiptRequest struct {
+	ReceiptToken string `json:"receipt_token"`
+}
+
+// PushSubscriptionRef defines model for PushSubscriptionRef.
+type PushSubscriptionRef struct {
+	Id string `json:"id"`
+}
+
+// PushSubscriptionSuccessEnvelope defines model for PushSubscriptionSuccessEnvelope.
+type PushSubscriptionSuccessEnvelope struct {
+	Data    PushSubscriptionRef                    `json:"data"`
+	Success PushSubscriptionSuccessEnvelopeSuccess `json:"success"`
+}
+
+// PushSubscriptionSuccessEnvelopeSuccess defines model for PushSubscriptionSuccessEnvelope.Success.
+type PushSubscriptionSuccessEnvelopeSuccess bool
+
 // Quote defines model for Quote.
 type Quote struct {
 	// Appointment Half-open range [start, end) in UTC.
@@ -3747,6 +4080,20 @@ type QuoteSuccessEnvelope struct {
 
 // QuoteSuccessEnvelopeSuccess defines model for QuoteSuccessEnvelope.Success.
 type QuoteSuccessEnvelopeSuccess bool
+
+// ReadAllResult defines model for ReadAllResult.
+type ReadAllResult struct {
+	Updated int `json:"updated"`
+}
+
+// ReadAllSuccessEnvelope defines model for ReadAllSuccessEnvelope.
+type ReadAllSuccessEnvelope struct {
+	Data    ReadAllResult                 `json:"data"`
+	Success ReadAllSuccessEnvelopeSuccess `json:"success"`
+}
+
+// ReadAllSuccessEnvelopeSuccess defines model for ReadAllSuccessEnvelope.Success.
+type ReadAllSuccessEnvelopeSuccess bool
 
 // ReadyData defines model for ReadyData.
 type ReadyData struct {
@@ -4257,6 +4604,21 @@ type UserSuccessEnvelope struct {
 // UserSuccessEnvelopeSuccess defines model for UserSuccessEnvelope.Success.
 type UserSuccessEnvelopeSuccess bool
 
+// VapidPublicKey defines model for VapidPublicKey.
+type VapidPublicKey struct {
+	// Key Uncompressed P-256 point, base64url.
+	Key string `json:"key"`
+}
+
+// VapidPublicKeySuccessEnvelope defines model for VapidPublicKeySuccessEnvelope.
+type VapidPublicKeySuccessEnvelope struct {
+	Data    VapidPublicKey                       `json:"data"`
+	Success VapidPublicKeySuccessEnvelopeSuccess `json:"success"`
+}
+
+// VapidPublicKeySuccessEnvelopeSuccess defines model for VapidPublicKeySuccessEnvelope.Success.
+type VapidPublicKeySuccessEnvelopeSuccess bool
+
 // AppVersion Example: 1.0.0
 type AppVersion = string
 
@@ -4560,6 +4922,51 @@ type LinkIdentityParams struct {
 // LinkIdentityParamsIdp defines parameters for LinkIdentity.
 type LinkIdentityParamsIdp string
 
+// ListNotificationsParams defines parameters for ListNotifications.
+type ListNotificationsParams struct {
+	UnreadOnly *bool `form:"unread_only,omitempty" json:"unread_only,omitempty"`
+
+	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ReadAllNotificationsParams defines parameters for ReadAllNotifications.
+type ReadAllNotificationsParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient ReadAllNotificationsParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// ReadAllNotificationsParamsXSchedoraClient defines parameters for ReadAllNotifications.
+type ReadAllNotificationsParamsXSchedoraClient string
+
+// ReadNotificationParams defines parameters for ReadNotification.
+type ReadNotificationParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient ReadNotificationParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// ReadNotificationParamsXSchedoraClient defines parameters for ReadNotification.
+type ReadNotificationParamsXSchedoraClient string
+
+// CreatePushSubscriptionParams defines parameters for CreatePushSubscription.
+type CreatePushSubscriptionParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreatePushSubscriptionParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreatePushSubscriptionParamsXSchedoraClient defines parameters for CreatePushSubscription.
+type CreatePushSubscriptionParamsXSchedoraClient string
+
+// DeletePushSubscriptionParams defines parameters for DeletePushSubscription.
+type DeletePushSubscriptionParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient DeletePushSubscriptionParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// DeletePushSubscriptionParamsXSchedoraClient defines parameters for DeletePushSubscription.
+type DeletePushSubscriptionParamsXSchedoraClient string
+
 // ListMySessionsParams defines parameters for ListMySessions.
 type ListMySessionsParams struct {
 	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
@@ -4584,6 +4991,15 @@ type AcceptMemberInviteParams struct {
 
 // AcceptMemberInviteParamsXSchedoraClient defines parameters for AcceptMemberInvite.
 type AcceptMemberInviteParamsXSchedoraClient string
+
+// RunNotificationActionParams defines parameters for RunNotificationAction.
+type RunNotificationActionParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient RunNotificationActionParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// RunNotificationActionParamsXSchedoraClient defines parameters for RunNotificationAction.
+type RunNotificationActionParamsXSchedoraClient string
 
 // CreateProviderParams defines parameters for CreateProvider.
 type CreateProviderParams struct {
@@ -4785,6 +5201,13 @@ type RemoveMemberParams struct {
 // RemoveMemberParamsXSchedoraClient defines parameters for RemoveMember.
 type RemoveMemberParamsXSchedoraClient string
 
+// ListNotificationFailuresParams defines parameters for ListNotificationFailures.
+type ListNotificationFailuresParams struct {
+	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListPoliciesParams defines parameters for ListPolicies.
 type ListPoliciesParams struct {
 	// Cursor Opaque signed cursor from next_cursor; expires after 24 hours.
@@ -4926,6 +5349,15 @@ type ListPublicReviewsParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// CreatePushReceiptParams defines parameters for CreatePushReceipt.
+type CreatePushReceiptParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient CreatePushReceiptParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// CreatePushReceiptParamsXSchedoraClient defines parameters for CreatePushReceipt.
+type CreatePushReceiptParamsXSchedoraClient string
+
 // CreateQuoteParams defines parameters for CreateQuote.
 type CreateQuoteParams struct {
 	// XSchedoraClient Required on every state-changing request (CSRF check).
@@ -4976,6 +5408,12 @@ type RescheduleManagedBookingJSONRequestBody = RescheduleBookingRequest
 
 // PatchMeJSONRequestBody defines body for PatchMe for application/json ContentType.
 type PatchMeJSONRequestBody = UpdateMeRequest
+
+// CreatePushSubscriptionJSONRequestBody defines body for CreatePushSubscription for application/json ContentType.
+type CreatePushSubscriptionJSONRequestBody = CreatePushSubscriptionRequest
+
+// RunNotificationActionJSONRequestBody defines body for RunNotificationAction for application/json ContentType.
+type RunNotificationActionJSONRequestBody = NotificationActionRequest
 
 // CreateProviderJSONRequestBody defines body for CreateProvider for application/json ContentType.
 type CreateProviderJSONRequestBody = CreateProviderRequest
@@ -5039,6 +5477,9 @@ type CreateStaffJSONRequestBody = StaffNameRequest
 
 // UpdateStaffJSONRequestBody defines body for UpdateStaff for application/json ContentType.
 type UpdateStaffJSONRequestBody = StaffNameRequest
+
+// CreatePushReceiptJSONRequestBody defines body for CreatePushReceipt for application/json ContentType.
+type CreatePushReceiptJSONRequestBody = PushReceiptRequest
 
 // CreateQuoteJSONRequestBody defines body for CreateQuote for application/json ContentType.
 type CreateQuoteJSONRequestBody = QuoteRequest
@@ -5150,6 +5591,21 @@ type ServerInterface interface {
 	// ListMyMemberships List provider memberships of the signed-in user
 	// (GET /v1/me/memberships)
 	ListMyMemberships(w http.ResponseWriter, r *http.Request)
+	// ListNotifications Inbox of the signed-in person, newest first
+	// (GET /v1/me/notifications)
+	ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams)
+	// ReadAllNotifications Mark every notification as read
+	// (POST /v1/me/notifications/read-all)
+	ReadAllNotifications(w http.ResponseWriter, r *http.Request, params ReadAllNotificationsParams)
+	// ReadNotification Mark a notification as read
+	// (POST /v1/me/notifications/{notification_id}/read)
+	ReadNotification(w http.ResponseWriter, r *http.Request, notificationId string, params ReadNotificationParams)
+	// CreatePushSubscription Send pushes to this browser
+	// (POST /v1/me/push-subscriptions)
+	CreatePushSubscription(w http.ResponseWriter, r *http.Request, params CreatePushSubscriptionParams)
+	// DeletePushSubscription Stop pushes to a browser
+	// (DELETE /v1/me/push-subscriptions/{subscription_id})
+	DeletePushSubscription(w http.ResponseWriter, r *http.Request, subscriptionId string, params DeletePushSubscriptionParams)
 	// ListMySessions List active and recent sessions of the signed-in user
 	// (GET /v1/me/sessions)
 	ListMySessions(w http.ResponseWriter, r *http.Request, params ListMySessionsParams)
@@ -5165,6 +5621,9 @@ type ServerInterface interface {
 	// AcceptMemberInvite Join a business through a member invite
 	// (POST /v1/member-invites/{token}/accept)
 	AcceptMemberInvite(w http.ResponseWriter, r *http.Request, token string, params AcceptMemberInviteParams)
+	// RunNotificationAction Answer a booking request from its notification
+	// (POST /v1/notification-actions/{token})
+	RunNotificationAction(w http.ResponseWriter, r *http.Request, token string, params RunNotificationActionParams)
 	// CreateProvider Register a business; the caller becomes its owner
 	// (POST /v1/providers)
 	CreateProvider(w http.ResponseWriter, r *http.Request, params CreateProviderParams)
@@ -5231,6 +5690,9 @@ type ServerInterface interface {
 	// RemoveMember End a membership
 	// (DELETE /v1/providers/{provider_id}/members/{membership_id})
 	RemoveMember(w http.ResponseWriter, r *http.Request, providerId string, membershipId string, params RemoveMemberParams)
+	// ListNotificationFailures Customers whose latest message did not arrive
+	// (GET /v1/providers/{provider_id}/notification-failures)
+	ListNotificationFailures(w http.ResponseWriter, r *http.Request, providerId string, params ListNotificationFailuresParams)
 	// ListPolicies List policy versions, newest first
 	// (GET /v1/providers/{provider_id}/policies)
 	ListPolicies(w http.ResponseWriter, r *http.Request, providerId string, params ListPoliciesParams)
@@ -5288,6 +5750,12 @@ type ServerInterface interface {
 	// ListPublicReviews Published reviews of a business, newest first
 	// (GET /v1/public/providers/{slug}/reviews)
 	ListPublicReviews(w http.ResponseWriter, r *http.Request, slug string, params ListPublicReviewsParams)
+	// CreatePushReceipt A device showed a push
+	// (POST /v1/push-receipts)
+	CreatePushReceipt(w http.ResponseWriter, r *http.Request, params CreatePushReceiptParams)
+	// GetVapidPublicKey Key that browsers subscribe with
+	// (GET /v1/push/vapid-public-key)
+	GetVapidPublicKey(w http.ResponseWriter, r *http.Request)
 	// CreateQuote Price a booking and run every check except the insert
 	// (POST /v1/quotes)
 	CreateQuote(w http.ResponseWriter, r *http.Request, params CreateQuoteParams)
@@ -5509,6 +5977,36 @@ func (_ Unimplemented) ListMyMemberships(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListNotifications Inbox of the signed-in person, newest first
+// (GET /v1/me/notifications)
+func (_ Unimplemented) ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReadAllNotifications Mark every notification as read
+// (POST /v1/me/notifications/read-all)
+func (_ Unimplemented) ReadAllNotifications(w http.ResponseWriter, r *http.Request, params ReadAllNotificationsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReadNotification Mark a notification as read
+// (POST /v1/me/notifications/{notification_id}/read)
+func (_ Unimplemented) ReadNotification(w http.ResponseWriter, r *http.Request, notificationId string, params ReadNotificationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreatePushSubscription Send pushes to this browser
+// (POST /v1/me/push-subscriptions)
+func (_ Unimplemented) CreatePushSubscription(w http.ResponseWriter, r *http.Request, params CreatePushSubscriptionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeletePushSubscription Stop pushes to a browser
+// (DELETE /v1/me/push-subscriptions/{subscription_id})
+func (_ Unimplemented) DeletePushSubscription(w http.ResponseWriter, r *http.Request, subscriptionId string, params DeletePushSubscriptionParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListMySessions List active and recent sessions of the signed-in user
 // (GET /v1/me/sessions)
 func (_ Unimplemented) ListMySessions(w http.ResponseWriter, r *http.Request, params ListMySessionsParams) {
@@ -5536,6 +6034,12 @@ func (_ Unimplemented) GetMemberInvite(w http.ResponseWriter, r *http.Request, t
 // AcceptMemberInvite Join a business through a member invite
 // (POST /v1/member-invites/{token}/accept)
 func (_ Unimplemented) AcceptMemberInvite(w http.ResponseWriter, r *http.Request, token string, params AcceptMemberInviteParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RunNotificationAction Answer a booking request from its notification
+// (POST /v1/notification-actions/{token})
+func (_ Unimplemented) RunNotificationAction(w http.ResponseWriter, r *http.Request, token string, params RunNotificationActionParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -5671,6 +6175,12 @@ func (_ Unimplemented) RemoveMember(w http.ResponseWriter, r *http.Request, prov
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListNotificationFailures Customers whose latest message did not arrive
+// (GET /v1/providers/{provider_id}/notification-failures)
+func (_ Unimplemented) ListNotificationFailures(w http.ResponseWriter, r *http.Request, providerId string, params ListNotificationFailuresParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListPolicies List policy versions, newest first
 // (GET /v1/providers/{provider_id}/policies)
 func (_ Unimplemented) ListPolicies(w http.ResponseWriter, r *http.Request, providerId string, params ListPoliciesParams) {
@@ -5782,6 +6292,18 @@ func (_ Unimplemented) GetPublicProvider(w http.ResponseWriter, r *http.Request,
 // ListPublicReviews Published reviews of a business, newest first
 // (GET /v1/public/providers/{slug}/reviews)
 func (_ Unimplemented) ListPublicReviews(w http.ResponseWriter, r *http.Request, slug string, params ListPublicReviewsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreatePushReceipt A device showed a push
+// (POST /v1/push-receipts)
+func (_ Unimplemented) CreatePushReceipt(w http.ResponseWriter, r *http.Request, params CreatePushReceiptParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVapidPublicKey Key that browsers subscribe with
+// (GET /v1/push/vapid-public-key)
+func (_ Unimplemented) GetVapidPublicKey(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7423,6 +7945,263 @@ func (siw *ServerInterfaceWrapper) ListMyMemberships(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListNotificationsParams
+
+	// ------------- Optional query parameter "unread_only" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "unread_only", r.URL.Query(), &params.UnreadOnly, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "unread_only"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "unread_only", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNotifications(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadAllNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ReadAllNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReadAllNotificationsParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient ReadAllNotificationsParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadAllNotifications(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadNotification operation middleware
+func (siw *ServerInterfaceWrapper) ReadNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "notification_id" -------------
+	var notificationId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "notification_id", chi.URLParam(r, "notification_id"), &notificationId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "notification_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ReadNotificationParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient ReadNotificationParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadNotification(w, r, notificationId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePushSubscription operation middleware
+func (siw *ServerInterfaceWrapper) CreatePushSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreatePushSubscriptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreatePushSubscriptionParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePushSubscription(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePushSubscription operation middleware
+func (siw *ServerInterfaceWrapper) DeletePushSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "subscription_id" -------------
+	var subscriptionId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscription_id", chi.URLParam(r, "subscription_id"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscription_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeletePushSubscriptionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient DeletePushSubscriptionParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePushSubscription(w, r, subscriptionId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListMySessions operation middleware
 func (siw *ServerInterfaceWrapper) ListMySessions(w http.ResponseWriter, r *http.Request) {
 
@@ -7608,6 +8387,60 @@ func (siw *ServerInterfaceWrapper) AcceptMemberInvite(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.AcceptMemberInvite(w, r, token, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RunNotificationAction operation middleware
+func (siw *ServerInterfaceWrapper) RunNotificationAction(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", chi.URLParam(r, "token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RunNotificationActionParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient RunNotificationActionParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RunNotificationAction(w, r, token, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9061,6 +9894,61 @@ func (siw *ServerInterfaceWrapper) RemoveMember(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListNotificationFailures operation middleware
+func (siw *ServerInterfaceWrapper) ListNotificationFailures(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider_id" -------------
+	var providerId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider_id", chi.URLParam(r, "provider_id"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListNotificationFailuresParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNotificationFailures(w, r, providerId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPolicies operation middleware
 func (siw *ServerInterfaceWrapper) ListPolicies(w http.ResponseWriter, r *http.Request) {
 
@@ -10101,6 +10989,65 @@ func (siw *ServerInterfaceWrapper) ListPublicReviews(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// CreatePushReceipt operation middleware
+func (siw *ServerInterfaceWrapper) CreatePushReceipt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreatePushReceiptParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient CreatePushReceiptParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePushReceipt(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVapidPublicKey operation middleware
+func (siw *ServerInterfaceWrapper) GetVapidPublicKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVapidPublicKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CreateQuote operation middleware
 func (siw *ServerInterfaceWrapper) CreateQuote(w http.ResponseWriter, r *http.Request) {
 
@@ -10481,6 +11428,33 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/me/strikes", wrapper.ListStrikes)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/me/notifications", wrapper.ListNotifications)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/notifications/{notification_id}/read", wrapper.ReadNotification)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/notifications/read-all", wrapper.ReadAllNotifications)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/push/vapid-public-key", wrapper.GetVapidPublicKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/push-subscriptions", wrapper.CreatePushSubscription)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/me/push-subscriptions/{subscription_id}", wrapper.DeletePushSubscription)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/push-receipts", wrapper.CreatePushReceipt)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/notification-actions/{token}", wrapper.RunNotificationAction)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/providers/{provider_id}/notification-failures", wrapper.ListNotificationFailures)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/bookings/{booking_id}/reschedule", wrapper.RescheduleBooking)

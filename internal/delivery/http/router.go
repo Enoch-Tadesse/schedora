@@ -31,31 +31,33 @@ func (f PingFunc) Ping(ctx context.Context) error { return f(ctx) }
 
 // Server implements the generated OpenAPI ServerInterface.
 type Server struct {
-	logger       *slog.Logger
-	postgres     Pinger
-	redis        Pinger
-	auth         *usecase.AuthService
-	providers    *usecase.ProviderService
-	availability *usecase.AvailabilityService
-	bookings     *usecase.BookingService
-	attachments  *usecase.AttachmentService
-	idempotency  *IdempotencyRunner
-	limiter      Limiter
-	cookieSecure bool
-	webBaseURL   string
+	logger        *slog.Logger
+	postgres      Pinger
+	redis         Pinger
+	auth          *usecase.AuthService
+	providers     *usecase.ProviderService
+	availability  *usecase.AvailabilityService
+	bookings      *usecase.BookingService
+	attachments   *usecase.AttachmentService
+	notifications *usecase.NotificationService
+	idempotency   *IdempotencyRunner
+	limiter       Limiter
+	cookieSecure  bool
+	webBaseURL    string
 }
 
 // ServerDeps are the dependencies of the API handlers.
 type ServerDeps struct {
-	Logger       *slog.Logger
-	Postgres     Pinger
-	Redis        Pinger
-	Auth         *usecase.AuthService
-	Providers    *usecase.ProviderService
-	Availability *usecase.AvailabilityService
-	Bookings     *usecase.BookingService
-	Attachments  *usecase.AttachmentService
-	Idempotency  *IdempotencyRunner
+	Logger        *slog.Logger
+	Postgres      Pinger
+	Redis         Pinger
+	Auth          *usecase.AuthService
+	Providers     *usecase.ProviderService
+	Availability  *usecase.AvailabilityService
+	Bookings      *usecase.BookingService
+	Attachments   *usecase.AttachmentService
+	Notifications *usecase.NotificationService
+	Idempotency   *IdempotencyRunner
 	// Limiter counts what only a handler can attribute; nil means no limit.
 	Limiter      Limiter
 	CookieSecure bool
@@ -69,18 +71,19 @@ func NewServer(d ServerDeps) *Server {
 		logger = slog.New(slog.DiscardHandler)
 	}
 	return &Server{
-		logger:       logger,
-		postgres:     d.Postgres,
-		redis:        d.Redis,
-		auth:         d.Auth,
-		providers:    d.Providers,
-		availability: d.Availability,
-		bookings:     d.Bookings,
-		attachments:  d.Attachments,
-		idempotency:  d.Idempotency,
-		limiter:      d.Limiter,
-		cookieSecure: d.CookieSecure,
-		webBaseURL:   d.WebBaseURL,
+		logger:        logger,
+		postgres:      d.Postgres,
+		redis:         d.Redis,
+		auth:          d.Auth,
+		providers:     d.Providers,
+		availability:  d.Availability,
+		bookings:      d.Bookings,
+		attachments:   d.Attachments,
+		notifications: d.Notifications,
+		idempotency:   d.Idempotency,
+		limiter:       d.Limiter,
+		cookieSecure:  d.CookieSecure,
+		webBaseURL:    d.WebBaseURL,
 	}
 }
 
