@@ -64,6 +64,20 @@ func (q QuietHours) startOf(t time.Time, loc *time.Location) (time.Time, bool) {
 	return time.Date(l.Year(), l.Month(), day, q.StartMinute/60, q.StartMinute%60, 0, 0, loc), true
 }
 
+// HoldUntil returns when a push that must not disturb anyone may be sent: now,
+// or the end of the quiet period that now falls into.
+func (q QuietHours) HoldUntil(now time.Time, loc *time.Location) time.Time {
+	began, quiet := q.startOf(now, loc)
+	if !quiet {
+		return now
+	}
+	day := began.Day()
+	if q.EndMinute < q.StartMinute {
+		day++
+	}
+	return time.Date(began.Year(), began.Month(), day, q.EndMinute/60, q.EndMinute%60, 0, 0, loc)
+}
+
 // PlannedReminder is a reminder row to write with a booking.
 type PlannedReminder struct {
 	Kind   ReminderKind
@@ -91,4 +105,35 @@ func PlanReminders(start, createdAt time.Time, q QuietHours, loc *time.Location)
 		})
 	}
 	return out
+}
+
+// Reminder states that a due reminder can get.
+const (
+	ReminderQueued    = "queued"
+	ReminderSkipped   = "skipped"
+	ReminderCancelled = "cancelled"
+)
+
+// DueReminder is a reminder whose time has come, with its booking as it is
+// now.
+type DueReminder struct {
+	Kind       ReminderKind
+	PlannedFor time.Time
+	Status     Status
+	Start      time.Time
+	HasAccount bool
+}
+
+// Decide says what becomes of the reminder: it is sent only for a confirmed
+// booking that still starts at the planned time and has not begun. A booking
+// without an account has nobody to remind, and a 24 hour reminder that is so
+// late that the 2 hour one is due as well adds nothing.
+func (r DueReminder) Decide(now time.Time) string {
+	switch {
+	case r.Status != Confirmed || !r.Start.Equal(r.PlannedFor) || !now.Before(r.Start):
+		return ReminderCancelled
+	case !r.HasAccount || (r.Kind == Reminder24h && !now.Before(r.Start.Add(-2*time.Hour))):
+		return ReminderSkipped
+	}
+	return ReminderQueued
 }

@@ -10,6 +10,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ActionToken struct {
+	ID              pgtype.UUID        `json:"id"`
+	UserID          string             `json:"user_id"`
+	BookingID       string             `json:"booking_id"`
+	AllowedActions  []string           `json:"allowed_actions"`
+	ExpectedVersion int32              `json:"expected_version"`
+	TokenHash       []byte             `json:"token_hash"`
+	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
+	UsedAt          pgtype.Timestamptz `json:"used_at"`
+}
+
 type Attachment struct {
 	ID          string             `json:"id"`
 	OwnerUserID string             `json:"owner_user_id"`
@@ -217,6 +228,23 @@ type NextOpenSlot struct {
 	ComputedAt pgtype.Timestamptz `json:"computed_at"`
 }
 
+type Notification struct {
+	ID               string             `json:"id"`
+	RecipientUserID  string             `json:"recipient_user_id"`
+	EventID          string             `json:"event_id"`
+	BookingID        pgtype.Text        `json:"booking_id"`
+	Type             string             `json:"type"`
+	Title            string             `json:"title"`
+	Body             string             `json:"body"`
+	DeepLink         string             `json:"deep_link"`
+	Urgent           bool               `json:"urgent"`
+	Marketing        bool               `json:"marketing"`
+	DeliveryStatus   string             `json:"delivery_status"`
+	DeliveryStatusAt pgtype.Timestamptz `json:"delivery_status_at"`
+	ReadAt           pgtype.Timestamptz `json:"read_at"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+}
+
 type OidcState struct {
 	StateHash    []byte             `json:"state_hash"`
 	Provider     string             `json:"provider"`
@@ -324,6 +352,39 @@ type PublicHoliday struct {
 	PreviousLocalDate pgtype.Date        `json:"previous_local_date"`
 }
 
+type PushAttempt struct {
+	ID         string             `json:"id"`
+	DeliveryID string             `json:"delivery_id"`
+	AttemptNo  int16              `json:"attempt_no"`
+	HttpStatus pgtype.Int2        `json:"http_status"`
+	Outcome    string             `json:"outcome"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+type PushDelivery struct {
+	ID             string             `json:"id"`
+	NotificationID string             `json:"notification_id"`
+	SubscriptionID string             `json:"subscription_id"`
+	Status         string             `json:"status"`
+	Attempts       int16              `json:"attempts"`
+	NextAttemptAt  pgtype.Timestamptz `json:"next_attempt_at"`
+	DisplayedAt    pgtype.Timestamptz `json:"displayed_at"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+type PushSubscription struct {
+	ID            string             `json:"id"`
+	UserID        string             `json:"user_id"`
+	Endpoint      string             `json:"endpoint"`
+	P256dh        string             `json:"p256dh"`
+	AuthSecret    string             `json:"auth_secret"`
+	Platform      string             `json:"platform"`
+	LastSuccessAt pgtype.Timestamptz `json:"last_success_at"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	DeletedAt     pgtype.Timestamptz `json:"deleted_at"`
+}
+
 type ReliabilityEvent struct {
 	ID         string             `json:"id"`
 	ProviderID string             `json:"provider_id"`
@@ -342,6 +403,7 @@ type Reminder struct {
 	SendAt           pgtype.Timestamptz `json:"send_at"`
 	Status           string             `json:"status"`
 	QueuedAt         pgtype.Timestamptz `json:"queued_at"`
+	NotificationID   pgtype.Text        `json:"notification_id"`
 }
 
 type ScheduleBreak struct {

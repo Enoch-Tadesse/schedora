@@ -20,7 +20,9 @@ import (
 	"github.com/schedora/schedora/internal/platform/availcache"
 	"github.com/schedora/schedora/internal/platform/clock"
 	"github.com/schedora/schedora/internal/platform/metrics"
+	"github.com/schedora/schedora/internal/platform/push"
 	"github.com/schedora/schedora/internal/repository"
+	"github.com/schedora/schedora/internal/usecase"
 	"github.com/schedora/schedora/internal/worker"
 )
 
@@ -63,7 +65,26 @@ func run() error {
 
 	dispatcher := worker.NewOutboxDispatcher(db, logger, m)
 	worker.RegisterAvailabilityHandlers(dispatcher, availcache.New(rdb, ""), clock.System{})
-	worker.RegisterBookingHandlers(dispatcher)
+	worker.RegisterNotificationHandlers(dispatcher, usecase.NewNotifier(clock.System{}))
+	pushClient, err := push.NewClient(cfg.Push)
+	if err != nil {
+		return err
+	}
+	signer, err := push.NewSigner(cfg.NotificationKey)
+	if err != nil {
+		return err
+	}
+	go worker.NewPushSender(usecase.NewPusher(usecase.PusherDeps{
+		DB: db, Client: pushClient, Signer: signer, Logger: logger, APIBaseURL: cfg.APIBaseURL,
+	}), logger).Run(ctx)
+	go worker.Every(ctx, time.Minute, "reminder_sender", logger, func(ctx context.Context) error {
+		_, err := worker.SendReminders(ctx, db)
+		return err
+	})
+	go worker.Every(ctx, 5*time.Minute, "receipt_checker", logger, func(ctx context.Context) error {
+		_, err := worker.CheckReceipts(ctx, db)
+		return err
+	})
 	sweep := worker.NewNextOpenSlotSweep(db, logger)
 	go worker.Every(ctx, time.Hour, "next_open_slot_sweep", logger, func(ctx context.Context) error {
 		_, err := sweep.RunOnce(ctx)

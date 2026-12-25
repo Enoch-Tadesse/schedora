@@ -50,16 +50,6 @@ func RegisterAvailabilityHandlers(d *OutboxDispatcher, cache CacheBumper, c cloc
 	d.Register(usecase.EventNextOpenSlotsRefresh, NextOpenSlotsHandler(c))
 }
 
-// RegisterBookingHandlers accepts booking events. Nothing consumes them until
-// notifications (S12); without a handler the dispatcher would retry each one
-// and then report it as failed.
-func RegisterBookingHandlers(d *OutboxDispatcher) {
-	accept := func(context.Context, pgx.Tx, repository.OutboxEvent) error { return nil }
-	for _, event := range usecase.BookingEvents {
-		d.Register(event, accept)
-	}
-}
-
 // NextOpenSlotSweep recomputes next_open_slots for every bookable (provider,
 // service) pair (TSP Appendix A, hourly). Each provider commits on its own,
 // so one failing provider does not hold back the rest.

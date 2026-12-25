@@ -293,42 +293,50 @@ SELECT
     lower(b.staff_blocked_during)::timestamptz AS blocked_start_at,
     upper(b.staff_blocked_during)::timestamptz AS blocked_end_at,
     b.snapshot, a.display_name AS attendee_name, a.phone_e164, a.phone_verified,
-    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (
+        SELECT 1 FROM reminders m
+        WHERE m.booking_id = b.id AND m.status = 'undelivered' AND m.appointment_start = lower(b.appointment_during)
+    ) AS reminder_undelivered,
+    (b.booking_account_id IS NOT NULL AND b.status IN ('pending', 'confirmed') AND lower(b.appointment_during) > $1::timestamptz
+        AND NOT user_has_push(b.booking_account_id))::boolean AS customer_unreachable
 FROM bookings b
 JOIN attendee_profiles a ON a.id = b.attendee_id
-WHERE b.provider_id = $1
-  AND ($2::text IS NULL OR b.staff_id = $2::text)
-  AND b.appointment_during && tstzrange($3::timestamptz, $4::timestamptz)
+WHERE b.provider_id = $2
+  AND ($3::text IS NULL OR b.staff_id = $3::text)
+  AND b.appointment_during && tstzrange($4::timestamptz, $5::timestamptz)
   AND b.status NOT IN ('declined', 'cancelled', 'expired')
-  AND (b.status <> 'pending' OR b.expires_at > $5)
+  AND (b.status <> 'pending' OR b.expires_at > $1::timestamptz)
 ORDER BY lower(b.appointment_during), b.id
 `
 
 type ListCalendarBookingsParams struct {
+	Now        pgtype.Timestamptz `json:"now"`
 	ProviderID string             `json:"provider_id"`
 	StaffID    pgtype.Text        `json:"staff_id"`
 	RangeStart pgtype.Timestamptz `json:"range_start"`
 	RangeEnd   pgtype.Timestamptz `json:"range_end"`
-	Now        pgtype.Timestamptz `json:"now"`
 }
 
 type ListCalendarBookingsRow struct {
-	ID             string             `json:"id"`
-	Version        int32              `json:"version"`
-	Status         string             `json:"status"`
-	StaffID        string             `json:"staff_id"`
-	PaymentStatus  string             `json:"payment_status"`
-	CreatedByRole  string             `json:"created_by_role"`
-	OverrideReason pgtype.Text        `json:"override_reason"`
-	StartAt        pgtype.Timestamptz `json:"start_at"`
-	EndAt          pgtype.Timestamptz `json:"end_at"`
-	BlockedStartAt pgtype.Timestamptz `json:"blocked_start_at"`
-	BlockedEndAt   pgtype.Timestamptz `json:"blocked_end_at"`
-	Snapshot       []byte             `json:"snapshot"`
-	AttendeeName   string             `json:"attendee_name"`
-	PhoneE164      pgtype.Text        `json:"phone_e164"`
-	PhoneVerified  bool               `json:"phone_verified"`
-	OpenReport     bool               `json:"open_report"`
+	ID                  string             `json:"id"`
+	Version             int32              `json:"version"`
+	Status              string             `json:"status"`
+	StaffID             string             `json:"staff_id"`
+	PaymentStatus       string             `json:"payment_status"`
+	CreatedByRole       string             `json:"created_by_role"`
+	OverrideReason      pgtype.Text        `json:"override_reason"`
+	StartAt             pgtype.Timestamptz `json:"start_at"`
+	EndAt               pgtype.Timestamptz `json:"end_at"`
+	BlockedStartAt      pgtype.Timestamptz `json:"blocked_start_at"`
+	BlockedEndAt        pgtype.Timestamptz `json:"blocked_end_at"`
+	Snapshot            []byte             `json:"snapshot"`
+	AttendeeName        string             `json:"attendee_name"`
+	PhoneE164           pgtype.Text        `json:"phone_e164"`
+	PhoneVerified       bool               `json:"phone_verified"`
+	OpenReport          bool               `json:"open_report"`
+	ReminderUndelivered bool               `json:"reminder_undelivered"`
+	CustomerUnreachable bool               `json:"customer_unreachable"`
 }
 
 // The front desk: calendar, walk-ins, claim codes and feeds (TSP §4.17, S07).
@@ -336,11 +344,11 @@ type ListCalendarBookingsRow struct {
 // expired ones, overdue requests included, are left out.
 func (q *Queries) ListCalendarBookings(ctx context.Context, arg ListCalendarBookingsParams) ([]ListCalendarBookingsRow, error) {
 	rows, err := q.db.Query(ctx, listCalendarBookings,
+		arg.Now,
 		arg.ProviderID,
 		arg.StaffID,
 		arg.RangeStart,
 		arg.RangeEnd,
-		arg.Now,
 	)
 	if err != nil {
 		return nil, err
@@ -366,6 +374,8 @@ func (q *Queries) ListCalendarBookings(ctx context.Context, arg ListCalendarBook
 			&i.PhoneE164,
 			&i.PhoneVerified,
 			&i.OpenReport,
+			&i.ReminderUndelivered,
+			&i.CustomerUnreachable,
 		); err != nil {
 			return nil, err
 		}

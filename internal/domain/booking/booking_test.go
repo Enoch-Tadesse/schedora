@@ -204,3 +204,56 @@ func TestEndPending(t *testing.T) {
 		}
 	}
 }
+
+// Every minute of a day: a held push leaves exactly when quiet hours end.
+func TestQuietHours_HoldUntil(t *testing.T) {
+	t.Parallel()
+	addis, err := time.LoadLocation("Africa/Addis_Ababa")
+	if err != nil {
+		t.Fatal(err)
+	}
+	night := QuietHours{StartMinute: 21 * 60, EndMinute: 7 * 60}
+	midnight := time.Date(2026, 6, 10, 0, 0, 0, 0, addis)
+	for m := range 24 * 60 {
+		now := midnight.Add(time.Duration(m) * time.Minute)
+		want := now
+		switch {
+		case m < 7*60:
+			want = midnight.Add(7 * time.Hour)
+		case m >= 21*60:
+			want = midnight.Add(31 * time.Hour)
+		}
+		if got := night.HoldUntil(now, addis); !got.Equal(want) {
+			t.Fatalf("HoldUntil(%s) = %s, want %s", now, got, want)
+		}
+	}
+	if now := midnight.Add(time.Hour); !(QuietHours{}).HoldUntil(now, addis).Equal(now) {
+		t.Error("equal start and end must mean no quiet hours")
+	}
+}
+
+func TestDueReminder_Decide(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 6, 10, 9, 0, 0, 0, time.UTC)
+	ok := DueReminder{Kind: Reminder24h, PlannedFor: start, Status: Confirmed, Start: start, HasAccount: true}
+	for name, tt := range map[string]struct {
+		change func(*DueReminder)
+		before time.Duration
+		want   string
+	}{
+		"on time":                  {func(*DueReminder) {}, 24 * time.Hour, ReminderQueued},
+		"2 hours before":           {func(r *DueReminder) { r.Kind = Reminder2h }, 2 * time.Hour, ReminderQueued},
+		"moved":                    {func(r *DueReminder) { r.Start = start.Add(time.Hour) }, 24 * time.Hour, ReminderCancelled},
+		"cancelled":                {func(r *DueReminder) { r.Status = Cancelled }, 24 * time.Hour, ReminderCancelled},
+		"still a request":          {func(r *DueReminder) { r.Status = Pending }, 24 * time.Hour, ReminderCancelled},
+		"already started":          {func(r *DueReminder) { r.Kind = Reminder2h }, 0, ReminderCancelled},
+		"a walk-in":                {func(r *DueReminder) { r.HasAccount = false }, 24 * time.Hour, ReminderSkipped},
+		"as late as the other one": {func(*DueReminder) {}, 2 * time.Hour, ReminderSkipped},
+	} {
+		r := ok
+		tt.change(&r)
+		if got := r.Decide(start.Add(-tt.before)); got != tt.want {
+			t.Errorf("%s = %s, want %s", name, got, tt.want)
+		}
+	}
+}

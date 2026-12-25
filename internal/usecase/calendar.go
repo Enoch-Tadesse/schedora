@@ -39,7 +39,8 @@ type CalendarBookingView struct {
 	Attendee      CalendarAttendeeView `json:"attendee"`
 	PaymentStatus string               `json:"payment_status"`
 	OpenReport    bool                 `json:"open_report"`
-	// These two are false until S12 fills them.
+	// ReminderUndelivered and CustomerUnreachable mean that the customer needs a
+	// call.
 	ReminderUndelivered bool    `json:"reminder_undelivered"`
 	CustomerUnreachable bool    `json:"customer_unreachable"`
 	CreatedByRole       string  `json:"created_by_role"`
@@ -178,7 +179,7 @@ func (v *CalendarView) addBookings(ctx context.Context, q *sqlcgen.Queries, m Me
 			ServiceName:   snap.ServiceName,
 			Attendee:      CalendarAttendeeView{DisplayName: r.AttendeeName, PhoneVerified: r.PhoneVerified},
 			PaymentStatus: r.PaymentStatus, CreatedByRole: r.CreatedByRole, OverrideReason: nonEmpty(r.OverrideReason.String),
-			OpenReport: r.OpenReport,
+			OpenReport: r.OpenReport, ReminderUndelivered: r.ReminderUndelivered, CustomerUnreachable: r.CustomerUnreachable,
 		}
 		if m.Role != provider.RoleStaff {
 			item.Attendee.PhoneE164 = nonEmpty(r.PhoneE164.String)

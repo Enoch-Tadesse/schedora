@@ -508,7 +508,7 @@ func (s *AuthService) signInWithClaims(
 				}
 				if !seenDevice {
 					newDeviceAlert = true
-					if _, err := s.d.Outbox.Write(ctx, tx, "user", userID, nil, "account.new_device", map[string]any{
+					if _, err := s.d.Outbox.Write(ctx, tx, "user", userID, nil, EventNewDevice, map[string]any{
 						"user_id":      userID,
 						"device_label": deviceLabel,
 						"ip_prefix":    ipPrefix.String(),

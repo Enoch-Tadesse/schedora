@@ -10,14 +10,20 @@ SELECT
     lower(b.staff_blocked_during)::timestamptz AS blocked_start_at,
     upper(b.staff_blocked_during)::timestamptz AS blocked_end_at,
     b.snapshot, a.display_name AS attendee_name, a.phone_e164, a.phone_verified,
-    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report
+    EXISTS (SELECT 1 FROM provider_failure_reports r WHERE r.booking_id = b.id AND r.status = 'open') AS open_report,
+    EXISTS (
+        SELECT 1 FROM reminders m
+        WHERE m.booking_id = b.id AND m.status = 'undelivered' AND m.appointment_start = lower(b.appointment_during)
+    ) AS reminder_undelivered,
+    (b.booking_account_id IS NOT NULL AND b.status IN ('pending', 'confirmed') AND lower(b.appointment_during) > @now::timestamptz
+        AND NOT user_has_push(b.booking_account_id))::boolean AS customer_unreachable
 FROM bookings b
 JOIN attendee_profiles a ON a.id = b.attendee_id
 WHERE b.provider_id = @provider_id
   AND (sqlc.narg('staff_id')::text IS NULL OR b.staff_id = sqlc.narg('staff_id')::text)
   AND b.appointment_during && tstzrange(@range_start::timestamptz, @range_end::timestamptz)
   AND b.status NOT IN ('declined', 'cancelled', 'expired')
-  AND (b.status <> 'pending' OR b.expires_at > @now)
+  AND (b.status <> 'pending' OR b.expires_at > @now::timestamptz)
 ORDER BY lower(b.appointment_during), b.id;
 
 -- name: GetDeskBooking :one
