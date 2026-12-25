@@ -4,26 +4,23 @@
 set -euo pipefail
 umask 077 # dumps hold customer data
 
-dump() {
-  local file
-  file="/backups/schedora-$(date -u +%Y%m%dT%H%M%SZ).dump"
-  # Under another name until it is complete.
-  pg_dump --format=custom --file="$file.part"
-  mv "$file.part" "$file"
-  find /backups -name 'schedora-*.dump*' -mtime +14 -delete
-  echo "saved $file"
-}
-
-if [ "${1:-}" != nightly ]; then
-  dump
-  exit
+if [ "${1:-}" = nightly ]; then
+  while true; do
+    now=$(date -u +%s)
+    next=$(date -u -d 'today 23:00' +%s)
+    if [ "$next" -le "$now" ]; then
+      next=$((next + 86400))
+    fi
+    sleep $((next - now))
+    # A process of its own: in a function called with ||, set -e has no effect.
+    bash "$0" || echo "backup failed" >&2
+  done
 fi
-while true; do
-  now=$(date -u +%s)
-  next=$(date -u -d 'today 23:00' +%s)
-  if [ "$next" -le "$now" ]; then
-    next=$((next + 86400))
-  fi
-  sleep $((next - now))
-  dump || echo "backup failed" >&2
-done
+
+file="/backups/schedora-$(date -u +%Y%m%dT%H%M%SZ).dump"
+trap 'rm -f "$file.part"' EXIT
+pg_dump --format=custom --file="$file.part"
+mv "$file.part" "$file"
+# Reached only after a good dump, so the last good one is never deleted.
+find /backups -name 'schedora-*.dump' -mtime +14 -delete
+echo "saved $file"

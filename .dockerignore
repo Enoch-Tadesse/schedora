@@ -4,6 +4,8 @@ docs/
 tests/
 web/
 *.out
-.env
-.env.*
+# Settings and dumps of a server (deploy/server) must never enter an image layer.
+**/.env
+**/.env.*
 !.env.example
+deploy/server/backups/

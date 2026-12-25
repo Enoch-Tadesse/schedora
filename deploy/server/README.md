@@ -4,7 +4,7 @@ Everything on one Linux machine with Docker: Caddy (HTTPS), the app, PostgreSQL,
 
 ## First start
 
-1. Point two DNS records at the server: `schedora.example.com` and `files.schedora.example.com`.
+1. Point two DNS records of type A at the server: `schedora.example.com` and `files.schedora.example.com`. Add no AAAA records, because the setup answers on IPv4 only.
 2. Open ports 80 and 443. Caddy uses them to get its certificates.
 3. In this folder, write the settings with fresh secrets:
 
@@ -41,9 +41,12 @@ docker compose exec postgres psql -U schedora -c "UPDATE users SET platform_role
 git pull
 docker compose exec backup bash /backup.sh
 docker compose up -d --build
+docker compose up -d --force-recreate caddy backup
 ```
 
-Migrations run before the new API starts. Each one keeps the previous release working, so going back means checking out the earlier commit and running the last command again. The database stays as it is.
+The last command makes Caddy and the backup read their files again.
+
+Migrations run before the new API starts. Each one keeps the previous release working, so going back means checking out the earlier commit and running the last two commands again. The database stays as it is.
 
 ## Backup and restore
 
@@ -72,4 +75,7 @@ docker compose up -d
 - `docker compose ps` shows what is not healthy, and `docker compose logs -f api worker` what it says. Every error answer has an `X-Request-ID` that is also in the log.
 - `https://<domain>/healthz` answers while the API runs.
 - Metrics in Prometheus format are on port 9100 (API) and 9101 (worker), inside their containers only.
-- If data may have leaked: stop Caddy (`docker compose stop caddy`), keep the logs and a dump, change the passwords and `JWT_SIGNING_KEY`, and end all sessions with `UPDATE sessions SET revoked_at = now() WHERE revoked_at IS NULL`.
+- If data may have leaked: stop Caddy (`docker compose stop caddy`), keep the logs and a dump, then change these and start again with `docker compose up -d`:
+  1. The database password, in the database first and then as `POSTGRES_PASSWORD` in `.env`: `docker compose exec postgres psql -U schedora -c "ALTER ROLE schedora PASSWORD '...'"`. Changing only `.env` locks the app out and leaves the old password valid.
+  2. `MINIO_ROOT_PASSWORD` and `JWT_SIGNING_KEY` in `.env`.
+  3. All sessions: `docker compose exec postgres psql -U schedora -c "UPDATE sessions SET revoked_at = now() WHERE revoked_at IS NULL"`.
