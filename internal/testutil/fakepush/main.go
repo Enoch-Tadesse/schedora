@@ -1,14 +1,21 @@
-// Command fakepush runs a local fake Web Push service for development and tests.
+// Command fakepush runs a local fake Web Push service for development and
+// tests. A push to /send/{device} is kept in memory and read back, still
+// encrypted, from GET /messages/{device}. A push to /status/{code}/{device} is
+// answered with that code.
 package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -37,6 +44,17 @@ func main() {
 		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 
+	in := &inbox{messages: map[string][]message{}}
+	mux.HandleFunc("POST /send/{device}", in.receive)
+	mux.HandleFunc("GET /messages/{device}", in.list)
+	mux.HandleFunc("POST /status/{code}/{device}", func(w http.ResponseWriter, r *http.Request) {
+		code, err := strconv.Atoi(r.PathValue("code"))
+		if err != nil || code < 200 || code > 599 {
+			code = http.StatusBadRequest
+		}
+		w.WriteHeader(code)
+	})
+
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           mux,
@@ -63,6 +81,48 @@ func main() {
 		os.Exit(1)
 	}
 	logger.Info("fakepush stopped")
+}
+
+// keep is how many messages are remembered per device.
+const keep = 50
+
+type message struct {
+	Topic   string `json:"topic"`
+	Urgency string `json:"urgency"`
+	TTL     string `json:"ttl"`
+	Body    []byte `json:"body"` // base64 in JSON
+}
+
+type inbox struct {
+	mu       sync.Mutex
+	messages map[string][]message
+}
+
+func (in *inbox) receive(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 8*1024))
+	if err != nil {
+		w.WriteHeader(http.StatusRequestEntityTooLarge)
+		return
+	}
+	device := r.PathValue("device")
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	list := append(in.messages[device], message{
+		Topic: r.Header.Get("Topic"), Urgency: r.Header.Get("Urgency"), TTL: r.Header.Get("TTL"), Body: body,
+	})
+	in.messages[device] = list[max(0, len(list)-keep):]
+	w.WriteHeader(http.StatusCreated)
+}
+
+func (in *inbox) list(w http.ResponseWriter, r *http.Request) {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	list := in.messages[r.PathValue("device")]
+	if list == nil {
+		list = []message{}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(list)
 }
 
 func runHealthcheck() int {

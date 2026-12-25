@@ -1,11 +1,15 @@
 package platform_test
 
 import (
+	"bytes"
 	"errors"
+	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/schedora/schedora/internal/platform"
+	"github.com/schedora/schedora/internal/platform/push"
 )
 
 var baseEnv = map[string]string{
@@ -21,7 +25,7 @@ func setEnv(t *testing.T, env map[string]string) {
 	for _, k := range []string{
 		"APP_ENV", "DATABASE_URL", "REDIS_ADDR", "S3_ENDPOINT", "S3_ACCESS_KEY", "S3_SECRET_KEY",
 		"CURSOR_SIGNING_KEY", "JWT_SIGNING_KEY", "JWT_PREVIOUS_PUBLIC_KEY",
-		"TOTP_ENCRYPTION_KEY", "TOMBSTONE_HMAC_KEY",
+		"TOTP_ENCRYPTION_KEY", "TOMBSTONE_HMAC_KEY", "NOTIFICATION_KEY", "FAKEPUSH_URL",
 		"API_BASE_URL", "WEB_BASE_URL", "FEATURE_VERIFIED_PHONE_REQUIREMENT",
 		"CORS_ORIGINS", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY",
 		"VAPID_SUBJECT", "GOOGLE_OIDC_ISSUER", "GOOGLE_OIDC_CLIENT_ID", "GOOGLE_OIDC_CLIENT_SECRET",
@@ -44,8 +48,16 @@ func TestLoadConfig_DevelopmentGeneratesMissingSecrets(t *testing.T) {
 	if len(cfg.CursorKey) < 32 || cfg.JWTSigningKey == nil || len(cfg.TOTPEncryptionKey) < 32 || len(cfg.TombstoneHMACKey) < 32 {
 		t.Fatal("expected generated cursor, JWT, TOTP and tombstone keys")
 	}
-	if len(cfg.Warnings) != 4 {
-		t.Fatalf("warnings = %v, want 4", cfg.Warnings)
+	if len(cfg.Warnings) != 6 {
+		t.Fatalf("warnings = %v, want 6", cfg.Warnings)
+	}
+	// The API and the worker load their own configuration and must agree.
+	again, err := platform.LoadConfig()
+	if err != nil || cfg.Push.Keys.Check() != nil || again.Push != cfg.Push || !bytes.Equal(again.NotificationKey, cfg.NotificationKey) {
+		t.Errorf("push keys differ between processes: %v", err)
+	}
+	if cfg.Push.FakeURL == "" {
+		t.Error("development should send pushes to the fake service")
 	}
 	if cfg.Features.VerifiedPhoneRequirement {
 		t.Error("verified_phone_requirement should default to false (OD-02)")
@@ -64,10 +76,29 @@ func TestLoadConfig_ProductionFailsFastListingEveryMissingValue(t *testing.T) {
 		t.Fatalf("err = %v, want MissingConfigError", err)
 	}
 	for _, want := range []string{"DATABASE_URL", "REDIS_ADDR", "S3_SECRET_KEY", "CURSOR_SIGNING_KEY",
-		"JWT_SIGNING_KEY", "VAPID_PRIVATE_KEY", "GOOGLE_OIDC_CLIENT_ID", "CORS_ORIGINS"} {
+		"JWT_SIGNING_KEY", "VAPID_PRIVATE_KEY", "NOTIFICATION_KEY", "GOOGLE_OIDC_CLIENT_ID", "CORS_ORIGINS"} {
 		if !slices.Contains(missing.Vars, want) {
 			t.Errorf("missing list %v does not include %s", missing.Vars, want)
 		}
+	}
+}
+
+func TestLoadConfig_RejectsPushKeysThatDoNotMatch(t *testing.T) {
+	a, _ := push.DeriveKeys([]byte("a"))
+	b, _ := push.DeriveKeys([]byte("b"))
+	env := map[string]string{"VAPID_PUBLIC_KEY": a.Public, "VAPID_PRIVATE_KEY": b.Private}
+	maps.Copy(env, baseEnv)
+	setEnv(t, env)
+	if _, err := platform.LoadConfig(); err == nil || strings.Contains(err.Error(), b.Private) {
+		t.Errorf("err = %v", err)
+	}
+}
+
+// The fake push service must never be reachable outside development.
+func TestLoadConfig_ProductionHasNoFakePush(t *testing.T) {
+	setEnv(t, map[string]string{"APP_ENV": "production", "FAKEPUSH_URL": "http://10.0.0.1"})
+	if cfg, _ := platform.LoadConfig(); cfg.Push.FakeURL != "" {
+		t.Errorf("fake URL in production = %q", cfg.Push.FakeURL)
 	}
 }
 
