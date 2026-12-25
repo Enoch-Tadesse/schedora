@@ -166,6 +166,9 @@ jobs:
           npx --prefix web playwright install --with-deps chromium
           npm --prefix web run test:e2e
 
+      - name: The logs hold no tokens or phone numbers
+        run: tests/e2e/scan-logs.sh "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/worker.log"
+
       # After the tests: the demo gives the seeded owner a two-step secret.
       - name: The demo data loads
         run: |
