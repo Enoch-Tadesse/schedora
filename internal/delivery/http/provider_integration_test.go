@@ -110,6 +110,7 @@ func newProviderHarness(t *testing.T) *providerHarness {
 		Logger:      logger,
 		Attachments: usecase.NewAttachmentService(db, clk, files),
 		Search:      usecase.NewSearchService(db, clk, cursorSigner),
+		Admin:       usecase.NewAdminService(usecase.AdminDeps{DB: db, Clock: clk, Cursors: cursorSigner}),
 		Notifications: usecase.NewNotificationService(usecase.NotificationDeps{
 			DB: db, Clock: clk, Cursors: cursorSigner, Signer: pushSigner(t), PublicKey: "test-key",
 			Endpoints: push.Endpoints{AllowFake: true}, Bookings: bookings,

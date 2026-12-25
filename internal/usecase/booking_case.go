@@ -211,10 +211,14 @@ func (s *BookingService) ReportFailure(ctx context.Context, tx pgx.Tx, c Caller,
 	if err != nil {
 		return ReportView{}, err
 	}
+	return reportView(r), nil
+}
+
+func reportView(r sqlcgen.GetBookingReportRow) ReportView {
 	return ReportView{
 		ID: r.ID, BookingID: r.BookingID, Description: r.Description, AttachmentIDs: r.AttachmentIds, Status: r.Status,
 		ResolutionNote: nonEmpty(r.ResolutionNote.String), CreatedAt: r.CreatedAt.Time.UTC(), ResolvedAt: optionalTime(r.ResolvedAt),
-	}, nil
+	}
 }
 
 func caseText(field, text string) (string, error) {

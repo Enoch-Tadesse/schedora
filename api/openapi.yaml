@@ -486,6 +486,115 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/application:
+    post:
+      operationId: submitApplication
+      summary: Ask to be verified
+      description: |
+        Allowed while no application is under review and the business is not yet
+        verified. A rejected business applies again the same way.
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitApplicationRequest"
+      responses:
+        "202":
+          description: Under review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    get:
+      operationId: getApplication
+      summary: Get the latest application
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/setup-checklist:
+    get:
+      operationId: getSetupChecklist
+      summary: List what is left to set up
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Steps in the order to take them
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetupChecklistSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/booking-link:
+    get:
+      operationId: getBookingLink
+      summary: Get the public address and its QR code
+      tags:
+      - providers
+      x-schedora-access: desk
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingLinkSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /v1/providers/{provider_id}/default-policy:
     put:
       operationId: setDefaultPolicy
@@ -3051,6 +3160,331 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AttendeeSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/queues:
+    get:
+      operationId: getAdminQueues
+      summary: Count what waits for an admin
+      tags:
+      - admin
+      x-schedora-access: admin
+      responses:
+        "200":
+          description: Counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminQueuesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/provider-applications:
+    get:
+      operationId: listProviderApplications
+      summary: List applications, oldest first
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - submitted
+          - approved
+          - rejected
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of applications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedApplicationsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/provider-applications/{application_id}:
+    get:
+      operationId: getProviderApplication
+      summary: Get an application with its documents and setup state
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationDetailSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/provider-applications/{application_id}/decision:
+    post:
+      operationId: decideProviderApplication
+      summary: Verify a business or tell it what is missing
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationDecisionRequest"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/providers/{provider_id}:
+    get:
+      operationId: getAdminProvider
+      summary: Get a business
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+    patch:
+      operationId: correctProvider
+      summary: Correct the category or region of a business
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorrectProviderRequest"
+      responses:
+        "200":
+          description: Updated business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/cases:
+    get:
+      operationId: listAdminCases
+      summary: List cases of one type, oldest first
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - dispute
+          - provider_failure_report
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - resolved
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of cases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCasesPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/cases/{case_type}/{case_id}:
+    get:
+      operationId: getAdminCase
+      summary: Get a case with its booking, history and evidence
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: case_type
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Case
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCaseDetailSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/disputes/{dispute_id}/resolve:
+    post:
+      operationId: resolveDispute
+      summary: Decide a dispute
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: dispute_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveDisputeRequest"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/provider-failure-reports/{report_id}/resolve:
+    post:
+      operationId: resolveProviderFailureReport
+      summary: Decide a provider-failure report
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveReportRequest"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFailureReportSuccessEnvelope"
         "400":
           $ref: "#/components/responses/ValidationFailed"
         "401":
@@ -7011,3 +7445,426 @@ components:
           - true
         data:
           $ref: "#/components/schemas/Attendee"
+    SubmitApplicationRequest:
+      type: object
+      required:
+      - document_attachment_ids
+      properties:
+        document_attachment_ids:
+          type: array
+          items:
+            type: string
+          description: One to five uploads with purpose verification_document.
+        baseline_no_show_rate:
+          type:
+          - number
+          - "null"
+          description: Missed appointments in the last four weeks, in percent.
+    Application:
+      type: object
+      required:
+      - id
+      - status
+      - reason
+      - missing_items
+      - submitted_at
+      - decided_at
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+          - submitted
+          - approved
+          - rejected
+        reason:
+          type:
+          - string
+          - "null"
+        missing_items:
+          type: array
+          items:
+            type: string
+        submitted_at:
+          type: string
+          format: date-time
+        decided_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+    ApplicationSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Application"
+    SetupItem:
+      type: object
+      required:
+      - key
+      - done
+      properties:
+        key:
+          type: string
+          enum:
+          - two_step
+          - hours
+          - services
+          - staff_eligibility
+          - policy
+          - payment_instructions
+          - booking_link
+          - push
+        done:
+          type: boolean
+    SetupChecklist:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SetupItem"
+    SetupChecklistSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/SetupChecklist"
+    BookingLink:
+      type: object
+      required:
+      - url
+      - qr_png_url
+      properties:
+        url:
+          type: string
+        qr_png_url:
+          type: string
+    BookingLinkSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/BookingLink"
+    AdminQueues:
+      type: object
+      required:
+      - applications
+      - disputes
+      - provider_failure_reports
+      properties:
+        applications:
+          type: integer
+        disputes:
+          type: integer
+        provider_failure_reports:
+          type: integer
+    AdminQueuesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AdminQueues"
+    Applicant:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - category
+      - sub_city
+      - region
+      - status
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        sub_city:
+          type: string
+        region:
+          type: string
+        status:
+          type: string
+    QueuedApplication:
+      type: object
+      required:
+      - application
+      - provider
+      properties:
+        application:
+          $ref: "#/components/schemas/Application"
+        provider:
+          $ref: "#/components/schemas/Applicant"
+    QueuedApplicationsPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueuedApplication"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    QueuedApplicationsPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/QueuedApplicationsPage"
+    ApplicationDetail:
+      type: object
+      required:
+      - application
+      - provider
+      - documents
+      - setup
+      properties:
+        application:
+          $ref: "#/components/schemas/Application"
+        provider:
+          $ref: "#/components/schemas/Provider"
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
+        setup:
+          type: array
+          items:
+            $ref: "#/components/schemas/SetupItem"
+    ApplicationDetailSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ApplicationDetail"
+    ApplicationDecisionRequest:
+      type: object
+      required:
+      - status
+      - reason
+      properties:
+        status:
+          type: string
+          enum:
+          - approved
+          - rejected
+        reason:
+          type: string
+        missing_items:
+          type: array
+          items:
+            type: string
+    CorrectProviderRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        category:
+          type: string
+        region:
+          type: string
+        reason:
+          type: string
+    AdminCaseCustomer:
+      type: object
+      required:
+      - id
+      - display_name
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+    AdminCaseProvider:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    AdminCase:
+      type: object
+      required:
+      - id
+      - type
+      - booking_id
+      - provider
+      - customer
+      - opened_at
+      - age_hours
+      - status
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+          - dispute
+          - provider_failure_report
+        booking_id:
+          type: string
+        provider:
+          $ref: "#/components/schemas/AdminCaseProvider"
+        customer:
+          $ref: "#/components/schemas/AdminCaseCustomer"
+        opened_at:
+          type: string
+          format: date-time
+        age_hours:
+          type: integer
+        status:
+          type: string
+    AdminCasesPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCase"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    AdminCasesPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AdminCasesPage"
+    AdminCaseDetail:
+      type: object
+      required:
+      - case
+      - booking
+      - history
+      - dispute
+      - report
+      - evidence
+      - outcomes
+      properties:
+        case:
+          $ref: "#/components/schemas/AdminCase"
+        booking:
+          $ref: "#/components/schemas/Booking"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryEntry"
+        dispute:
+          oneOf:
+          - $ref: "#/components/schemas/Dispute"
+          - type: "null"
+        report:
+          oneOf:
+          - $ref: "#/components/schemas/ProviderFailureReport"
+          - type: "null"
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
+        outcomes:
+          type: array
+          items:
+            type: string
+          description: The decisions that fit this case; none once it is resolved.
+    AdminCaseDetailSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AdminCaseDetail"
+    ResolveDisputeRequest:
+      type: object
+      required:
+      - outcome
+      - note
+      properties:
+        outcome:
+          type: string
+          enum:
+          - completed
+          - provider_no_show
+          - upheld_no_show
+          - penalty_removed
+        note:
+          type: string
+    ResolveReportRequest:
+      type: object
+      required:
+      - outcome
+      - note
+      properties:
+        outcome:
+          type: string
+          enum:
+          - upheld
+          - rejected
+        note:
+          type: string

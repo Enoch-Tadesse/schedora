@@ -43,7 +43,10 @@ type Querier interface {
 	// already expired.
 	CountCustomerBookings(ctx context.Context, arg CountCustomerBookingsParams) (CountCustomerBookingsRow, error)
 	CountIdentitiesByUser(ctx context.Context, userID string) (int32, error)
+	// Verification of businesses and the admin area (TSP §4.12, §4.18, S17).
+	CountOwnDocuments(ctx context.Context, arg CountOwnDocumentsParams) (int64, error)
 	CountOwnEvidence(ctx context.Context, arg CountOwnEvidenceParams) (int64, error)
+	CountQueues(ctx context.Context) (CountQueuesRow, error)
 	CountUnread(ctx context.Context, userID string) (int64, error)
 	CountUnusedRecoveryCodes(ctx context.Context, userID string) (int32, error)
 	CreateIdentity(ctx context.Context, arg CreateIdentityParams) error
@@ -51,6 +54,7 @@ type Querier interface {
 	CreateSelfAttendee(ctx context.Context, arg CreateSelfAttendeeParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) error
+	DecideApplication(ctx context.Context, arg DecideApplicationParams) error
 	DeleteExpiredIdempotencyKeys(ctx context.Context, now pgtype.Timestamptz) (int64, error)
 	DeleteGoneSubscription(ctx context.Context, arg DeleteGoneSubscriptionParams) error
 	DeleteIdentityByID(ctx context.Context, arg DeleteIdentityByIDParams) (string, error)
@@ -76,6 +80,7 @@ type Querier interface {
 	// The customer's own booking behind an ATTENDEE_OVERLAP, for its link.
 	FindOverlappingAttendeeBooking(ctx context.Context, arg FindOverlappingAttendeeBookingParams) (string, error)
 	ForfeitDeposit(ctx context.Context, arg ForfeitDepositParams) error
+	GetApplication(ctx context.Context, id string) (GetApplicationRow, error)
 	// Schedules, time off, holidays and next open slots (TSP §3.2, §5.3, S05).
 	GetAvailabilityProvider(ctx context.Context, id string) (GetAvailabilityProviderRow, error)
 	GetAvailabilityService(ctx context.Context, arg GetAvailabilityServiceParams) (GetAvailabilityServiceRow, error)
@@ -87,6 +92,7 @@ type Querier interface {
 	GetBookingProvider(ctx context.Context, id string) (GetBookingProviderRow, error)
 	GetBookingReport(ctx context.Context, bookingID string) (GetBookingReportRow, error)
 	GetBookingService(ctx context.Context, arg GetBookingServiceParams) (GetBookingServiceRow, error)
+	GetCaseParties(ctx context.Context, bookingID string) (GetCasePartiesRow, error)
 	GetCustomerStanding(ctx context.Context, arg GetCustomerStandingParams) (GetCustomerStandingRow, error)
 	// One claimed delivery with what the push needs.
 	GetDelivery(ctx context.Context, id string) (GetDeliveryRow, error)
@@ -94,7 +100,9 @@ type Querier interface {
 	GetDeskAttendee(ctx context.Context, arg GetDeskAttendeeParams) (GetDeskAttendeeRow, error)
 	// What the business sees of a booking besides the Booking itself.
 	GetDeskBooking(ctx context.Context, arg GetDeskBookingParams) (GetDeskBookingRow, error)
+	GetDispute(ctx context.Context, id string) (GetDisputeRow, error)
 	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) (GetIdempotencyKeyRow, error)
+	GetLatestApplication(ctx context.Context, providerID string) (GetLatestApplicationRow, error)
 	// The membership resolver (S04-T03): the caller's live row for one provider
 	// whose provider is not deleted.
 	GetLiveMembership(ctx context.Context, arg GetLiveMembershipParams) (GetLiveMembershipRow, error)
@@ -114,15 +122,19 @@ type Querier interface {
 	GetProvider(ctx context.Context, id string) (GetProviderRow, error)
 	GetProviderTimeZone(ctx context.Context, id string) (string, error)
 	GetPublicProvider(ctx context.Context, slug string) (GetPublicProviderRow, error)
+	GetReport(ctx context.Context, id string) (GetReportRow, error)
 	GetServiceForUpdate(ctx context.Context, arg GetServiceForUpdateParams) (Service, error)
 	GetServiceOptionForUpdate(ctx context.Context, arg GetServiceOptionForUpdateParams) (GetServiceOptionForUpdateRow, error)
 	GetSessionByID(ctx context.Context, id pgtype.UUID) (Session, error)
+	// What a business still needs before customers can book it.
+	GetSetupState(ctx context.Context, arg GetSetupStateParams) (GetSetupStateRow, error)
 	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
 	GetStaffInProvider(ctx context.Context, arg GetStaffInProviderParams) (string, error)
 	GetStaffRule(ctx context.Context, arg GetStaffRuleParams) (GetStaffRuleRow, error)
 	GetTimeOff(ctx context.Context, arg GetTimeOffParams) (GetTimeOffRow, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
 	HasFinalStrike(ctx context.Context, bookingID string) (bool, error)
+	HasLiveSubscription(ctx context.Context, userID string) (bool, error)
 	HasManageToken(ctx context.Context, tokenHash []byte) (bool, error)
 	// Whether a newer event of these types has overtaken one about the same
 	// booking. Events that failed for good overtake nothing.
@@ -131,6 +143,7 @@ type Querier interface {
 	HasPriorSession(ctx context.Context, userID string) (bool, error)
 	HasRecentDeviceSession(ctx context.Context, arg HasRecentDeviceSessionParams) (bool, error)
 	InsertActionToken(ctx context.Context, arg InsertActionTokenParams) error
+	InsertApplication(ctx context.Context, arg InsertApplicationParams) error
 	// Evidence, disputes, reports, strikes and their settlement (TSP §4.9, §5.8, S10).
 	InsertAttachment(ctx context.Context, arg InsertAttachmentParams) error
 	InsertAuditEntry(ctx context.Context, arg InsertAuditEntryParams) error
@@ -172,6 +185,8 @@ type Querier interface {
 	IsStaffEligible(ctx context.Context, arg IsStaffEligibleParams) (bool, error)
 	// Who last did this to the booking, and why.
 	LastBookingAction(ctx context.Context, arg LastBookingActionParams) (LastBookingActionRow, error)
+	// Oldest first: the queue is worked from the front.
+	ListApplications(ctx context.Context, arg ListApplicationsParams) ([]ListApplicationsRow, error)
 	// Requests waiting for the business's answer, oldest deadline first (PRV-08).
 	// The approval test is booking.AwaitingApproval.
 	ListApprovalRequests(ctx context.Context, arg ListApprovalRequestsParams) ([]ListApprovalRequestsRow, error)
@@ -190,6 +205,8 @@ type Querier interface {
 	// Who has a column in the calendar: everyone who works here, and those who
 	// left on the days they have bookings.
 	ListCalendarStaff(ctx context.Context, arg ListCalendarStaffParams) ([]ListCalendarStaffRow, error)
+	ListCases(ctx context.Context, arg ListCasesParams) ([]ListCasesRow, error)
+	ListDocuments(ctx context.Context, ids []string) ([]ListDocumentsRow, error)
 	// Penalties that may be final. LockPenalty decides, once the customer is locked.
 	ListDuePenalties(ctx context.Context, arg ListDuePenaltiesParams) ([]ListDuePenaltiesRow, error)
 	// Who does what, with every live staff calendar of the business.
@@ -221,6 +238,7 @@ type Querier interface {
 	ListPolicyOverrides(ctx context.Context, providerID string) ([]ListPolicyOverridesRow, error)
 	ListPolicyVersionsAfter(ctx context.Context, arg ListPolicyVersionsAfterParams) ([]PolicyVersion, error)
 	ListPolicyVersionsFirst(ctx context.Context, arg ListPolicyVersionsFirstParams) ([]PolicyVersion, error)
+	ListProviderOwners(ctx context.Context, providerID string) ([]string, error)
 	ListProvidersWithoutSlotRefresh(ctx context.Context, providerIds []string) ([]string, error)
 	ListPublicHolidays(ctx context.Context, arg ListPublicHolidaysParams) ([]ListPublicHolidaysRow, error)
 	ListPublicOptions(ctx context.Context, providerID string) ([]ListPublicOptionsRow, error)
@@ -251,6 +269,7 @@ type Querier interface {
 	ListUnusedRecoveryCodes(ctx context.Context, userID string) ([]ListUnusedRecoveryCodesRow, error)
 	// Active bookings that have not ended, soonest first.
 	ListUpcomingBookings(ctx context.Context, arg ListUpcomingBookingsParams) ([]ListUpcomingBookingsRow, error)
+	LockApplication(ctx context.Context, id string) (string, error)
 	// The booking as a transition sees it.
 	LockBooking(ctx context.Context, id string) (LockBookingRow, error)
 	// FOR SHARE: settings cannot change under a booking.
@@ -263,6 +282,7 @@ type Querier interface {
 	LockBookingToken(ctx context.Context, id string) (LockBookingTokenRow, error)
 	// Serializes one customer's booking requests so that caps hold (FR-008).
 	LockCustomer(ctx context.Context, customerID string) error
+	LockDispute(ctx context.Context, id string) (string, error)
 	LockFutureBookings(ctx context.Context, arg LockFutureBookingsParams) ([]string, error)
 	// Locks the provider's live memberships of one role, so two concurrent
 	// removals cannot both pass the last-owner check.
@@ -274,6 +294,7 @@ type Querier interface {
 	LockOverdueStaffBookings(ctx context.Context, arg LockOverdueStaffBookingsParams) ([]LockOverdueStaffBookingsRow, error)
 	LockPenalty(ctx context.Context, id string) (LockPenaltyRow, error)
 	LockProvider(ctx context.Context, id string) (string, error)
+	LockReport(ctx context.Context, id string) (string, error)
 	// Staff rows are locked in ascending ID order (CLAUDE.md lock order).
 	LockStaffRows(ctx context.Context, arg LockStaffRowsParams) ([]string, error)
 	LockUnclaimedWalkIn(ctx context.Context, arg LockUnclaimedWalkInParams) (string, error)
@@ -299,11 +320,14 @@ type Querier interface {
 	// A receipt that arrived before the push service's answer stands.
 	RecordDelivery(ctx context.Context, arg RecordDeliveryParams) (int64, error)
 	RemoveMembership(ctx context.Context, arg RemoveMembershipParams) error
+	RemovePenalty(ctx context.Context, arg RemovePenaltyParams) (int32, error)
 	// The calendar goes, and its feed link with it.
 	RemoveStaff(ctx context.Context, arg RemoveStaffParams) error
 	RemoveTimeOff(ctx context.Context, arg RemoveTimeOffParams) (int64, error)
 	// An arrival recorded for the old time says nothing about the new one.
 	RescheduleBooking(ctx context.Context, arg RescheduleBookingParams) (int32, error)
+	ResolveDispute(ctx context.Context, arg ResolveDisputeParams) error
+	ResolveReport(ctx context.Context, arg ResolveReportParams) error
 	// Blocks new bookings at the threshold of active strikes (TSP §5.8).
 	ReviewStrikingCustomer(ctx context.Context, arg ReviewStrikingCustomerParams) (int64, error)
 	RevokeSessionByID(ctx context.Context, arg RevokeSessionByIDParams) (pgtype.UUID, error)
@@ -320,9 +344,11 @@ type Querier interface {
 	// and read as none. The order is distance band, earliest slot, reliability,
 	// rating and ID; order_* repeat it as ascending keys for the cursor.
 	SearchProviders(ctx context.Context, arg SearchProvidersParams) ([]SearchProvidersRow, error)
+	SetBaselineNoShowRate(ctx context.Context, arg SetBaselineNoShowRateParams) error
 	SetNoSubscription(ctx context.Context, arg SetNoSubscriptionParams) error
 	SetProviderDefaultPolicy(ctx context.Context, arg SetProviderDefaultPolicyParams) error
 	SetProviderPhoto(ctx context.Context, arg SetProviderPhotoParams) error
+	SetProviderPlacing(ctx context.Context, arg SetProviderPlacingParams) error
 	SetProviderStatus(ctx context.Context, arg SetProviderStatusParams) error
 	SetReminderNotification(ctx context.Context, arg SetReminderNotificationParams) error
 	SetReminderStatus(ctx context.Context, arg SetReminderStatusParams) error
@@ -355,6 +381,7 @@ type Querier interface {
 	UseActionToken(ctx context.Context, arg UseActionTokenParams) (int64, error)
 	UseClaimCode(ctx context.Context, arg UseClaimCodeParams) (int64, error)
 	VerifyAndEnrollUserTOTP(ctx context.Context, arg VerifyAndEnrollUserTOTPParams) (pgtype.Timestamptz, error)
+	VoidStrike(ctx context.Context, arg VoidStrikeParams) error
 }
 
 var _ Querier = (*Queries)(nil)

@@ -41,6 +41,7 @@ type Server struct {
 	attachments   *usecase.AttachmentService
 	search        *usecase.SearchService
 	notifications *usecase.NotificationService
+	admin         *usecase.AdminService
 	idempotency   *IdempotencyRunner
 	limiter       Limiter
 	cookieSecure  bool
@@ -59,6 +60,7 @@ type ServerDeps struct {
 	Attachments   *usecase.AttachmentService
 	Search        *usecase.SearchService
 	Notifications *usecase.NotificationService
+	Admin         *usecase.AdminService
 	Idempotency   *IdempotencyRunner
 	// Limiter counts what only a handler can attribute; nil means no limit.
 	Limiter      Limiter
@@ -83,6 +85,7 @@ func NewServer(d ServerDeps) *Server {
 		attachments:   d.Attachments,
 		search:        d.Search,
 		notifications: d.Notifications,
+		admin:         d.Admin,
 		idempotency:   d.Idempotency,
 		limiter:       d.Limiter,
 		cookieSecure:  d.CookieSecure,

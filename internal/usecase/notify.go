@@ -39,6 +39,8 @@ var overtaking = []string{
 	EventBookingRescheduled, EventBookingCompleted, EventBookingNoShow,
 }
 
+var caseEvents = []string{EventBookingFailureReported, EventBookingDisputeResolved, EventBookingReportResolved}
+
 // ReminderEventPayload is a booking event about one reminder.
 type ReminderEventPayload struct {
 	BookingEventPayload
@@ -79,8 +81,8 @@ func (n *Notifier) HandleBooking(ctx context.Context, tx pgx.Tx, ev repository.O
 		return fmt.Errorf("decode %s: %w", ev.EventType, err)
 	}
 	q := repository.Queries(tx)
-	// A report stays worth reading whatever happens to the booking afterwards.
-	if ev.EventType != EventBookingFailureReported {
+	// Cases stay worth reading whatever happens to the booking afterwards.
+	if !slices.Contains(caseEvents, ev.EventType) {
 		if old, err := overtaken(ctx, q, p.BookingID, ev.EventType, ev.AggregateVersion); err != nil || old {
 			return err
 		}
@@ -119,6 +121,44 @@ func (n *Notifier) HandleBooking(ctx context.Context, tx pgx.Tx, ev repository.O
 					return err
 				}
 			}
+		}
+	}
+	return nil
+}
+
+// HandleApplicationDecided tells the owners of a business whether it may take
+// bookings.
+func (n *Notifier) HandleApplicationDecided(ctx context.Context, tx pgx.Tx, ev repository.OutboxEvent) error {
+	var p ApplicationDecidedPayload
+	if err := json.Unmarshal(ev.Payload, &p); err != nil {
+		return fmt.Errorf("decode %s: %w", ev.EventType, err)
+	}
+	q := repository.Queries(tx)
+	app, err := q.GetApplication(ctx, p.ApplicationID)
+	if err != nil {
+		return fmt.Errorf("load application %s: %w", p.ApplicationID, err)
+	}
+	business, err := loadProvider(ctx, q, p.ProviderID)
+	if err != nil {
+		return fmt.Errorf("load provider %s: %w", p.ProviderID, err)
+	}
+	owners, err := q.ListProviderOwners(ctx, p.ProviderID)
+	if err != nil {
+		return fmt.Errorf("list owners of %s: %w", p.ProviderID, err)
+	}
+	typ := notify.ApplicationApproved
+	if app.Status == ApplicationRejected {
+		typ = notify.ApplicationRejected
+	}
+	loc, err := loadZone(business.TimeZone)
+	if err != nil {
+		return err
+	}
+	now := n.clock.Now()
+	m := notify.Render(typ, notify.Facts{ProviderID: p.ProviderID, Provider: business.Name, Missing: app.MissingItems, Reason: app.Reason.String})
+	for _, owner := range owners {
+		if _, err := n.deliver(ctx, tx, ev.ID, owner, "", m, loc, now, now); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -259,6 +299,10 @@ func (b *notifyBooking) notices(event string, by actedBy) []notice {
 		return []notice{{notify.MarkedMissed, toCustomer}}
 	case EventBookingFailureReported:
 		return []notice{{notify.ProblemReported, toDesk}}
+	case EventBookingDisputeResolved:
+		return []notice{{notify.DisputeDecided, toCustomer}}
+	case EventBookingReportResolved:
+		return []notice{{notify.ReportDecided, toCustomer}}
 	case EventReminder24h:
 		return []notice{{notify.Reminder24h, toCustomer}}
 	case EventReminder2h:

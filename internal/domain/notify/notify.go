@@ -37,6 +37,8 @@ const (
 	BookingCancelled  Type = "booking_cancelled" // by the business
 	MarkedMissed      Type = "marked_missed"
 	LateCancelPenalty Type = "late_cancel_penalty"
+	DisputeDecided    Type = "dispute_decided"
+	ReportDecided     Type = "report_decided"
 
 	NewBooking          Type = "new_booking"
 	ApprovalRequest     Type = "approval_request"
@@ -45,15 +47,18 @@ const (
 	ProblemReported     Type = "problem_reported"
 	ReminderUndelivered Type = "reminder_undelivered"
 
+	ApplicationApproved Type = "application_approved"
+	ApplicationRejected Type = "application_rejected"
+
 	NewSignIn Type = "new_sign_in"
 )
 
 // Types lists the catalog.
 var Types = []Type{
 	BookingConfirmed, RequestDeclined, RequestExpired, DepositDue, DepositExpired, Reminder24h, Reminder2h, BookingMoved, BookingChanged,
-	BookingShortened, BookingCancelled, MarkedMissed, LateCancelPenalty,
+	BookingShortened, BookingCancelled, MarkedMissed, LateCancelPenalty, DisputeDecided, ReportDecided,
 	NewBooking, ApprovalRequest, CustomerCancelled, CustomerMoved, ProblemReported, ReminderUndelivered,
-	NewSignIn,
+	ApplicationApproved, ApplicationRejected, NewSignIn,
 }
 
 // forBusiness are the types that members of the business receive.
@@ -102,6 +107,8 @@ type Facts struct {
 
 	// Device describes a new sign-in.
 	Device string
+	// Missing is what a rejected application lacks.
+	Missing []string
 }
 
 // Message is a rendered notification.
@@ -127,6 +134,10 @@ func link(t Type, f Facts) string {
 	switch t {
 	case NewSignIn:
 		return "/account/devices"
+	case ApplicationApproved:
+		return "/business/setup" + business
+	case ApplicationRejected:
+		return "/business/application" + business
 	case ApprovalRequest:
 		return "/business/requests" + business
 	case ReminderUndelivered:
@@ -139,7 +150,16 @@ func link(t Type, f Facts) string {
 }
 
 func plain(t Type, f Facts) (title, body string) {
-	if t == NewSignIn { // about an account: there is no booking, and no zone
+	switch t { // not about a booking: there is no time, and no zone
+	case ApplicationApproved:
+		return "Your business is approved", cut(f.Provider, maxName) + " is now in search and can take bookings."
+	case ApplicationRejected:
+		missing := ""
+		if len(f.Missing) > 0 {
+			missing = "Missing: " + strings.Join(f.Missing, ", ") + "."
+		}
+		return "Your application needs changes", sentences(missing, f.reason())
+	case NewSignIn:
 		return "New sign-in to your account", "Signed in from " + cut(f.Device, maxPlace) + ". If this was not you, sign that device out."
 	}
 	service, staff, provider, customer := cut(f.Service, maxName), cut(f.Staff, maxName), cut(f.Provider, maxName), cut(f.Customer, maxName)
@@ -170,6 +190,10 @@ func plain(t Type, f Facts) (title, body string) {
 		return "You were marked as missed", sentences(service+" at "+provider+", "+when+".", f.dispute())
 	case LateCancelPenalty:
 		return "Late cancellation", sentences("You cancelled "+service+" at "+provider+" after the free period.", f.dispute())
+	case DisputeDecided:
+		return "Your dispute is decided", service + " at " + provider + ", " + when + ". Open the booking to see the decision."
+	case ReportDecided:
+		return "Your report is decided", service + " at " + provider + ", " + when + ". Open the booking to see the decision."
 	case NewBooking:
 		return "New booking", customer + ": " + service + " with " + staff + ", " + when + "."
 	case ApprovalRequest:
@@ -211,7 +235,7 @@ func discreet(t Type, f Facts) (title, body string) {
 		return "Booking cancelled", "The booking for " + f.when(f.Start) + " was cancelled. " + open
 	case ReminderUndelivered:
 		return "Reminder not delivered", "The reminder for " + f.when(f.Start) + " did not arrive. " + open
-	case NewSignIn:
+	case NewSignIn, ApplicationApproved, ApplicationRejected:
 		return plain(t, f)
 	}
 	return "Appointment update", "Your appointment on " + f.when(f.Start) + " has an update. " + open

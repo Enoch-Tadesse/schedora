@@ -139,6 +139,7 @@ func run() error {
 		}),
 		Attachments:  usecase.NewAttachmentService(db, clk, files),
 		Search:       usecase.NewSearchService(db, clk, cursorSigner),
+		Admin:        usecase.NewAdminService(usecase.AdminDeps{DB: db, Clock: clk, Cursors: cursorSigner}),
 		Logger:       logger,
 		Postgres:     deliveryhttp.PingFunc(pool.Ping),
 		Redis:        deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
@@ -165,7 +166,8 @@ func run() error {
 			Merge(deliveryhttp.BookingRateLimits()).
 			Merge(deliveryhttp.CaseRateLimits()).
 			Merge(deliveryhttp.SearchRateLimits()).
-			Merge(deliveryhttp.NotificationRateLimits()),
+			Merge(deliveryhttp.NotificationRateLimits()).
+			Merge(deliveryhttp.AdminRateLimits()),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,

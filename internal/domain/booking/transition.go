@@ -36,7 +36,7 @@ var moves = map[move][]Actor{
 	{Pending, Expired}:          {ActorSystem},
 	{Pending, Cancelled}:        {ActorCustomer},
 	{Confirmed, Confirmed}:      append([]Actor{ActorCustomer}, business...),
-	{Confirmed, Completed}:      append([]Actor{ActorSystem}, business...),
+	{Confirmed, Completed}:      append([]Actor{ActorSystem, ActorAdmin}, business...),
 	{Confirmed, NoShow}:         business,
 	{Confirmed, ProviderNoShow}: {ActorAdmin},
 	{Confirmed, Cancelled}:      append([]Actor{ActorCustomer, ActorAdmin}, desk...),

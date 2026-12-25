@@ -39,6 +39,8 @@ const (
 	EventBookingFailureReported = "booking.failure_reported"
 	EventBookingPenaltySettled  = "booking.penalty_settled"
 	EventBookingRelocated       = "booking.relocated" // the business has moved
+	EventBookingDisputeResolved = "booking.dispute_resolved"
+	EventBookingReportResolved  = "booking.report_resolved"
 )
 
 // BookingEvents lists every booking event: only these can be emitted, and the
@@ -48,6 +50,7 @@ var BookingEvents = []string{
 	EventBookingExpired, EventBookingCancelled, EventBookingRescheduled,
 	EventBookingArrived, EventBookingShortened, EventBookingCompleted, EventBookingNoShow,
 	EventBookingDisputed, EventBookingFailureReported, EventBookingPenaltySettled, EventBookingRelocated,
+	EventBookingDisputeResolved, EventBookingReportResolved,
 }
 
 // BookingEventPayload names the booking; consumers read its current state.

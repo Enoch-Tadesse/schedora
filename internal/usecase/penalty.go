@@ -64,7 +64,7 @@ func SettlePenalty(ctx context.Context, tx pgx.Tx, w *repository.OutboxWriter, p
 	switch {
 	case r.DisputeStatus == "open":
 		dispute = booking.DisputePends
-	case r.DisputeOutcome == "upheld_no_show":
+	case r.DisputeOutcome == booking.OutcomeUpheld:
 		dispute = booking.DisputeUpheld
 	case r.DisputeStatus != "":
 		dispute = booking.DisputeWon

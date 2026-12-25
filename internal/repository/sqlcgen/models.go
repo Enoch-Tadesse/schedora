@@ -331,6 +331,18 @@ type Provider struct {
 	PhotoAttachmentID            pgtype.Text        `json:"photo_attachment_id"`
 }
 
+type ProviderApplication struct {
+	ID                    string             `json:"id"`
+	ProviderID            string             `json:"provider_id"`
+	DocumentAttachmentIds []string           `json:"document_attachment_ids"`
+	SubmittedAt           pgtype.Timestamptz `json:"submitted_at"`
+	Status                string             `json:"status"`
+	ReviewerUserID        pgtype.Text        `json:"reviewer_user_id"`
+	Reason                pgtype.Text        `json:"reason"`
+	MissingItems          []string           `json:"missing_items"`
+	DecidedAt             pgtype.Timestamptz `json:"decided_at"`
+}
+
 type ProviderFailureReport struct {
 	ID               string             `json:"id"`
 	BookingID        string             `json:"booking_id"`

@@ -2,6 +2,7 @@ package notify
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -81,7 +82,7 @@ func TestRender_SensitiveNamesNothing(t *testing.T) {
 	f := facts()
 	f.Sensitive = true
 	for _, typ := range Types {
-		if typ == NewSignIn {
+		if slices.Contains([]Type{NewSignIn, ApplicationApproved, ApplicationRejected}, typ) {
 			continue // not about a booking
 		}
 		m := Render(typ, f)

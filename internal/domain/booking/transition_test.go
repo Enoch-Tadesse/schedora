@@ -13,7 +13,7 @@ func TestCanMove_AllowsOnlyTheSpecTable(t *testing.T) {
 	actors := []Actor{ActorCustomer, ActorOwner, ActorReceptionist, ActorStaff, ActorAdmin, ActorSystem}
 	allowed := map[Status]map[Status]string{ // initials of the actors above, S for system
 		Pending:   {Confirmed: "or", Declined: "or", Expired: "S", Cancelled: "c"},
-		Confirmed: {Confirmed: "cors", Completed: "orsS", NoShow: "ors", ProviderNoShow: "a", Cancelled: "cora"},
+		Confirmed: {Confirmed: "cors", Completed: "orsSa", NoShow: "ors", ProviderNoShow: "a", Cancelled: "cora"},
 		NoShow:    {Completed: "a", ProviderNoShow: "a"},
 		Completed: {ProviderNoShow: "a"},
 	}

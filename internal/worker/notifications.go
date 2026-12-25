@@ -29,6 +29,7 @@ func RegisterNotificationHandlers(d *OutboxDispatcher, n *usecase.Notifier) {
 		d.Register(event, n.HandleBooking)
 	}
 	d.Register(usecase.EventNewDevice, n.HandleNewDevice)
+	d.Register(usecase.EventApplicationDecided, n.HandleApplicationDecided)
 }
 
 // PushSender sends due push deliveries: new ones, retries and those held until
