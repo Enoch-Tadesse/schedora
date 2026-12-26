@@ -149,3 +149,18 @@ func TestAuthorize_ReturnsOnlyToItsOwnHostWhenPublic(t *testing.T) {
 		}
 	}
 }
+
+// The pages link to these by relative addresses, also behind a path prefix.
+func TestPages_ServeTheirStyleAndFont(t *testing.T) {
+	prov, err := server.New(server.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{"/style.css": "text/css", "/onest-latin.woff2": "font/woff2"} {
+		rec := httptest.NewRecorder()
+		prov.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if got := rec.Header().Get("Content-Type"); rec.Code != http.StatusOK || !strings.HasPrefix(got, want) {
+			t.Errorf("%s: %d %q, want %q", path, rec.Code, got, want)
+		}
+	}
+}

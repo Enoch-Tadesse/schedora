@@ -1,7 +1,7 @@
 package server
 
 import (
-	_ "embed"
+	"embed"
 	"html/template"
 	"net/http"
 	"time"
@@ -31,6 +31,14 @@ var DemoPersonas = []DemoPersona{
 // public on purpose and exists only where the demo is loaded.
 const DemoTOTPSecret = "KNRWQZLEN5ZGCRDFNVXVGZLDOJSXI2LP" // #nosec G101 -- see above
 
+// demoFor lists the demo accounts, which all sign in with Telegram.
+func demoFor(scope string) []DemoPersona {
+	if providerLabel(scope) == "Telegram" {
+		return DemoPersonas
+	}
+	return nil
+}
+
 func demoPersona(subject string) (Persona, bool) {
 	for _, d := range DemoPersonas {
 		if d.Subject == subject {
@@ -48,6 +56,10 @@ var (
 	//go:embed code.html
 	codeHTML string
 	codePage = template.Must(template.New("code").Parse(codeHTML))
+
+	// The font is a copy of web/public/fonts, under the licence next to it there.
+	//go:embed style.css onest-latin.woff2
+	assets embed.FS
 )
 
 // handleDemoCode shows the demo's current two-step code, as an authenticator

@@ -127,6 +127,8 @@ func (p *Provider) Handler() http.Handler {
 	mux.HandleFunc("POST /authorize", p.handleAuthorizeApprove)
 	mux.HandleFunc("POST /token", p.handleToken)
 	mux.HandleFunc("GET /code", handleDemoCode)
+	mux.Handle("GET /style.css", http.FileServerFS(assets))
+	mux.Handle("GET /onest-latin.woff2", http.FileServerFS(assets))
 	return mux
 }
 
@@ -246,7 +248,7 @@ func (p *Provider) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	cancelHref := buildRedirect(redirectURI, url.Values{"error": {"access_denied"}, "state": {state}})
 	if err := signInPage.Execute(w, map[string]any{
-		"Provider": providerLabel(scope), "Persona": persona, "Demo": DemoPersonas, "Cancel": cancelHref,
+		"Provider": providerLabel(scope), "Persona": persona, "Demo": demoFor(scope), "Cancel": cancelHref,
 		"Fields": map[string]string{
 			"client_id": clientID, "redirect_uri": redirectURI, "state": state, "nonce": nonce, "code_challenge": challenge, "scope": scope,
 		},
