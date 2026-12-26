@@ -2,7 +2,7 @@
 
 ## Project
 
-Schedora is a mobile-first booking marketplace for Ethiopia. Customers find salons, barbers, clinics and tutors and book time slots; providers run staff calendars that can never be double-booked. Single-location providers, English only, PWA only.
+Schedora is a mobile-first booking marketplace set in New York. Customers find salons, barbers, clinics and tutors and book time slots; providers run staff calendars that can never be double-booked. Single-location providers, English only, PWA only.
 
 - Product requirements: `docs/prd/schedora.md` (PRD-2026-001). Technical spec: `docs/spec/schedora-tech-spec.md` (TSP-2026-001). The spec is the source of truth for schema, API, rules and error codes. If code and spec disagree, stop and ask; do not silently pick one.
 - Core parts: booking engine (PostgreSQL-enforced conflicts), booking lifecycle (approval, deposits, no-shows, disputes), schedules with impact preview, notifications (in-app inbox and Web Push), search, admin.
@@ -17,7 +17,7 @@ Schedora is a mobile-first booking marketplace for Ethiopia. Customers find salo
 
 **Do not add:**
 - ORMs (GORM, ent, Bun) or query builders. Write SQL in `sqlc` query files.
-- SMS, email or Telegram messaging, passwords or OTP. Notifications are inbox plus Web Push only; sign-in is Telegram or Google only.
+- SMS, email or Telegram messaging, passwords or OTP. Notifications are inbox plus Web Push only; sign-in is Telegram or Google only, plus the demo accounts where `DEMO_SIGN_IN` is on (refused outside development and test).
 - Third-party analytics, SaaS error trackers, Firebase, Google Maps SDK, or any service that sends personal data abroad (data residency is an open legal decision).
 - Redux, moment.js, axios, or a second UI kit. Use the generated API client (fetch), shadcn/ui and CSS variables from the design tokens. Radix Dialog and Sheet inject style tags that the content security policy blocks: use `Modal` and `AppMenu`.
 - New dependencies without asking first.

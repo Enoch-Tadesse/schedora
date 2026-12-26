@@ -16,6 +16,7 @@ import { fillMessage, messages } from "../../lib/messages";
 import { describeWriteError, rewordError } from "../../lib/outcomes";
 import type { Staff } from "../../lib/providerApi";
 import { scheduleApi, type AffectedBooking, type SchedulePreview, type ScheduleResolution } from "../../lib/scheduleApi";
+import { staffForAll } from "../../lib/visit";
 import { localDate } from "../booking/choices";
 import { BusinessGate } from "../provider/BusinessGate";
 import { providerKeys, useServices, useStaff } from "../provider/business";
@@ -240,7 +241,7 @@ function ReviewForm({ draft, preview, reload }: { draft: Draft; preview: Schedul
       {affected.length > 0 ? <Notice tone="info">{messages.customersToldFree}</Notice> : null}
       <ul className="plain-list stack">
         {affected.map((b) => {
-          const eligible = services.data?.find((s) => s.id === b.service_id)?.eligible_staff_ids ?? [];
+          const eligible = staffForAll(services.data, [b.service_id, ...(b.added_service_ids ?? [])]);
           return (
             <AffectedCard
               key={choiceKey(b)}

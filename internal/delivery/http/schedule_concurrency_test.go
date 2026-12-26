@@ -27,7 +27,7 @@ func TestConcurrencyScheduleChange_AgainstBookings(t *testing.T) {
 	for i := range rounds {
 		// Every round has a Tuesday morning hour of its own.
 		start := nextTue(t, []string{"09:00", "10:00", "11:00"}[i%3]).AddDate(0, 0, 7*(i/3))
-		local := start.In(addis(t))
+		local := start.In(newYork(t))
 		var ch map[string]any
 		if i%2 == 0 {
 			ch = timeOff(tn.staffID, "leave", local.Format("2006-01-02T15:04"), local.Format("2006-01-02T")+"12:00")

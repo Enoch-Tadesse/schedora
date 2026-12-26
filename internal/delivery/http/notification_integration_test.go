@@ -244,7 +244,7 @@ func expectTitles(t *testing.T, what string, got []string, want ...string) {
 
 func addisTime(t *testing.T, value string) time.Time {
 	t.Helper()
-	at, err := time.ParseInLocation("2006-01-02 15:04", value, addis(t))
+	at, err := time.ParseInLocation("2006-01-02 15:04", value, newYork(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -499,7 +499,7 @@ func TestReminders_FromSendingToTheFailedList(t *testing.T) {
 	}
 	r.work(t)
 	msg := r.push.last(t, seenPhone)
-	if msg.Title != "Appointment tomorrow at 9:00 AM EAT" || !msg.options.High || msg.options.TTL != 24*time.Hour {
+	if msg.Title != "Appointment tomorrow at 9:00 AM EDT" || !msg.options.High || msg.options.TTL != 24*time.Hour {
 		t.Errorf("reminder = %+v", msg)
 	}
 	// The push opens the booking without a sign-in; the inbox does not carry
@@ -520,7 +520,7 @@ func TestReminders_FromSendingToTheFailedList(t *testing.T) {
 	}
 	r.work(t) // the reminders
 	r.work(t) // what the desk hears about them
-	expectTitles(t, "unseen", r.push.to(unseenPhone), "Booking confirmed", "Appointment tomorrow at 10:00 AM EAT")
+	expectTitles(t, "unseen", r.push.to(unseenPhone), "Booking confirmed", "Appointment tomorrow at 10:00 AM EDT")
 	// Nobody can see it without a device, so the desk knows at once.
 	r.expectInbox(t, "desk", desk, "new_booking", "new_booking", "new_booking", "reminder_undelivered")
 

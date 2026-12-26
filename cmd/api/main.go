@@ -83,6 +83,7 @@ func run() error {
 		TOTPEncKey:       cfg.TOTPEncryptionKey,
 		TombstoneHMACKey: cfg.TombstoneHMACKey,
 		APIBaseURL:       cfg.APIBaseURL,
+		DemoSignIn:       cfg.DemoSignIn,
 	})
 
 	providerSvc := usecase.NewProviderService(usecase.ProviderDeps{

@@ -73,7 +73,7 @@ func newProviderHarness(t *testing.T) *providerHarness {
 	}
 	t.Cleanup(ownerPool.Close)
 
-	clk := clock.NewFixed(time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC))
+	clk := clock.NewFixed(time.Date(2026, 6, 1, 19, 0, 0, 0, time.UTC))
 	logger := slog.New(slog.DiscardHandler)
 	m := metrics.NewApp()
 	db := repository.NewDB(appPool, clk, m)
@@ -277,11 +277,11 @@ func providerBody(name, slug string) map[string]any {
 		"name":                name,
 		"slug":                slug,
 		"category":            "salon",
-		"business_phone_e164": "+251911000111",
-		"location":            map[string]any{"lat": 9.0108, "lng": 38.7613},
-		"landmark":            "Next to the Bole post office",
-		"sub_city":            "Bole",
-		"region":              "Addis Ababa",
+		"business_phone_e164": "+12125550111",
+		"location":            map[string]any{"lat": 40.7252, "lng": -74.0008},
+		"landmark":            "Next to the post office",
+		"sub_city":            "SoHo",
+		"region":              "New York",
 	}
 }
 

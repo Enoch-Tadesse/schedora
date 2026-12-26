@@ -8,7 +8,7 @@ web
 
 ## Users
 
-- **Customers in Ethiopia**, mostly on Android phones (Chrome on Android 8 and later, Safari on iOS 16.4 and later), often outdoors or on the move, on slow or metered mobile data. They want to find a salon, barber, clinic or tutor, see real availability and book a slot in under a minute without calling.
+- **Customers in New York**, mostly on phones (Chrome on Android 8 and later, Safari on iOS 16.4 and later), often outdoors or on the move, on slow or metered mobile data. They want to find a salon, barber, clinic or tutor, see real availability and book a slot in under a minute without calling.
 - **Guests** browse and find a provider's earliest open slot before signing in.
 - **Provider owners** run one single-location business with 1 to 15 staff. They want a calendar that cannot be double-booked and that protects them from unpaid no-shows.
 - **Receptionists** sit at a front desk all day and add walk-ins and phone bookings in seconds. They have no billing or policy access.
@@ -21,19 +21,19 @@ Schedora is a mobile-first booking marketplace. Customers book time slots and pr
 
 ## Positioning
 
-Small Ethiopian service businesses take bookings by phone, paper and chat today, and generic calendar tools neither prevent conflicts across staff nor enforce deposits, cancellation rules and reminders. Schedora does all of that at no per-message cost: reminders are Web Push and an in-app inbox only.
+Small service businesses take bookings by phone, paper and chat today, and generic calendar tools neither prevent conflicts across staff nor enforce deposits, cancellation rules and reminders. Schedora does all of that at no per-message cost: reminders are Web Push and an in-app inbox only.
 
 ## Operating Context
 
 - A single Progressive Web App, in English only, with no app-store package. It is installable, and Web Push on iPhone needs it on the Home Screen.
 - Sign-in is Telegram or Google only: no passwords, SMS or OTP. Owners and admins use TOTP two-step verification.
-- Payments happen outside the app, directly to the provider by Telebirr, CBE Birr, bank transfer or cash. Providers confirm them by hand.
+- Payments happen outside the app, directly to the provider by Zelle, bank transfer or cash. Providers confirm them by hand.
 - Front desks may lose connection; the calendar then shows the last loaded data read-only, and writes are never queued offline.
 
 ## Capabilities and Constraints
 
 - Three areas: Customer (the default), Provider (scoped to one selected business) and Admin. Navigation is role-based (UI_FLOW_SPEC §3.2).
-- Times always show AM or PM and the provider's zone abbreviation; dates show the weekday. Money shows "ETB", with decimals only when santim are not zero.
+- Times always show AM or PM and the provider's zone abbreviation; dates show the weekday. Money shows "$", with decimals only when cents are not zero.
 - Text is sentence case with no exclamation marks. Transient notices are a 2-second top message, never a bottom snackbar.
 - Low-bandwidth mode is on when the device asks to save data: no images, no maps, 20 items per list.
 - No third-party analytics, error trackers, Google Maps or any service that sends personal data abroad (data residency is an open legal decision). Fonts and assets are self-hosted.

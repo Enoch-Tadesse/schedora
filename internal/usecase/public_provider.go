@@ -37,12 +37,15 @@ type PublicProviderView struct {
 
 // PublicServiceView is the TSP §4.4 ServiceSummary.
 type PublicServiceView struct {
-	ID               string              `json:"id"`
-	Name             string              `json:"name"`
-	Description      *string             `json:"description"`
-	DurationMinutes  int                 `json:"duration_minutes"`
-	Price            MoneyView           `json:"price"`
-	Deposit          DepositView         `json:"deposit"`
+	ID              string      `json:"id"`
+	Name            string      `json:"name"`
+	Description     *string     `json:"description"`
+	DurationMinutes int         `json:"duration_minutes"`
+	Price           MoneyView   `json:"price"`
+	Deposit         DepositView `json:"deposit"`
+	// PolicyVersionID is the policy in force: services share a visit only on
+	// the same one.
+	PolicyVersionID  string              `json:"policy_version_id"`
 	Options          []BookingOptionView `json:"options"`
 	EligibleStaffIDs []string            `json:"eligible_staff_ids"`
 }
@@ -118,6 +121,7 @@ func (v *PublicProviderView) loadServices(ctx context.Context, q *sqlcgen.Querie
 			DurationMinutes: int(svc.DurationMinutes),
 			Price:           MoneyView{AmountMinor: svc.PriceMinor, Currency: svc.Currency},
 			Deposit:         DepositView{Type: svc.DepositType, Value: svc.DepositValue},
+			PolicyVersionID: svc.PolicyVersionID,
 			Options:         []BookingOptionView{}, EligibleStaffIDs: svc.EligibleStaffIds,
 		}
 		for _, o := range options {

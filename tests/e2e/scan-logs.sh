@@ -3,7 +3,7 @@
 # Run it on the API and worker logs of a full end-to-end run.
 set -euo pipefail
 
-phone='\+\d[\d -]{7,17}\d|(?<!\d)(251|0)[79]\d{8}(?!\d)'
+phone='\+\d[\d -]{7,17}\d|(?<![\d.])(251|0)[79]\d{8}(?!\d)|(?<![\d.])1?[2-9]\d{2}[2-9]\d{6}(?!\d)'
 token='(?<![\w-])[\w-]{40,}(?![\w-])|eyJ[\w-]+\.'
 # Request IDs are random: some hold ten digits that look like a phone number.
 uuid='\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b'

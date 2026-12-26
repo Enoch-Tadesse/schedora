@@ -168,7 +168,8 @@ func (s *Server) CreateProviderBooking(w http.ResponseWriter, r *http.Request, p
 	}
 	serveDesk(s, w, r, c, providerID, http.StatusCreated, func(ctx context.Context, tx pgx.Tx, c usecase.Caller, b CreateProviderBookingRequest) (usecase.DeskBookingView, error) {
 		return s.bookings.CreateByDesk(ctx, tx, c, providerID, usecase.DeskBookingRequest{
-			ServiceID: b.ServiceId, OptionIDs: derefStrings(b.OptionIds), StaffID: derefString(b.StaffId), Start: b.Start,
+			ServiceID: b.ServiceId, AddedServiceIDs: derefStrings(b.AddedServiceIds), OptionIDs: derefStrings(b.OptionIds),
+			StaffID: derefString(b.StaffId), Start: b.Start,
 			AttendeeID: derefString(b.Attendee.AttendeeId), DisplayName: derefString(b.Attendee.DisplayName),
 			Phone: derefString(b.Attendee.PhoneE164), OverrideReason: derefString(b.OverrideReason),
 		}, limits)

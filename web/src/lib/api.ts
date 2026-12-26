@@ -4,6 +4,7 @@ import { APP_VERSION } from "./version";
 export type ErrorCode = components["schemas"]["ErrorCode"];
 export type ErrorEnvelope = components["schemas"]["ErrorEnvelope"];
 export type User = components["schemas"]["User"];
+export type DemoAccount = components["schemas"]["DemoAccount"];
 export type Session = components["schemas"]["Session"];
 export type SessionsPageData = components["schemas"]["SessionsPageData"];
 export type Membership = components["schemas"]["Membership"];
@@ -375,6 +376,14 @@ export const authApi = {
   unlinkIdentity: (identityId: string) =>
     apiRequest<Record<string, never>>(`/v1/me/identities/${encodeURIComponent(identityId)}`, {
       method: "DELETE",
+    }),
+  demoAccounts: () => apiRequest<{ items: DemoAccount[] }>("/v1/auth/demo", { skipAuthRedirect: true, skipRefresh: true }),
+  signInDemo: (account: string) =>
+    apiRequest<Record<string, never>>("/v1/auth/demo", {
+      method: "POST",
+      body: { account },
+      skipAuthRedirect: true,
+      skipRefresh: true,
     }),
   logout: () =>
     apiRequest<Record<string, never>>("/v1/auth/logout", {

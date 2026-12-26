@@ -28,6 +28,7 @@ func TestRoutes_NeedASessionUnlessListedAsPublic(t *testing.T) {
 	public := map[string]bool{
 		"GET /healthz": true, "GET /readyz": true,
 		"GET /v1/auth/{idp}/start": true, "GET /v1/auth/{idp}/callback": true, "POST /v1/auth/refresh": true, "POST /v1/auth/logout": true,
+		"GET /v1/auth/demo": true, "POST /v1/auth/demo": true,
 		"GET /v1/providers/{provider_id}/availability": true, "GET /v1/public-holidays": true, "GET /v1/categories": true,
 		"GET /v1/search/providers": true, "GET /media/{attachment_id}": true, "GET /qr/{file}": true,
 		"GET /v1/public/providers/{slug}": true, "GET /v1/public/providers/{slug}/reviews": true, "GET /v1/push/vapid-public-key": true,
@@ -73,7 +74,7 @@ func sample(schema *openapi3.Schema) string {
 	case schema.Format == "date":
 		return "2026-06-02"
 	case schema.Format == "date-time":
-		return "2026-06-02T07:00:00Z"
+		return "2026-06-02T14:00:00Z"
 	default:
 		return "abc"
 	}

@@ -26,7 +26,6 @@ interface Draft {
   lng: string;
   landmark: string;
   subCity: string;
-  woreda: string;
   paymentInstructions: string;
   bookingMode: string;
   responseWindow: string;
@@ -48,7 +47,6 @@ function draftOf(p: Provider): Draft {
     lng: String(p.location.lng),
     landmark: p.landmark,
     subCity: p.sub_city,
-    woreda: p.woreda ?? "",
     paymentInstructions: p.payment_instructions ?? "",
     bookingMode: p.booking_mode,
     responseWindow: String(p.response_window_minutes),
@@ -87,7 +85,6 @@ function patchOf(before: Draft, after: Draft): { body: UpdateProviderRequest; pr
   text("phone", "business_phone_e164");
   text("landmark", "landmark");
   text("subCity", "sub_city");
-  text("woreda", "woreda", true);
   text("paymentInstructions", "payment_instructions", true);
   text("bookingMode", "booking_mode");
   for (const [k, field] of numberFields) {
@@ -196,10 +193,7 @@ function SettingsForm({ provider }: { provider: Provider }) {
         </div>
         {err("location") ? <p className="field__error">{err("location")}</p> : null}
         <Field label="Landmark directions" value={draft.landmark} maxLength={200} error={err("landmark")} onChange={(e) => set({ landmark: e.target.value })} />
-        <div className="field-pair">
-          <Field label="Sub-city" value={draft.subCity} maxLength={80} error={err("sub_city")} onChange={(e) => set({ subCity: e.target.value })} />
-          <Field label="Woreda (optional)" value={draft.woreda} maxLength={40} error={err("woreda")} onChange={(e) => set({ woreda: e.target.value })} />
-        </div>
+        <Field label="Neighborhood" value={draft.subCity} maxLength={80} error={err("sub_city")} onChange={(e) => set({ subCity: e.target.value })} />
         <Field label="Region" value={provider.region} readOnly hint={messages.regionReadOnly} />
       </section>
 
@@ -207,7 +201,7 @@ function SettingsForm({ provider }: { provider: Provider }) {
         <h2 id="payment-heading">Payment instructions</h2>
         <TextAreaField
           label="How customers pay a deposit"
-          hint="For example: send the deposit with telebirr to 0911 000 123 and keep the reference"
+          hint="For example: send the deposit with Zelle to 212 555 0123 and keep the reference"
           value={draft.paymentInstructions}
           maxLength={500}
           error={err("payment_instructions")}

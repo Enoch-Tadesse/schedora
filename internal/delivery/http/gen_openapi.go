@@ -629,6 +629,21 @@ func (e CreatePushSubscriptionRequestPlatform) Valid() bool {
 	}
 }
 
+// Defines values for DemoAccountsSuccessEnvelopeSuccess.
+const (
+	DemoAccountsSuccessEnvelopeSuccessTrue DemoAccountsSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the DemoAccountsSuccessEnvelopeSuccess enum.
+func (e DemoAccountsSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case DemoAccountsSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeskAttendeeKind.
 const (
 	DeskAttendeeKindDependent DeskAttendeeKind = "dependent"
@@ -2594,6 +2609,21 @@ func (e ClaimAttendeeParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for SignInDemoParamsXSchedoraClient.
+const (
+	SignInDemoParamsXSchedoraClientWeb SignInDemoParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SignInDemoParamsXSchedoraClient enum.
+func (e SignInDemoParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case SignInDemoParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LogoutAuthParamsXSchedoraClient.
 const (
 	LogoutAuthParamsXSchedoraClientWeb LogoutAuthParamsXSchedoraClient = "web"
@@ -3561,6 +3591,9 @@ type AdminQueuesSuccessEnvelopeSuccess bool
 
 // AffectedBooking defines model for AffectedBooking.
 type AffectedBooking struct {
+	// AddedServiceIds The other services of the visit; service_name names them all.
+	AddedServiceIds []string `json:"added_service_ids"`
+
 	// Appointment Half-open range [start, end) in UTC.
 	Appointment       TimeRange `json:"appointment"`
 	AttendeeFirstName string    `json:"attendee_first_name"`
@@ -3840,9 +3873,11 @@ type BookingReasonRequest struct {
 
 // BookingService defines model for BookingService.
 type BookingService struct {
-	Id        string `json:"id"`
-	Name      string `json:"name"`
-	Sensitive bool   `json:"sensitive"`
+	// AddedIds The other services of the visit; name names them all.
+	AddedIds  []string `json:"added_ids"`
+	Id        string   `json:"id"`
+	Name      string   `json:"name"`
+	Sensitive bool     `json:"sensitive"`
 }
 
 // BookingSnapshot defines model for BookingSnapshot.
@@ -4029,14 +4064,17 @@ type CorrectProviderRequest struct {
 
 // CreateBookingRequest defines model for CreateBookingRequest.
 type CreateBookingRequest struct {
-	AcceptedTotalMinor int64     `json:"accepted_total_minor"`
-	AttendeeId         string    `json:"attendee_id"`
-	OptionIds          *[]string `json:"option_ids,omitempty"`
-	PolicyVersionId    string    `json:"policy_version_id"`
-	ProviderId         string    `json:"provider_id"`
-	ServiceId          string    `json:"service_id"`
-	StaffId            *string   `json:"staff_id,omitempty"`
-	Start              time.Time `json:"start"`
+	AcceptedTotalMinor int64 `json:"accepted_total_minor"`
+
+	// AddedServiceIds Other services of the same visit, by the same staff member; at most 5 services in all.
+	AddedServiceIds *[]string `json:"added_service_ids,omitempty"`
+	AttendeeId      string    `json:"attendee_id"`
+	OptionIds       *[]string `json:"option_ids,omitempty"`
+	PolicyVersionId string    `json:"policy_version_id"`
+	ProviderId      string    `json:"provider_id"`
+	ServiceId       string    `json:"service_id"`
+	StaffId         *string   `json:"staff_id,omitempty"`
+	Start           time.Time `json:"start"`
 }
 
 // CreateDisputeRequest defines model for CreateDisputeRequest.
@@ -4066,8 +4104,10 @@ type CreatePolicyRequest struct {
 
 // CreateProviderBookingRequest defines model for CreateProviderBookingRequest.
 type CreateProviderBookingRequest struct {
-	Attendee  DeskAttendeeChoice `json:"attendee"`
-	OptionIds *[]string          `json:"option_ids,omitempty"`
+	// AddedServiceIds Other services of the same visit, by the same staff member; at most 5 services in all.
+	AddedServiceIds *[]string          `json:"added_service_ids,omitempty"`
+	Attendee        DeskAttendeeChoice `json:"attendee"`
+	OptionIds       *[]string          `json:"option_ids,omitempty"`
 
 	// OverrideReason Books outside working hours; recorded in the audit log.
 	OverrideReason *string `json:"override_reason,omitempty"`
@@ -4128,6 +4168,36 @@ type CreateServiceRequest struct {
 	PolicyVersionId     *string `json:"policy_version_id"`
 	PriceMinor          int64   `json:"price_minor"`
 	Sensitive           *bool   `json:"sensitive,omitempty"`
+}
+
+// DemoAccount defines model for DemoAccount.
+type DemoAccount struct {
+	DisplayName string `json:"display_name"`
+	HomePath    string `json:"home_path"`
+	Id          string `json:"id"`
+
+	// Part The part of the app the account opens.
+	Part string `json:"part"`
+}
+
+// DemoAccounts defines model for DemoAccounts.
+type DemoAccounts struct {
+	Items []DemoAccount `json:"items"`
+}
+
+// DemoAccountsSuccessEnvelope defines model for DemoAccountsSuccessEnvelope.
+type DemoAccountsSuccessEnvelope struct {
+	Data    DemoAccounts                       `json:"data"`
+	Success DemoAccountsSuccessEnvelopeSuccess `json:"success"`
+}
+
+// DemoAccountsSuccessEnvelopeSuccess defines model for DemoAccountsSuccessEnvelope.Success.
+type DemoAccountsSuccessEnvelopeSuccess bool
+
+// DemoSignInRequest defines model for DemoSignInRequest.
+type DemoSignInRequest struct {
+	// Account The id of a demo account.
+	Account string `json:"account"`
 }
 
 // DeskAttendee defines model for DeskAttendee.
@@ -4947,12 +5017,14 @@ type QuoteCancellationLateConsequence string
 
 // QuoteRequest defines model for QuoteRequest.
 type QuoteRequest struct {
-	AttendeeId string    `json:"attendee_id"`
-	OptionIds  *[]string `json:"option_ids,omitempty"`
-	ProviderId string    `json:"provider_id"`
-	ServiceId  string    `json:"service_id"`
-	StaffId    *string   `json:"staff_id,omitempty"`
-	Start      time.Time `json:"start"`
+	// AddedServiceIds Other services of the same visit, by the same staff member; at most 5 services in all.
+	AddedServiceIds *[]string `json:"added_service_ids,omitempty"`
+	AttendeeId      string    `json:"attendee_id"`
+	OptionIds       *[]string `json:"option_ids,omitempty"`
+	ProviderId      string    `json:"provider_id"`
+	ServiceId       string    `json:"service_id"`
+	StaffId         *string   `json:"staff_id,omitempty"`
+	Start           time.Time `json:"start"`
 }
 
 // QuoteSuccessEnvelope defines model for QuoteSuccessEnvelope.
@@ -5303,7 +5375,10 @@ type ServiceSummary struct {
 	Id               string          `json:"id"`
 	Name             string          `json:"name"`
 	Options          []BookingOption `json:"options"`
-	Price            Money           `json:"price"`
+
+	// PolicyVersionId The policy in force. Services can share a visit only when it is the same.
+	PolicyVersionId string `json:"policy_version_id"`
+	Price           Money  `json:"price"`
 }
 
 // ServicesData defines model for ServicesData.
@@ -5819,6 +5894,15 @@ type ClaimAttendeeParams struct {
 // ClaimAttendeeParamsXSchedoraClient defines parameters for ClaimAttendee.
 type ClaimAttendeeParamsXSchedoraClient string
 
+// SignInDemoParams defines parameters for SignInDemo.
+type SignInDemoParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient SignInDemoParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// SignInDemoParamsXSchedoraClient defines parameters for SignInDemo.
+type SignInDemoParamsXSchedoraClient string
+
 // LogoutAuthParams defines parameters for LogoutAuth.
 type LogoutAuthParams struct {
 	// XSchedoraClient Required on every state-changing request (CSRF check).
@@ -6169,7 +6253,10 @@ type CreateClaimCodeParamsXSchedoraClient string
 type GetAvailabilityParams struct {
 	ServiceId string `form:"service_id" json:"service_id"`
 
-	// OptionIds Comma-separated option IDs of the service.
+	// AddedServiceIds Comma-separated IDs of other services of the same visit.
+	AddedServiceIds *string `form:"added_service_ids,omitempty" json:"added_service_ids,omitempty"`
+
+	// OptionIds Comma-separated option IDs of the services.
 	OptionIds *string `form:"option_ids,omitempty" json:"option_ids,omitempty"`
 
 	// StaffId Omit for any eligible staff member.
@@ -6566,6 +6653,9 @@ type UploadAttachmentMultipartRequestBody = UploadAttachmentRequest
 // ClaimAttendeeJSONRequestBody defines body for ClaimAttendee for application/json ContentType.
 type ClaimAttendeeJSONRequestBody = ClaimAttendeeRequest
 
+// SignInDemoJSONRequestBody defines body for SignInDemo for application/json ContentType.
+type SignInDemoJSONRequestBody = DemoSignInRequest
+
 // RecoverTOTPJSONRequestBody defines body for RecoverTOTP for application/json ContentType.
 type RecoverTOTPJSONRequestBody = TOTPRecoverRequest
 
@@ -6733,6 +6823,12 @@ type ServerInterface interface {
 	// ClaimAttendee Claim a walk-in profile with a code from the front desk
 	// (POST /v1/attendee-claims)
 	ClaimAttendee(w http.ResponseWriter, r *http.Request, params ClaimAttendeeParams)
+	// ListDemoAccounts Accounts of the demo that anyone may use; empty unless the demo sign-in is on
+	// (GET /v1/auth/demo)
+	ListDemoAccounts(w http.ResponseWriter, r *http.Request)
+	// SignInDemo Sign in as a demo account
+	// (POST /v1/auth/demo)
+	SignInDemo(w http.ResponseWriter, r *http.Request, params SignInDemoParams)
 	// LogoutAuth Revoke current session and clear session cookies
 	// (POST /v1/auth/logout)
 	LogoutAuth(w http.ResponseWriter, r *http.Request, params LogoutAuthParams)
@@ -7125,6 +7221,18 @@ func (_ Unimplemented) GetAttachment(w http.ResponseWriter, r *http.Request, att
 // ClaimAttendee Claim a walk-in profile with a code from the front desk
 // (POST /v1/attendee-claims)
 func (_ Unimplemented) ClaimAttendee(w http.ResponseWriter, r *http.Request, params ClaimAttendeeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDemoAccounts Accounts of the demo that anyone may use; empty unless the demo sign-in is on
+// (GET /v1/auth/demo)
+func (_ Unimplemented) ListDemoAccounts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignInDemo Sign in as a demo account
+// (POST /v1/auth/demo)
+func (_ Unimplemented) SignInDemo(w http.ResponseWriter, r *http.Request, params SignInDemoParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8410,6 +8518,65 @@ func (siw *ServerInterfaceWrapper) ClaimAttendee(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ClaimAttendee(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDemoAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListDemoAccounts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDemoAccounts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignInDemo operation middleware
+func (siw *ServerInterfaceWrapper) SignInDemo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SignInDemoParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient SignInDemoParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignInDemo(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10774,6 +10941,19 @@ func (siw *ServerInterfaceWrapper) GetAvailability(w http.ResponseWriter, r *htt
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "service_id"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "service_id", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "added_service_ids" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "added_service_ids", r.URL.Query(), &params.AddedServiceIds, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "added_service_ids"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "added_service_ids", Err: err})
 		}
 		return
 	}
@@ -13664,6 +13844,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/auth/{idp}/callback", wrapper.AuthCallback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/auth/demo", wrapper.ListDemoAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/demo", wrapper.SignInDemo)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/auth/refresh", wrapper.RefreshAuth)

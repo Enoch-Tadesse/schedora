@@ -72,6 +72,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Accounts of the demo that anyone may use; empty unless the demo sign-in is on */
+        get: operations["listDemoAccounts"];
+        put?: never;
+        /**
+         * Sign in as a demo account
+         * @description The session counts as verified in two steps. 404 unless the demo sign-in is on and its data is loaded.
+         */
+        post: operations["signInDemo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/refresh": {
         parameters: {
             query?: never;
@@ -2407,6 +2428,8 @@ export interface components {
             status: "pending" | "confirmed";
             staff_id: string;
             service_id: string;
+            /** @description The other services of the visit; service_name names them all. */
+            added_service_ids: string[];
             appointment: components["schemas"]["TimeRange"];
             attendee_first_name: string;
             service_name: string;
@@ -2527,6 +2550,25 @@ export interface components {
             /** Format: int64 */
             value: number;
         };
+        DemoAccount: {
+            id: string;
+            display_name: string;
+            /** @description The part of the app the account opens. */
+            part: string;
+            home_path: string;
+        };
+        DemoAccounts: {
+            items: components["schemas"]["DemoAccount"][];
+        };
+        DemoAccountsSuccessEnvelope: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["DemoAccounts"];
+        };
+        DemoSignInRequest: {
+            /** @description The id of a demo account. */
+            account: string;
+        };
         ServiceSummary: {
             id: string;
             name: string;
@@ -2534,6 +2576,8 @@ export interface components {
             duration_minutes: number;
             price: components["schemas"]["Money"];
             deposit: components["schemas"]["ServiceDeposit"];
+            /** @description The policy in force. Services can share a visit only when it is the same. */
+            policy_version_id: string;
             options: components["schemas"]["BookingOption"][];
             eligible_staff_ids: string[];
         };
@@ -2671,6 +2715,8 @@ export interface components {
         QuoteRequest: {
             provider_id: string;
             service_id: string;
+            /** @description Other services of the same visit, by the same staff member; at most 5 services in all. */
+            added_service_ids?: string[];
             option_ids?: string[];
             staff_id?: string;
             /** Format: date-time */
@@ -2680,6 +2726,8 @@ export interface components {
         CreateBookingRequest: {
             provider_id: string;
             service_id: string;
+            /** @description Other services of the same visit, by the same staff member; at most 5 services in all. */
+            added_service_ids?: string[];
             option_ids?: string[];
             staff_id?: string;
             /** Format: date-time */
@@ -2728,6 +2776,8 @@ export interface components {
             id: string;
             name: string;
             sensitive: boolean;
+            /** @description The other services of the visit; name names them all. */
+            added_ids: string[];
         };
         BookingLocation: {
             lat: number;
@@ -3202,6 +3252,8 @@ export interface components {
         CreateProviderBookingRequest: {
             attendee: components["schemas"]["DeskAttendeeChoice"];
             service_id: string;
+            /** @description Other services of the same visit, by the same staff member; at most 5 services in all. */
+            added_service_ids?: string[];
             option_ids?: string[];
             /** @description Leave out for any available staff. */
             staff_id?: string;
@@ -3646,6 +3698,56 @@ export interface operations {
             };
             400: components["responses"]["ValidationFailed"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    listDemoAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Demo accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoAccountsSuccessEnvelope"];
+                };
+            };
+        };
+    };
+    signInDemo: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Required on every state-changing request (CSRF check). */
+                "X-Schedora-Client": components["parameters"]["SchedoraClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in; session cookies set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmptySuccessEnvelope"];
+                };
+            };
+            400: components["responses"]["ValidationFailed"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -4750,7 +4852,9 @@ export interface operations {
         parameters: {
             query: {
                 service_id: string;
-                /** @description Comma-separated option IDs of the service. */
+                /** @description Comma-separated IDs of other services of the same visit. */
+                added_service_ids?: string;
+                /** @description Comma-separated option IDs of the services. */
                 option_ids?: string;
                 /** @description Omit for any eligible staff member. */
                 staff_id?: string;

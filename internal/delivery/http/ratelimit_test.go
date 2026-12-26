@@ -106,7 +106,8 @@ func TestDefaultRouteLimits_MatchTheSpecTableAndRealRoutes(t *testing.T) {
 		row
 		routes []string
 	}{
-		{row{10, time.Minute, true}, []string{"GET /v1/auth/{idp}/start", "GET /v1/auth/{idp}/callback"}},
+		{row{10, time.Minute, true}, []string{"GET /v1/auth/{idp}/start", "GET /v1/auth/{idp}/callback", "POST /v1/auth/demo"}},
+		{row{10, time.Minute, true}, []string{"GET /v1/auth/{idp}/start", "POST /v1/auth/demo"}},
 		{row{5, 5 * time.Minute, false}, []string{"POST /v1/auth/totp/verify"}},
 		{row{5, time.Hour, false}, []string{"POST /v1/auth/totp/recover"}},
 		{row{30, time.Minute, false}, []string{

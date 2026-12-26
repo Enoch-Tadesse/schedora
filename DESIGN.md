@@ -1,6 +1,6 @@
 ---
 name: Schedora
-description: Booking marketplace for Ethiopia. Dragon fruit on stone, light first.
+description: Booking marketplace for local services in New York. Dragon fruit on stone, light first.
 colors:
   pitaya: "#bd1150"
   pitaya-ink: "#b30f4b"
@@ -188,7 +188,7 @@ Motion is 150 to 260 ms with one ease-out curve, for state changes only. Reduced
 
 ### Do:
 - **Do** use the width on desktop: put the thing being compared or summarised beside the list.
-- **Do** show times as "9:00 AM EAT" and money as "ETB 350", through `web/src/lib/format.ts`.
+- **Do** show times as "9:00 AM EST" and money as "$35", through `web/src/lib/format.ts`.
 - **Do** record the source and licence of every photo in `cmd/seed/photos/CREDITS.md`.
 
 ### Don't:

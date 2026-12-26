@@ -56,8 +56,11 @@ func (s *Server) GetAvailability(w http.ResponseWriter, r *http.Request, provide
 		FromDate:   params.FromDate,
 		StaffID:    derefString(params.StaffId),
 	}
+	if params.AddedServiceIds != nil {
+		q.AddedServiceIDs = usecase.ParseIDs(*params.AddedServiceIds)
+	}
 	if params.OptionIds != nil {
-		q.OptionIDs = usecase.ParseOptionIDs(*params.OptionIds)
+		q.OptionIDs = usecase.ParseIDs(*params.OptionIds)
 	}
 	if params.Days != nil {
 		if *params.Days == 0 {

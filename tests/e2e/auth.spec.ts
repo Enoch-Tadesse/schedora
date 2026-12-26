@@ -15,7 +15,7 @@ test("guest signs in with Telegram via AUTH-01, links Google, enrolls TOTP, revo
 
   await page.waitForURL("**/account");
   await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
-  await expect(page.getByLabel("Name")).toHaveValue("Abebe Kebede");
+  await expect(page.getByLabel("Name")).toHaveValue("Daniel Rivera");
   await expect(page.getByText("Verified through Telegram")).toBeVisible();
 
   // 2. Link Google to the Telegram account, then unlink so the persona remains clean.

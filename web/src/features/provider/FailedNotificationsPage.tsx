@@ -5,7 +5,7 @@ import { Button, ButtonAnchor, ButtonLink } from "../../components/Button";
 import { EmptyState } from "../../components/EmptyState";
 import { QueryView } from "../../components/QueryView";
 import { NotFoundPage } from "../../components/StatusPages";
-import { formatDateTime } from "../../lib/format";
+import { DEFAULT_ZONE, formatDateTime } from "../../lib/format";
 import { fillMessage, messages } from "../../lib/messages";
 import { notificationApi, type NotificationFailure } from "../../lib/notificationApi";
 import { localDate } from "../booking/choices";
@@ -61,7 +61,7 @@ function Failures({ providerId }: { providerId: string }) {
           ) : (
             <ul className="list card">
               {items.map((f) => (
-                <Failure key={f.notification_id} item={f} zone={data.pages[0]?.time_zone ?? "Africa/Addis_Ababa"} />
+                <Failure key={f.notification_id} item={f} zone={data.pages[0]?.time_zone ?? DEFAULT_ZONE} />
               ))}
             </ul>
           );

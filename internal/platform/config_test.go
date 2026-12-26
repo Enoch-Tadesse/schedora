@@ -169,3 +169,20 @@ func TestLoadConfig_DevelopmentKeysForStoredDataSurviveARestart(t *testing.T) {
 		t.Error("two purposes share a key")
 	}
 }
+
+func TestLoadConfig_DemoSignInNeedsADevelopmentEnvironment(t *testing.T) {
+	setEnv(t, baseEnv)
+	if cfg, err := platform.LoadConfig(); err != nil || cfg.DemoSignIn {
+		t.Fatalf("by default: on = %v, err = %v; want it off", cfg.DemoSignIn, err)
+	}
+	t.Setenv("DEMO_SIGN_IN", "true")
+	if cfg, err := platform.LoadConfig(); err != nil || !cfg.DemoSignIn {
+		t.Fatalf("in development: on = %v, err = %v; want it on", cfg.DemoSignIn, err)
+	}
+	for _, env := range []string{platform.EnvStaging, platform.EnvProduction} {
+		t.Setenv("APP_ENV", env)
+		if _, err := platform.LoadConfig(); err == nil || !strings.Contains(err.Error(), "DEMO_SIGN_IN") {
+			t.Errorf("%s: err = %v, want DEMO_SIGN_IN refused", env, err)
+		}
+	}
+}

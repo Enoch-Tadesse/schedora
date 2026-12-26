@@ -40,6 +40,8 @@ type AuthDeps struct {
 	TOTPEncKey       []byte
 	TombstoneHMACKey []byte
 	APIBaseURL       string
+	// DemoSignIn offers the demo accounts to anyone; never next to real data.
+	DemoSignIn bool
 }
 
 // AuthService orchestrates sign-in, session rotation, identity linking, TOTP,
@@ -291,7 +293,9 @@ func (s *AuthService) HandleCallback(ctx context.Context, in CallbackInput) (Cal
 		}, nil
 	}
 
-	return s.signInWithClaims(ctx, in.Provider, claims, st.ReturnTo, in.RemoteIP, in.UserAgent, now)
+	return s.signInWithClaims(ctx, signIn{
+		provider: in.Provider, claims: claims, returnTo: st.ReturnTo, remoteIP: in.RemoteIP, userAgent: in.UserAgent,
+	}, now)
 }
 
 func (s *AuthService) linkIdentity(ctx context.Context, userID string, p domainauth.Provider, claims oidc.Claims, now time.Time) error {
@@ -366,13 +370,18 @@ func (s *AuthService) linkIdentity(ctx context.Context, userID string, p domaina
 	return err
 }
 
-func (s *AuthService) signInWithClaims(
-	ctx context.Context,
-	p domainauth.Provider,
-	claims oidc.Claims,
-	returnTo, remoteIP, userAgent string,
-	now time.Time,
-) (CallbackResult, error) {
+// signIn is a proven identity and where it signs in from.
+type signIn struct {
+	provider            domainauth.Provider
+	claims              oidc.Claims
+	returnTo            string
+	remoteIP, userAgent string
+	// mfaVerified opens the session as already verified in two steps.
+	mfaVerified bool
+}
+
+func (s *AuthService) signInWithClaims(ctx context.Context, in signIn, now time.Time) (CallbackResult, error) {
+	p, claims := in.provider, in.claims
 	var existingUserID string
 	if err := s.d.DB.InTx(ctx, repository.Scope{Kind: repository.ScopePublic}, func(ctx context.Context, tx pgx.Tx) error {
 		uid, err := repository.LookupIdentityUserID(ctx, tx, string(p), claims.Subject)
@@ -403,8 +412,8 @@ func (s *AuthService) signInWithClaims(
 	}
 	sessionUUID := id.NewUUIDBytes()
 	sessionIDStr := repository.MustUUIDBytes(sessionUUID).String()
-	ipPrefix := domainauth.IPPrefix(remoteIP)
-	deviceLabel := domainauth.DeviceLabel(userAgent)
+	ipPrefix := domainauth.IPPrefix(in.remoteIP)
+	deviceLabel := domainauth.DeviceLabel(in.userAgent)
 	expiresAt := now.Add(domainauth.RefreshTokenTTL)
 
 	var role string
@@ -520,7 +529,7 @@ func (s *AuthService) signInWithClaims(
 			}
 		}
 
-		return q.CreateSession(ctx, sqlcgen.CreateSessionParams{
+		if err := q.CreateSession(ctx, sqlcgen.CreateSessionParams{
 			ID:               repository.MustUUIDBytes(sessionUUID),
 			UserID:           userID,
 			RefreshTokenHash: refreshHash,
@@ -528,18 +537,27 @@ func (s *AuthService) signInWithClaims(
 			IpPrefix:         ipPrefix,
 			CreatedAt:        repository.Timestamptz(now),
 			ExpiresAt:        repository.Timestamptz(expiresAt),
+		}); err != nil || !in.mfaVerified {
+			return err
+		}
+		return q.SetSessionMFAVerified(ctx, sqlcgen.SetSessionMFAVerifiedParams{
+			ID: repository.MustUUIDBytes(sessionUUID), MfaVerifiedAt: repository.Timestamptz(now), UserID: userID,
 		})
 	})
 	if err != nil {
 		return CallbackResult{}, err
 	}
 
-	accessToken, err := s.d.JWT.SignAccess(userID, sessionIDStr, role, nil, now)
+	var mfaAt *time.Time
+	if in.mfaVerified {
+		mfaAt = &now
+	}
+	accessToken, err := s.d.JWT.SignAccess(userID, sessionIDStr, role, mfaAt, now)
 	if err != nil {
 		return CallbackResult{}, err
 	}
 	return CallbackResult{
-		ReturnTo:       returnTo,
+		ReturnTo:       in.returnTo,
 		TombstoneMatch: tombstone,
 		NewDeviceAlert: newDeviceAlert,
 		Tokens: TokenPair{
@@ -1042,7 +1060,7 @@ func (s *AuthService) UpdateMe(ctx context.Context, userID string, in UpdateMeIn
 			} else {
 				norm, ok := domainauth.NormalizePhoneE164(*in.PhoneE164)
 				if !ok {
-					fields["phone_e164"] = "must be a valid Ethiopian or E.164 phone number"
+					fields["phone_e164"] = "must be a valid phone number with its area code"
 				} else if !phone.Valid || phone.String != norm {
 					phone = pgtype.Text{String: norm, Valid: true}
 					phoneVerified = false

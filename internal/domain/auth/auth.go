@@ -30,6 +30,10 @@ const (
 	RecoveryCodeLength = 10
 )
 
+// usPhonePattern is a national number: neither the area code nor the exchange
+// starts with 0 or 1.
+var usPhonePattern = regexp.MustCompile(`^[2-9]\d{2}[2-9]\d{6}$`)
+
 var e164Pattern = regexp.MustCompile(`^\+[1-9]\d{6,14}$`)
 
 // ParseProvider validates idp against the supported providers.
@@ -64,8 +68,8 @@ func ValidateDisplayName(raw string) (string, bool) {
 	return name, true
 }
 
-// NormalizePhoneE164 converts recognizable Ethiopian (09..., 07..., 251...) or
-// international numbers into strict E.164 (+...).
+// NormalizePhoneE164 converts US numbers with their area code, with or
+// without the leading 1, and international numbers into strict E.164 (+...).
 func NormalizePhoneE164(raw string) (string, bool) {
 	var b strings.Builder
 	for i := 0; i < len(raw); i++ {
@@ -82,9 +86,9 @@ func NormalizePhoneE164(raw string) (string, bool) {
 	}
 	cleaned := b.String()
 	switch {
-	case len(cleaned) == 10 && (strings.HasPrefix(cleaned, "09") || strings.HasPrefix(cleaned, "07")):
-		cleaned = "+251" + cleaned[1:]
-	case len(cleaned) == 12 && (strings.HasPrefix(cleaned, "2519") || strings.HasPrefix(cleaned, "2517")):
+	case usPhonePattern.MatchString(cleaned):
+		cleaned = "+1" + cleaned
+	case strings.HasPrefix(cleaned, "1") && usPhonePattern.MatchString(cleaned[1:]):
 		cleaned = "+" + cleaned
 	}
 	if !e164Pattern.MatchString(cleaned) {

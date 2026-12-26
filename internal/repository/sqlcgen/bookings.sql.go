@@ -228,7 +228,7 @@ func (q *Queries) GetBookableAttendee(ctx context.Context, arg GetBookableAttend
 const getBooking = `-- name: GetBooking :one
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
-    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    b.staff_id, b.service_id, b.added_service_ids, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
@@ -252,6 +252,7 @@ type GetBookingRow struct {
 	BusinessPhoneE164 string             `json:"business_phone_e164"`
 	StaffID           string             `json:"staff_id"`
 	ServiceID         string             `json:"service_id"`
+	AddedServiceIds   []string           `json:"added_service_ids"`
 	AttendeeID        string             `json:"attendee_id"`
 	AttendeeName      string             `json:"attendee_name"`
 	StartAt           pgtype.Timestamptz `json:"start_at"`
@@ -285,6 +286,7 @@ func (q *Queries) GetBooking(ctx context.Context, id string) (GetBookingRow, err
 		&i.BusinessPhoneE164,
 		&i.StaffID,
 		&i.ServiceID,
+		&i.AddedServiceIds,
 		&i.AttendeeID,
 		&i.AttendeeName,
 		&i.StartAt,
@@ -629,17 +631,17 @@ func (q *Queries) GetPublicProvider(ctx context.Context, slug string) (GetPublic
 
 const insertBooking = `-- name: InsertBooking :exec
 INSERT INTO bookings (
-    id, provider_id, staff_id, service_id, attendee_id, booking_account_id,
+    id, provider_id, staff_id, service_id, added_service_ids, attendee_id, booking_account_id,
     created_by_user_id, created_by_role, status, appointment_during, staff_blocked_during,
     overlap_key, expires_at, policy_version_id, snapshot, operational,
     deposit_required, payment_status, override_reason, created_at, updated_at
 ) VALUES (
-    $1, $2, $3, $4, $5, $6,
-    $7, $8, $9,
-    tstzrange($10::timestamptz, $11::timestamptz, '[)'),
-    tstzrange($12::timestamptz, $13::timestamptz, '[)'),
-    $14, $15, $16, $17, $18,
-    $19, $20, $21, $22, $22
+    $1, $2, $3, $4, $5::text[], $6, $7,
+    $8, $9, $10,
+    tstzrange($11::timestamptz, $12::timestamptz, '[)'),
+    tstzrange($13::timestamptz, $14::timestamptz, '[)'),
+    $15, $16, $17, $18, $19,
+    $20, $21, $22, $23, $23
 )
 `
 
@@ -648,6 +650,7 @@ type InsertBookingParams struct {
 	ProviderID       string             `json:"provider_id"`
 	StaffID          string             `json:"staff_id"`
 	ServiceID        string             `json:"service_id"`
+	AddedServiceIds  []string           `json:"added_service_ids"`
 	AttendeeID       string             `json:"attendee_id"`
 	BookingAccountID pgtype.Text        `json:"booking_account_id"`
 	CreatedByUserID  string             `json:"created_by_user_id"`
@@ -674,6 +677,7 @@ func (q *Queries) InsertBooking(ctx context.Context, arg InsertBookingParams) er
 		arg.ProviderID,
 		arg.StaffID,
 		arg.ServiceID,
+		arg.AddedServiceIds,
 		arg.AttendeeID,
 		arg.BookingAccountID,
 		arg.CreatedByUserID,
@@ -868,31 +872,29 @@ func (q *Queries) InsertReminder(ctx context.Context, arg InsertReminderParams) 
 }
 
 const isStaffEligible = `-- name: IsStaffEligible :one
-SELECT EXISTS (
-    SELECT 1 FROM staff_services
-    WHERE provider_id = $1 AND staff_id = $2 AND service_id = $3
-)
+SELECT (count(*) = cardinality($1::text[]))::boolean AS eligible FROM staff_services
+WHERE provider_id = $2 AND staff_id = $3 AND service_id = ANY($1::text[])
 `
 
 type IsStaffEligibleParams struct {
-	ProviderID string `json:"provider_id"`
-	StaffID    string `json:"staff_id"`
-	ServiceID  string `json:"service_id"`
+	ServiceIds []string `json:"service_ids"`
+	ProviderID string   `json:"provider_id"`
+	StaffID    string   `json:"staff_id"`
 }
 
 // Read after the staff row is locked: eligibility may have changed while the
 // request waited for a schedule change.
 func (q *Queries) IsStaffEligible(ctx context.Context, arg IsStaffEligibleParams) (bool, error) {
-	row := q.db.QueryRow(ctx, isStaffEligible, arg.ProviderID, arg.StaffID, arg.ServiceID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+	row := q.db.QueryRow(ctx, isStaffEligible, arg.ServiceIds, arg.ProviderID, arg.StaffID)
+	var eligible bool
+	err := row.Scan(&eligible)
+	return eligible, err
 }
 
 const listApprovalRequests = `-- name: ListApprovalRequests :many
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
-    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    b.staff_id, b.service_id, b.added_service_ids, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
@@ -931,6 +933,7 @@ type ListApprovalRequestsRow struct {
 	BusinessPhoneE164 string             `json:"business_phone_e164"`
 	StaffID           string             `json:"staff_id"`
 	ServiceID         string             `json:"service_id"`
+	AddedServiceIds   []string           `json:"added_service_ids"`
 	AttendeeID        string             `json:"attendee_id"`
 	AttendeeName      string             `json:"attendee_name"`
 	StartAt           pgtype.Timestamptz `json:"start_at"`
@@ -978,6 +981,7 @@ func (q *Queries) ListApprovalRequests(ctx context.Context, arg ListApprovalRequ
 			&i.BusinessPhoneE164,
 			&i.StaffID,
 			&i.ServiceID,
+			&i.AddedServiceIds,
 			&i.AttendeeID,
 			&i.AttendeeName,
 			&i.StartAt,
@@ -1119,13 +1123,13 @@ func (q *Queries) ListBookingHistory(ctx context.Context, arg ListBookingHistory
 const listBookingOptions = `-- name: ListBookingOptions :many
 SELECT id, name, extra_minutes, extra_price_minor
 FROM service_options
-WHERE provider_id = $1 AND service_id = $2 AND deleted_at IS NULL
+WHERE provider_id = $1 AND service_id = ANY($2::text[]) AND deleted_at IS NULL
 ORDER BY created_at, id
 `
 
 type ListBookingOptionsParams struct {
-	ProviderID string `json:"provider_id"`
-	ServiceID  string `json:"service_id"`
+	ProviderID string   `json:"provider_id"`
+	ServiceIds []string `json:"service_ids"`
 }
 
 type ListBookingOptionsRow struct {
@@ -1136,7 +1140,7 @@ type ListBookingOptionsRow struct {
 }
 
 func (q *Queries) ListBookingOptions(ctx context.Context, arg ListBookingOptionsParams) ([]ListBookingOptionsRow, error) {
-	rows, err := q.db.Query(ctx, listBookingOptions, arg.ProviderID, arg.ServiceID)
+	rows, err := q.db.Query(ctx, listBookingOptions, arg.ProviderID, arg.ServiceIds)
 	if err != nil {
 		return nil, err
 	}
@@ -1163,7 +1167,7 @@ func (q *Queries) ListBookingOptions(ctx context.Context, arg ListBookingOptions
 const listPastBookings = `-- name: ListPastBookings :many
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
-    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    b.staff_id, b.service_id, b.added_service_ids, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
@@ -1203,6 +1207,7 @@ type ListPastBookingsRow struct {
 	BusinessPhoneE164 string             `json:"business_phone_e164"`
 	StaffID           string             `json:"staff_id"`
 	ServiceID         string             `json:"service_id"`
+	AddedServiceIds   []string           `json:"added_service_ids"`
 	AttendeeID        string             `json:"attendee_id"`
 	AttendeeName      string             `json:"attendee_name"`
 	StartAt           pgtype.Timestamptz `json:"start_at"`
@@ -1249,6 +1254,7 @@ func (q *Queries) ListPastBookings(ctx context.Context, arg ListPastBookingsPara
 			&i.BusinessPhoneE164,
 			&i.StaffID,
 			&i.ServiceID,
+			&i.AddedServiceIds,
 			&i.AttendeeID,
 			&i.AttendeeName,
 			&i.StartAt,
@@ -1323,7 +1329,7 @@ func (q *Queries) ListPublicOptions(ctx context.Context, providerID string) ([]L
 const listPublicServices = `-- name: ListPublicServices :many
 SELECT
     s.id, s.name, s.description, s.duration_minutes, s.price_minor, s.currency,
-    pol.deposit_type, pol.deposit_value,
+    pol.id AS policy_version_id, pol.deposit_type, pol.deposit_value,
     ARRAY(
         SELECT ss.staff_id
         FROM staff_services ss
@@ -1346,6 +1352,7 @@ type ListPublicServicesRow struct {
 	DurationMinutes  int32       `json:"duration_minutes"`
 	PriceMinor       int64       `json:"price_minor"`
 	Currency         string      `json:"currency"`
+	PolicyVersionID  string      `json:"policy_version_id"`
 	DepositType      string      `json:"deposit_type"`
 	DepositValue     int64       `json:"deposit_value"`
 	EligibleStaffIds []string    `json:"eligible_staff_ids"`
@@ -1368,6 +1375,7 @@ func (q *Queries) ListPublicServices(ctx context.Context, providerID string) ([]
 			&i.DurationMinutes,
 			&i.PriceMinor,
 			&i.Currency,
+			&i.PolicyVersionID,
 			&i.DepositType,
 			&i.DepositValue,
 			&i.EligibleStaffIds,
@@ -1417,7 +1425,7 @@ func (q *Queries) ListPublicStaff(ctx context.Context, providerID string) ([]Lis
 const listUpcomingBookings = `-- name: ListUpcomingBookings :many
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
-    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    b.staff_id, b.service_id, b.added_service_ids, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
@@ -1455,6 +1463,7 @@ type ListUpcomingBookingsRow struct {
 	BusinessPhoneE164 string             `json:"business_phone_e164"`
 	StaffID           string             `json:"staff_id"`
 	ServiceID         string             `json:"service_id"`
+	AddedServiceIds   []string           `json:"added_service_ids"`
 	AttendeeID        string             `json:"attendee_id"`
 	AttendeeName      string             `json:"attendee_name"`
 	StartAt           pgtype.Timestamptz `json:"start_at"`
@@ -1501,6 +1510,7 @@ func (q *Queries) ListUpcomingBookings(ctx context.Context, arg ListUpcomingBook
 			&i.BusinessPhoneE164,
 			&i.StaffID,
 			&i.ServiceID,
+			&i.AddedServiceIds,
 			&i.AttendeeID,
 			&i.AttendeeName,
 			&i.StartAt,
@@ -1533,7 +1543,7 @@ func (q *Queries) ListUpcomingBookings(ctx context.Context, arg ListUpcomingBook
 
 const lockBooking = `-- name: LockBooking :one
 SELECT
-    b.id, b.provider_id, b.staff_id, b.service_id, b.booking_account_id, b.overlap_key, b.status, b.version,
+    b.id, b.provider_id, b.staff_id, b.service_id, b.added_service_ids, b.booking_account_id, b.overlap_key, b.status, b.version,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.payment_status, b.snapshot, b.operational, b.created_at,
@@ -1549,6 +1559,7 @@ type LockBookingRow struct {
 	ProviderID       string             `json:"provider_id"`
 	StaffID          string             `json:"staff_id"`
 	ServiceID        string             `json:"service_id"`
+	AddedServiceIds  []string           `json:"added_service_ids"`
 	BookingAccountID pgtype.Text        `json:"booking_account_id"`
 	OverlapKey       pgtype.Text        `json:"overlap_key"`
 	Status           string             `json:"status"`
@@ -1576,6 +1587,7 @@ func (q *Queries) LockBooking(ctx context.Context, id string) (LockBookingRow, e
 		&i.ProviderID,
 		&i.StaffID,
 		&i.ServiceID,
+		&i.AddedServiceIds,
 		&i.BookingAccountID,
 		&i.OverlapKey,
 		&i.Status,
@@ -1815,17 +1827,20 @@ func (q *Queries) MoveBooking(ctx context.Context, arg MoveBookingParams) (int32
 }
 
 const rankEligibleStaff = `-- name: RankEligibleStaff :many
-SELECT ss.staff_id
-FROM staff_services ss
-JOIN staff s ON s.id = ss.staff_id AND s.provider_id = ss.provider_id
+SELECT s.id AS staff_id
+FROM staff s
 LEFT JOIN bookings b
-    ON b.staff_id = ss.staff_id
-   AND b.provider_id = ss.provider_id
+    ON b.staff_id = s.id
+   AND b.provider_id = s.provider_id
    AND b.appointment_during && tstzrange($1::timestamptz, $2::timestamptz)
    AND (b.status = 'confirmed' OR (b.status = 'pending' AND b.expires_at > $3))
-WHERE ss.provider_id = $4 AND ss.service_id = $5 AND s.deleted_at IS NULL
-GROUP BY ss.staff_id
-ORDER BY count(b.id), ss.staff_id
+WHERE s.provider_id = $4 AND s.deleted_at IS NULL
+  AND cardinality($5::text[]) = (
+      SELECT count(*) FROM staff_services ss
+      WHERE ss.provider_id = s.provider_id AND ss.staff_id = s.id AND ss.service_id = ANY($5::text[])
+  )
+GROUP BY s.id
+ORDER BY count(b.id), s.id
 `
 
 type RankEligibleStaffParams struct {
@@ -1833,17 +1848,18 @@ type RankEligibleStaffParams struct {
 	DayEnd     pgtype.Timestamptz `json:"day_end"`
 	Now        pgtype.Timestamptz `json:"now"`
 	ProviderID string             `json:"provider_id"`
-	ServiceID  string             `json:"service_id"`
+	ServiceIds []string           `json:"service_ids"`
 }
 
-// Any-staff order: fewest active bookings that day, then ID (FR-010).
+// Any-staff order: fewest active bookings that day, then ID (FR-010). Only
+// staff who do every one of the services; the IDs must be distinct.
 func (q *Queries) RankEligibleStaff(ctx context.Context, arg RankEligibleStaffParams) ([]string, error) {
 	rows, err := q.db.Query(ctx, rankEligibleStaff,
 		arg.DayStart,
 		arg.DayEnd,
 		arg.Now,
 		arg.ProviderID,
-		arg.ServiceID,
+		arg.ServiceIds,
 	)
 	if err != nil {
 		return nil, err

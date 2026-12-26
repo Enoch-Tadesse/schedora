@@ -10,6 +10,7 @@ import { deskApi, type Booking, type RescheduleProviderBookingRequest } from "..
 import { formatDateTime } from "../../lib/format";
 import { fillMessage, messages } from "../../lib/messages";
 import { rewordError } from "../../lib/outcomes";
+import { staffForAll } from "../../lib/visit";
 import { localDate } from "../booking/choices";
 import { useServices, useStaff } from "./business";
 import { localTime, zonedInstant } from "./calendar";
@@ -30,7 +31,7 @@ export function RescheduleDrawer({
   const zone = b.time_zone;
   const services = useServices(b.provider.id);
   const team = useStaff(b.provider.id);
-  const eligible = services.data?.find((s) => s.id === b.service.id)?.eligible_staff_ids ?? [];
+  const eligible = staffForAll(services.data, [b.service.id, ...(b.service.added_ids ?? [])]);
   const others = (team.data ?? []).filter((s) => s.id !== b.staff.id && eligible.includes(s.id));
   const [staffId, setStaffId] = useState(b.staff.id);
   const [date, setDate] = useState(() => localDate(new Date(b.appointment.start), zone));

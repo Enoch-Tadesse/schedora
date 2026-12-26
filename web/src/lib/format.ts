@@ -1,10 +1,11 @@
 // Time, date and money formatting (UFS §2.5, NFR-031, TSP Appendix C).
 // Every time carries AM or PM and the provider's zone abbreviation; every
-// date carries the weekday; money is ETB with decimals only when santim exist.
+// date carries the weekday; money shows cents only when there are any.
 
-export const DEFAULT_ZONE = "Africa/Addis_Ababa";
+export const DEFAULT_ZONE = "America/New_York";
 
-// Intl gives "GMT+3" for East Africa; people here read "EAT".
+// Intl names American zones ("EST"), but gives "GMT+3" for East Africa,
+// where people read "EAT".
 const ZONE_ABBREVIATIONS: Record<string, string> = {
   "Africa/Addis_Ababa": "EAT",
   "Africa/Nairobi": "EAT",
@@ -43,14 +44,14 @@ export function zoneAbbreviation(zone: string, at: DateInput = new Date()): stri
   return parts(toDate(at), zone, { timeZoneName: "short" })["timeZoneName"] ?? zone;
 }
 
-/** "9:00 AM EAT" */
+/** "9:00 AM EST" */
 export function formatTime(value: DateInput, zone: string = DEFAULT_ZONE): string {
   const date = toDate(value);
   const p = parts(date, zone, { hour: "numeric", minute: "2-digit", hour12: true });
   return `${p["hour"]}:${p["minute"]} ${(p["dayPeriod"] ?? "").toUpperCase()} ${zoneAbbreviation(zone, date)}`;
 }
 
-/** "9:00 AM to 9:45 AM EAT" */
+/** "9:00 AM to 9:45 AM EST" */
 export function formatTimeRange(start: DateInput, end: DateInput, zone: string = DEFAULT_ZONE): string {
   const from = formatTime(start, zone);
   const to = formatTime(end, zone);
@@ -76,10 +77,11 @@ export function formatDateTime(value: DateInput, zone: string = DEFAULT_ZONE): s
   return `${formatDate(value, zone, "short")} at ${formatTime(value, zone)}`;
 }
 
-const MINOR_UNITS: Record<string, number> = { ETB: 2 };
+const MINOR_UNITS: Record<string, number> = { USD: 2 };
+const SYMBOLS: Record<string, string> = { USD: "$" };
 
-/** "ETB 350", "ETB 350.50", "ETB 1,250" from integer minor units (santim). */
-export function formatMoney(minor: number, currency = "ETB"): string {
+/** "$35", "$35.50", "$1,250", or "EUR 35" without a known symbol, from integer minor units (cents). */
+export function formatMoney(minor: number, currency = "USD"): string {
   if (!Number.isSafeInteger(minor)) {
     throw new RangeError(`Money must be an integer number of minor units, got ${minor}`);
   }
@@ -91,7 +93,7 @@ export function formatMoney(minor: number, currency = "ETB"): string {
   const fraction = absolute % factor;
   const wholeText = whole.toLocaleString("en-US");
   const amount = fraction === 0 ? wholeText : `${wholeText}.${String(fraction).padStart(digits, "0")}`;
-  return `${negative ? "-" : ""}${currency} ${amount}`;
+  return `${negative ? "-" : ""}${SYMBOLS[currency] ?? `${currency} `}${amount}`;
 }
 
 /** How long to wait, in the largest unit that reads well: "28 seconds", "5 minutes", "8 hours". */

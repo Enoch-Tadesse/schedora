@@ -83,7 +83,6 @@ type Querier interface {
 	GetApplication(ctx context.Context, id string) (GetApplicationRow, error)
 	// Schedules, time off, holidays and next open slots (TSP §3.2, §5.3, S05).
 	GetAvailabilityProvider(ctx context.Context, id string) (GetAvailabilityProviderRow, error)
-	GetAvailabilityService(ctx context.Context, arg GetAvailabilityServiceParams) (GetAvailabilityServiceRow, error)
 	GetBookableAttendee(ctx context.Context, arg GetBookableAttendeeParams) (GetBookableAttendeeRow, error)
 	GetBooking(ctx context.Context, id string) (GetBookingRow, error)
 	// Where a booking is, read before its provider and staff rows are locked.
@@ -212,6 +211,7 @@ type Querier interface {
 	ListDuePenalties(ctx context.Context, arg ListDuePenaltiesParams) ([]ListDuePenaltiesRow, error)
 	// Who does what, with every live staff calendar of the business.
 	ListEligibility(ctx context.Context, providerID string) ([]ListEligibilityRow, error)
+	// Staff who do every one of the services; the IDs must be distinct.
 	ListEligibleLiveStaff(ctx context.Context, arg ListEligibleLiveStaffParams) ([]string, error)
 	ListEligibleStaffForService(ctx context.Context, arg ListEligibleStaffForServiceParams) ([]string, error)
 	// Active bookings of one staff calendar for its ICS feed.
@@ -314,7 +314,8 @@ type Querier interface {
 	OutboxLagSeconds(ctx context.Context, now pgtype.Timestamptz) (float64, error)
 	// The duplicate warning of TSP §3.2.
 	ProviderKnowsPhone(ctx context.Context, arg ProviderKnowsPhoneParams) (bool, error)
-	// Any-staff order: fewest active bookings that day, then ID (FR-010).
+	// Any-staff order: fewest active bookings that day, then ID (FR-010). Only
+	// staff who do every one of the services; the IDs must be distinct.
 	RankEligibleStaff(ctx context.Context, arg RankEligibleStaffParams) ([]string, error)
 	RecomputeReliability(ctx context.Context, arg RecomputeReliabilityParams) error
 	RecordArrival(ctx context.Context, arg RecordArrivalParams) (int32, error)

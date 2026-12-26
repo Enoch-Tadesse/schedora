@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTopMessage } from "../../app/contexts";
 import { bookingApi, type Booking, type RescheduleBookingRequest } from "../../lib/bookingApi";
 import { fillMessage, messages } from "../../lib/messages";
+import { staffForAll } from "../../lib/visit";
 import { BookingGate } from "./BookingGate";
 import { bookingBlock } from "./bookingText";
 import { CancelModal } from "./CancelModal";
@@ -24,7 +25,7 @@ function Reschedule({ booking: b }: { booking: Booking }) {
   // The business may have stopped taking bookings: then its staff list is
   // missing and only the current staff member is offered.
   const page = useProviderPage(b.provider.slug);
-  const eligible = page.data?.services.find((s) => s.id === b.service.id)?.eligible_staff_ids ?? [];
+  const eligible = staffForAll(page.data?.services, [b.service.id, ...(b.service.added_ids ?? [])]);
   const others = (page.data?.staff ?? []).filter((s) => s.id !== b.staff.id && eligible.includes(s.id));
   const staff = [
     { value: b.staff.id, label: fillMessage(messages.staffNow, { name: b.staff.display_name }) },

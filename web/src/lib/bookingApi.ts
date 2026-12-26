@@ -42,7 +42,7 @@ export type Strike = Schemas["Strike"];
 export type BookingScope = "upcoming" | "past";
 
 export interface AvailabilityQuery {
-  serviceId: string;
+  serviceIds: string[];
   optionIds: string[];
   staffId?: string;
   fromDate: string;
@@ -69,7 +69,8 @@ export const bookingApi = {
   availability: (providerId: string, q: AvailabilityQuery) =>
     apiRequest<Availability>(
       page(`/v1/providers/${enc(providerId)}/availability`, {
-        service_id: q.serviceId,
+        service_id: q.serviceIds[0],
+        added_service_ids: q.serviceIds.slice(1).join(","),
         option_ids: q.optionIds.join(","),
         staff_id: q.staffId,
         from_date: q.fromDate,

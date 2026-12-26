@@ -36,19 +36,15 @@ import (
 	"github.com/schedora/schedora/internal/platform"
 	"github.com/schedora/schedora/internal/platform/auth"
 	"github.com/schedora/schedora/internal/platform/id"
+	"github.com/schedora/schedora/internal/usecase"
 )
 
 // Fixed IDs keep the seed idempotent and easy to reference from tests.
 const (
-	ownerSubject   = "tg_100001"
-	ownerName      = "Abebe Kebede"
-	ownerPhone     = "+251911234567"
-	adminSubject   = "tg_100003"
-	adminName      = "Tsion Girma"
 	providerID     = "prv_seed0000000000000001"
-	providerSlug   = "bole-hair-studio"
-	staffHanaID    = "stf_seed0000000000000001"
-	staffDawitID   = "stf_seed0000000000000002"
+	providerSlug   = "juniper-hair-studio"
+	staffHannahID  = "stf_seed0000000000000001"
+	staffDavidID   = "stf_seed0000000000000002"
 	serviceCutID   = "svc_seed0000000000000001"
 	serviceBraidID = "svc_seed0000000000000002"
 	serviceBeardID = "svc_seed0000000000000003"
@@ -113,7 +109,7 @@ func run() error {
 		return fmt.Errorf("set scope: %w", err)
 	}
 
-	ownerID, err := ensureUser(ctx, tx, ownerSubject, ownerName, ownerPhone)
+	ownerID, err := ensureUser(ctx, tx, usecase.DemoOwner.Subject, usecase.DemoOwner.DisplayName, usecase.DemoOwner.Phone)
 	if err != nil {
 		return err
 	}
@@ -123,27 +119,27 @@ func run() error {
 	if err := seedSchedules(ctx, tx, ownerID); err != nil {
 		return err
 	}
-	deskID, err := ensureUser(ctx, tx, deskSubject, deskName, deskPhone)
+	deskID, err := ensureUser(ctx, tx, usecase.DemoFrontDesk.Subject, usecase.DemoFrontDesk.DisplayName, usecase.DemoFrontDesk.Phone)
 	if err != nil {
 		return err
 	}
 	if err := seedApprovalProvider(ctx, tx, ownerID, deskID); err != nil {
 		return err
 	}
-	if err := ensureAdmin(ctx, tx, adminSubject, adminName); err != nil {
+	if err := ensureAdmin(ctx, tx, usecase.DemoAdmin.Subject, usecase.DemoAdmin.DisplayName); err != nil {
 		return err
 	}
-	year := time.Now().In(addisAbaba()).Year()
+	year := time.Now().In(newYork()).Year()
 	if err := seedHolidays(ctx, tx, year); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit: %w", err)
 	}
-	fmt.Printf("seeded provider %s (%s), owner %s signs in as Telegram %s\n", providerID, providerSlug, ownerID, ownerSubject)
-	fmt.Printf("seeded provider %s (%s), receptionist signs in as Telegram %s\n", approvalProviderID, approvalProviderSlug, deskSubject)
-	fmt.Printf("seeded admin %s, signs in as Telegram %s\n", adminName, adminSubject)
-	fmt.Printf("seeded schedules for Hana and Dawit and the %d public holidays (movable ones tentative)\n", year)
+	fmt.Printf("seeded provider %s (%s), owner %s signs in as Telegram %s\n", providerID, providerSlug, ownerID, usecase.DemoOwner.Subject)
+	fmt.Printf("seeded provider %s (%s), receptionist signs in as Telegram %s\n", approvalProviderID, approvalProviderSlug, usecase.DemoFrontDesk.Subject)
+	fmt.Printf("seeded admin %s, signs in as Telegram %s\n", usecase.DemoAdmin.DisplayName, usecase.DemoAdmin.Subject)
+	fmt.Printf("seeded schedules for Hannah and David and the %d public holidays\n", year)
 	return nil
 }
 
@@ -202,7 +198,7 @@ func makeAdmin(ctx context.Context, conn *pgx.Conn, subject string) error {
 		return fmt.Errorf("begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := ensureAdmin(ctx, tx, subject, "Tsion Girma"); err != nil {
+	if err := ensureAdmin(ctx, tx, subject, usecase.DemoAdmin.DisplayName); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -219,7 +215,7 @@ func ensureAdmin(ctx context.Context, tx pgx.Tx, subject, name string) error {
 	return nil
 }
 
-// seedSearchLoad adds count synthetic businesses around Addis Ababa, each with
+// seedSearchLoad adds count synthetic businesses around Manhattan, each with
 // three services and next open slots, for tests/load/search.js.
 func seedSearchLoad(ctx context.Context, conn *pgx.Conn, count string) error {
 	n, err := strconv.Atoi(count)
@@ -239,20 +235,20 @@ func seedSearchLoad(ctx context.Context, conn *pgx.Conn, count string) error {
 		// The golden angle spreads the businesses evenly over 25 km.
 		{"providers", `INSERT INTO providers (id, slug, name, category, business_phone_e164, location, landmark, sub_city, region, status,
 				review_count, rating_sum, reliability_score, verified_at, created_at, updated_at)
-			SELECT 'prv_1' || lpad(i::text, 19, '0'), 'load-' || i, (ARRAY['Selam', 'Abay', 'Entoto', 'Sheger', 'Lucy'])[1 + i % 5] || ' Studio ' || i,
-				(ARRAY['salon', 'barber', 'clinic', 'tutor', 'spa', 'other'])[1 + i % 6], '+251911000123',
-				ST_Project(ST_SetSRID(ST_MakePoint(38.7613, 9.0108), 4326)::geography, 25000 * sqrt(i::float8 / $1::int), i * 2.39996),
-				'Behind the market', 'Bole', 'Addis Ababa', 'verified', i % 40, (i % 40) * (3 + i % 3), 100 - i % 41, now(), now(), now()
+			SELECT 'prv_1' || lpad(i::text, 19, '0'), 'load-' || i, (ARRAY['Willow', 'Harbor', 'Maple', 'Union', 'Lucy'])[1 + i % 5] || ' Studio ' || i,
+				(ARRAY['salon', 'barber', 'clinic', 'tutor', 'spa', 'other'])[1 + i % 6], '+12125550123',
+				ST_Project(ST_SetSRID(ST_MakePoint(-73.9857, 40.7484), 4326)::geography, 25000 * sqrt(i::float8 / $1::int), i * 2.39996),
+				'Behind the market', 'SoHo', 'New York', 'verified', i % 40, (i % 40) * (3 + i % 3), 100 - i % 41, now(), now(), now()
 			FROM generate_series(1, $1::int) i ON CONFLICT DO NOTHING`, []any{n}},
 		{"policies", `INSERT INTO policy_versions (id, provider_id, cancellation_cutoff_hours, late_cancel_consequence, reschedule_limit,
 				deposit_type, deposit_value, created_by_user_id, created_at)
 			SELECT 'pol_1' || right(p.id, 19), p.id, 24, 'strike', 2, 'none', 0, (SELECT user_id FROM identities WHERE subject = $1), now()
-			FROM providers p WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, []any{ownerSubject}},
+			FROM providers p WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, []any{usecase.DemoOwner.Subject}},
 		{"default policies", `UPDATE providers SET default_policy_version_id = 'pol_1' || right(id, 19) WHERE slug LIKE 'load-%'`, nil},
 		{"staff", `INSERT INTO staff (id, provider_id, display_name, created_at, updated_at)
-			SELECT 'stf_1' || right(p.id, 19), p.id, 'Hana', now(), now() FROM providers p WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, nil},
+			SELECT 'stf_1' || right(p.id, 19), p.id, 'Hannah', now(), now() FROM providers p WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, nil},
 		{"services", `INSERT INTO services (id, provider_id, name, duration_minutes, price_minor, currency, created_at, updated_at)
-			SELECT 'svc_' || k || right(p.id, 19), p.id, (ARRAY['Haircut', 'Massage', 'Consultation'])[k], 30 * k, 10000 * k + 100 * (right(p.id, 3)::int % 90), 'ETB', now(), now()
+			SELECT 'svc_' || k || right(p.id, 19), p.id, (ARRAY['Haircut', 'Massage', 'Consultation'])[k], 30 * k, 4000 * k + 100 * (right(p.id, 3)::int % 90), 'USD', now(), now()
 			FROM providers p, generate_series(1, 3) k WHERE p.slug LIKE 'load-%' ON CONFLICT DO NOTHING`, nil},
 		{"eligibility", `INSERT INTO staff_services (id, provider_id, staff_id, service_id, created_at)
 			SELECT gen_random_uuid(), s.provider_id, 'stf_1' || right(s.provider_id, 19), s.id, now()
@@ -322,19 +318,19 @@ func seedProvider(ctx context.Context, tx pgx.Tx, ownerID string) error {
 	}{
 		{"provider", `INSERT INTO providers (
 				id, slug, name, category, description, business_phone_e164, location,
-				landmark, sub_city, woreda, region, status, payment_instructions, verified_at, created_at, updated_at
-			) VALUES ($1, $2, 'Bole Hair Studio', 'salon', 'Cuts, braids and beard care near Edna Mall.', '+251911000123',
-				ST_SetSRID(ST_MakePoint(38.7891, 8.9965), 4326)::geography,
-				'Second floor above the Edna Mall pharmacy', 'Bole', '03', 'Addis Ababa', 'verified',
-				'Send the deposit with telebirr to 0911 000 123 and keep the reference.', $3, $3, $3)
+				landmark, sub_city, region, status, payment_instructions, verified_at, created_at, updated_at
+			) VALUES ($1, $2, 'Juniper Hair Studio', 'salon', 'Cuts, braids and beard care just off Prince Street.', '+12125550123',
+				ST_SetSRID(ST_MakePoint(-74.0008, 40.7252), 4326)::geography,
+				'Second floor above the corner pharmacy', 'SoHo', 'New York', 'verified',
+				'Send the deposit with Zelle to 212 555 0123 and keep the reference.', $3, $3, $3)
 			ON CONFLICT (id) DO NOTHING`, []any{providerID, providerSlug, now}},
 		{"owner membership", `INSERT INTO memberships (id, provider_id, user_id, role, created_at)
 			SELECT $1, $2, $3, 'owner', $4
 			WHERE NOT EXISTS (SELECT 1 FROM memberships WHERE provider_id = $2 AND user_id = $3 AND removed_at IS NULL)
 			ON CONFLICT (id) DO NOTHING`, []any{membershipID, providerID, ownerID, now}},
 		{"staff", `INSERT INTO staff (id, provider_id, display_name, created_at, updated_at)
-			VALUES ($1, $3, 'Hana', $4, $4), ($2, $3, 'Dawit', $4, $4)
-			ON CONFLICT (id) DO NOTHING`, []any{staffHanaID, staffDawitID, providerID, now}},
+			VALUES ($1, $3, 'Hannah', $4, $4), ($2, $3, 'David', $4, $4)
+			ON CONFLICT (id) DO NOTHING`, []any{staffHannahID, staffDavidID, providerID, now}},
 		{"policy", `INSERT INTO policy_versions (
 				id, provider_id, cancellation_cutoff_hours, late_cancel_consequence, reschedule_limit,
 				deposit_type, deposit_value, created_by_user_id, created_at
@@ -346,12 +342,12 @@ func seedProvider(ctx context.Context, tx pgx.Tx, ownerID string) error {
 				id, provider_id, name, description, duration_minutes, buffer_before_minutes,
 				buffer_after_minutes, price_minor, currency, sensitive, created_at, updated_at
 			) VALUES
-				($1, $4, 'Haircut', 'Wash-free cut and style.', 45, 0, 10, 50000, 'ETB', false, $5, $5),
-				($2, $4, 'Box braids', 'Medium braids, hair included.', 240, 0, 15, 250000, 'ETB', false, $5, $5),
-				($3, $4, 'Beard trim', NULL, 20, 0, 5, 20000, 'ETB', false, $5, $5)
+				($1, $4, 'Haircut', 'Wash-free cut and style.', 45, 0, 10, 6500, 'USD', false, $5, $5),
+				($2, $4, 'Box braids', 'Medium braids, hair included.', 240, 0, 15, 24000, 'USD', false, $5, $5),
+				($3, $4, 'Beard trim', NULL, 20, 0, 5, 2500, 'USD', false, $5, $5)
 			ON CONFLICT (id) DO NOTHING`, []any{serviceCutID, serviceBraidID, serviceBeardID, providerID, now}},
 		{"option", `INSERT INTO service_options (id, provider_id, service_id, name, extra_minutes, extra_price_minor, created_at, updated_at)
-			VALUES ($1, $2, $3, 'Hair wash', 15, 10000, $4, $4)
+			VALUES ($1, $2, $3, 'Hair wash', 15, 1500, $4, $4)
 			ON CONFLICT (id) DO NOTHING`, []any{optionWashID, providerID, serviceCutID, now}},
 	}
 	for _, s := range steps {
@@ -360,8 +356,8 @@ func seedProvider(ctx context.Context, tx pgx.Tx, ownerID string) error {
 		}
 	}
 	pairs := [][2]string{
-		{staffHanaID, serviceCutID}, {staffHanaID, serviceBraidID},
-		{staffDawitID, serviceCutID}, {staffDawitID, serviceBeardID},
+		{staffHannahID, serviceCutID}, {staffHannahID, serviceBraidID},
+		{staffDavidID, serviceCutID}, {staffDavidID, serviceBeardID},
 	}
 	for _, p := range pairs {
 		if _, err := tx.Exec(ctx, `INSERT INTO staff_services (id, provider_id, staff_id, service_id, created_at)

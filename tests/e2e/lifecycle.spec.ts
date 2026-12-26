@@ -3,13 +3,13 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./test";
 
-// S08: requests and cancellations against the seeded "Piassa Barbers", which
+// S08: requests and cancellations against the seeded "Foxglove Barbers", which
 // answers each request by hand (go run ./cmd/seed). Shave is free to cancel
 // until it starts; hair colour needs three days' notice. The tests share one
 // calendar and one request list, so they run one after another.
 test.describe.configure({ mode: "serial" });
 
-const PROVIDER = "/p/piassa-barbers";
+const PROVIDER = "/p/foxglove-barbers";
 const RECEPTIONIST = "tg_100002";
 
 async function expectNoSeriousViolations(page: Page) {
@@ -32,7 +32,7 @@ async function request(page: Page, service: string, nth: number, name: string) {
   await page.getByRole("link", { name: `Book ${service}` }).click();
   // Neither service has options, so the flow opens on the times.
   await expect(page.getByRole("heading", { name: "Choose a time" })).toBeVisible();
-  await page.getByRole("button", { name: /^\d+:\d\d [AP]M EAT$/ }).nth(nth).click();
+  await page.getByRole("button", { name: /^\d+:\d\d [AP]M E[SD]T$/ }).nth(nth).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.waitForURL(/\/sign-in/);
   await signIn(page, `tg_e2e_${name.toLowerCase()}`, name);
@@ -45,7 +45,7 @@ async function request(page: Page, service: string, nth: number, name: string) {
 
 async function openRequests(page: Page) {
   await page.goto(`/sign-in?return_to=${encodeURIComponent("/business/requests")}`);
-  await signIn(page, RECEPTIONIST, "Meron Alemu");
+  await signIn(page, RECEPTIONIST, "Priya Shah");
   await expect(page.getByRole("heading", { name: "Requests" })).toBeVisible();
 }
 
@@ -82,10 +82,10 @@ test("a request is approved, then cancelled on time", async ({ browser, page }) 
 
 test("a late cancellation names the strike and needs an acknowledgement", async ({ browser, page }) => {
   const name = unique("Kalkidan");
-  await request(page, "Hair colour", 2, name);
+  await request(page, "Hair color", 2, name);
   const desk = await (await browser.newContext()).newPage();
   await openRequests(desk);
-  await desk.getByRole("button", { name: `Approve ${name}, Hair colour` }).click();
+  await desk.getByRole("button", { name: `Approve ${name}, Hair color` }).click();
   await expect(desk.getByText("Approved", { exact: true })).toBeVisible();
   await desk.context().close();
 

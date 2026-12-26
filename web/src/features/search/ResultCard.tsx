@@ -53,7 +53,7 @@ export function ResultCard({ card: c, onPoint }: ResultCardProps) {
             <span className="small muted">{messages.earliestTime}</span>
             <ButtonLink
               variant="secondary"
-              to={flowPath(c.slug, { step: "time", serviceId: slot.service_id, start: slot.start })}
+              to={flowPath(c.slug, { step: "time", serviceIds: [slot.service_id], start: slot.start })}
               aria-label={fillMessage(messages.bookAt, { name: c.name, time: formatDateTime(slot.start, c.time_zone) })}
             >
               {formatDateTime(slot.start, c.time_zone)}

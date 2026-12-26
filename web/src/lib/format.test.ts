@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatDate, formatDateTime, formatMoney, formatTime, formatTimeRange, zoneAbbreviation } from "./format";
 
-// S03-AC2: "9:00 AM EAT" times, weekday dates, "ETB 350" and "ETB 350.50".
+// S03-AC2: "9:00 AM EST" times, weekday dates, "$350" and "$350.50".
 describe("formatTime", () => {
   it.each([
     ["2026-09-15T06:00:00Z", "Africa/Addis_Ababa", "9:00 AM EAT"],
@@ -20,8 +20,8 @@ describe("formatTime", () => {
     expect(formatTime("2026-03-09T14:00:00Z", "America/New_York")).toBe("10:00 AM EDT");
   });
 
-  it("defaults to the Ethiopian zone", () => {
-    expect(formatTime(new Date("2026-09-15T06:30:00Z"))).toBe("9:30 AM EAT");
+  it("defaults to New York", () => {
+    expect(formatTime(new Date("2026-09-15T13:30:00Z"))).toBe("9:30 AM EDT");
   });
 
   it("rejects an invalid date", () => {
@@ -31,7 +31,7 @@ describe("formatTime", () => {
 
 describe("formatTimeRange", () => {
   it("shows the zone once", () => {
-    expect(formatTimeRange("2026-09-15T06:00:00Z", "2026-09-15T06:45:00Z")).toBe("9:00 AM to 9:45 AM EAT");
+    expect(formatTimeRange("2026-09-15T13:00:00Z", "2026-09-15T13:45:00Z")).toBe("9:00 AM to 9:45 AM EDT");
   });
 });
 
@@ -48,7 +48,7 @@ describe("formatDate", () => {
   });
 
   it("combines date and time", () => {
-    expect(formatDateTime("2026-09-15T06:00:00Z")).toBe("Tue, 15 Sep at 9:00 AM EAT");
+    expect(formatDateTime("2026-09-15T13:00:00Z")).toBe("Tue, 15 Sep at 9:00 AM EDT");
   });
 });
 
@@ -60,16 +60,20 @@ describe("zoneAbbreviation", () => {
 
 describe("formatMoney", () => {
   it.each([
-    [35_000, "ETB 350"],
-    [35_050, "ETB 350.50"],
-    [35_005, "ETB 350.05"],
-    [0, "ETB 0"],
-    [5, "ETB 0.05"],
-    [125_000, "ETB 1,250"],
-    [123_456_789, "ETB 1,234,567.89"],
-    [-5_000, "-ETB 50"],
-  ])("%i santim is %s", (minor, expected) => {
+    [35_000, "$350"],
+    [35_050, "$350.50"],
+    [35_005, "$350.05"],
+    [0, "$0"],
+    [5, "$0.05"],
+    [125_000, "$1,250"],
+    [123_456_789, "$1,234,567.89"],
+    [-5_000, "-$50"],
+  ])("%i cents is %s", (minor, expected) => {
     expect(formatMoney(minor)).toBe(expected);
+  });
+
+  it("names a currency that has no symbol here", () => {
+    expect(formatMoney(35_000, "ETB")).toBe("ETB 350");
   });
 
   it("refuses fractional minor units", () => {

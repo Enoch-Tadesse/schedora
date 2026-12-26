@@ -22,13 +22,13 @@ test("the last loaded calendar stays readable without a connection until sign-ou
   const name = `Offline${Date.now().toString(36)}`;
   // A day of its own for each run on the same database.
   const day = new Date(Date.now() + (20 + ((Math.floor(Date.now() / 1000) + 37 * test.info().repeatEachIndex) % 300)) * 86_400_000).toISOString().slice(0, 10);
-  await signIn(page, `/business/calendar?date=${day}`, "tg_100002", "Meron Alemu");
+  await signIn(page, `/business/calendar?date=${day}`, "tg_100002", "Priya Shah");
   await page.getByRole("button", { name: "New booking", exact: true }).click();
   const drawer = page.getByRole("dialog", { name: "New booking" });
   await drawer.getByLabel("Name").fill(name);
-  await drawer.getByLabel("Phone").fill("+251911777888");
+  await drawer.getByLabel("Phone").fill("+12125550188");
   await drawer.getByLabel("Service").selectOption({ label: "Shave" });
-  await drawer.getByLabel("Staff").selectOption({ label: "Liya" });
+  await drawer.getByLabel("Staff").selectOption({ label: "Leah" });
   await drawer.getByLabel("Time").fill("12:00");
   await drawer.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog", { name: "Shave" })).toBeVisible();
@@ -50,7 +50,7 @@ test("the last loaded calendar stays readable without a connection until sign-ou
   await page.goto("/business/calendar");
   await expect(banner).toBeVisible();
   await expect(page.getByText(name)).toBeVisible();
-  await expect(page.getByText(/^Piassa Barbers, as of /)).toBeVisible();
+  await expect(page.getByText(/^Foxglove Barbers, as of /)).toBeVisible();
   await expect(page.locator("main").getByRole("button")).toHaveCount(0);
   await expectNoSeriousViolations(page);
 

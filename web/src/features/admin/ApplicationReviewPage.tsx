@@ -16,7 +16,7 @@ import { categoryLabels } from "../../lib/categories";
 import { formatDateTime } from "../../lib/format";
 import { messages } from "../../lib/messages";
 import { rewordError } from "../../lib/outcomes";
-import { areaText, directionsHref } from "../booking/bookingText";
+import { directionsHref } from "../booking/bookingText";
 import { applicationChip, applicationStatus } from "../provider/applicationText";
 import { setupSteps } from "../provider/setupSteps";
 import { useWrite } from "../provider/useWrite";
@@ -119,7 +119,7 @@ function Review({ detail: d, reload }: { detail: ApplicationDetail; reload: () =
           <dd>{categoryLabels[p.category]}</dd>
           <dt>Address</dt>
           <dd>
-            {areaText(p.sub_city, p.woreda)}, {p.region}
+            {p.sub_city}, {p.region}
             <br />
             {p.landmark}
             <br />

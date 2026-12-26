@@ -49,7 +49,7 @@ export function FiltersDrawer({ filters, onApply, onClose }: { filters: Filters;
           inputMode="numeric"
           className="tabular"
           value={price}
-          error={tried > 0 && priceBad ? messages.wholeBirr : undefined}
+          error={tried > 0 && priceBad ? messages.wholeDollars : undefined}
           onChange={(e) => setPrice(e.target.value)}
         />
         <SelectField label={messages.lowestRating} value={rating} onChange={(e) => setRating(e.target.value)}>

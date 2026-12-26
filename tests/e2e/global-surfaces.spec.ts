@@ -27,7 +27,7 @@ test("a server error on a page read shows GLB-07 with the request ID", async ({ 
         success: true,
         data: {
           id: "usr_01",
-          display_name: "Abebe Kebede",
+          display_name: "Daniel Rivera",
           phone_e164: null,
           phone_verified: false,
           email: null,

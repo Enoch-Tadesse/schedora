@@ -40,7 +40,7 @@ const headers = { 'Content-Type': 'application/json', 'X-Schedora-Client': 'web'
 // The cleanup buffer makes neighbouring starts overlap: keep every fourth.
 export function setup() {
   const starts = [];
-  const today = Date.now() + 3 * 3600 * 1000; // Addis Ababa is UTC+3 all year
+  const today = Date.now(); // UTC days are close enough: the first is two days ahead
   for (let week = 0; week < 4 && starts.length < CUSTOMERS * PER_CUSTOMER; week += 1) {
     const from = new Date(today + (2 + week * 14) * 86400 * 1000).toISOString().slice(0, 10);
     const res = http.get(`${BASE}/v1/providers/${PROVIDER}/availability?service_id=${SERVICE}&from_date=${from}&days=14`, { headers });

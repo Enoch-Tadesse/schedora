@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./test";
 
-// S09: rescheduling at the seeded "Bole Hair Studio" and "Piassa Barbers".
+// S09: rescheduling at the seeded "Juniper Hair Studio" and "Foxglove Barbers".
 // Each run books a time of its own, so a rerun meets a changed calendar only.
 test.describe.configure({ mode: "serial" });
 
@@ -25,7 +25,7 @@ async function signIn(page: Page, returnTo: string, subject: string, name: strin
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 const unique = (name: string) => `${name}${Date.now().toString(36)}`;
-const slots = (page: Page) => page.getByRole("button", { name: /^\d+:\d\d [AP]M EAT$/ });
+const slots = (page: Page) => page.getByRole("button", { name: /^\d+:\d\d [AP]M E[SD]T$/ });
 
 /** Only the hash of a manage link is stored; the seed command issues a readable one. */
 function manageLink(bookingId: string): string {
@@ -35,7 +35,7 @@ function manageLink(bookingId: string): string {
 
 /** Books at the desk, far enough ahead to be free to change, and returns the booking's ID. */
 async function bookAtDesk(page: Page, name: string, day: number): Promise<string> {
-  await signIn(page, `/business/calendar?date=${inDays(day)}`, "tg_100002", "Meron Alemu");
+  await signIn(page, `/business/calendar?date=${inDays(day)}`, "tg_100002", "Priya Shah");
   await page.getByRole("region", { name: "Samuel" }).getByRole("button", { name: /^Free/ }).first().click();
   const drawer = page.getByRole("dialog", { name: "New booking" });
   await drawer.getByLabel("Name").fill(name);
@@ -57,7 +57,7 @@ test("a guest moves a booking with a manage link, then cancels it with the new o
   await expect(slots(guest).first()).toBeVisible();
   await expectNoSeriousViolations(guest);
   const chosen = slots(guest).last();
-  const time = (await chosen.innerText()).replace(" EAT", "");
+  const time = (await chosen.innerText()).replace(/ E[SD]T/, "");
   await chosen.click();
   await guest.getByRole("button", { name: "Confirm new time" }).click();
   await expect(guest.getByText("Rescheduled. Use the new link from now on.")).toBeVisible();
@@ -84,7 +84,7 @@ test("the front desk moves a booking to another staff member with a reason", asy
   await bookAtDesk(page, name, 7);
   await page.getByRole("dialog", { name: "Shave" }).getByRole("button", { name: "Reschedule" }).click();
   const drawer = page.getByRole("dialog", { name: "Reschedule" });
-  await drawer.getByLabel("Staff").selectOption({ label: "Liya" });
+  await drawer.getByLabel("Staff").selectOption({ label: "Leah" });
   await drawer.getByLabel("Reason shown to the customer").fill("Samuel is away");
   await expectNoSeriousViolations(page);
   await drawer.getByRole("button", { name: "Move booking" }).click();
@@ -92,9 +92,9 @@ test("the front desk moves a booking to another staff member with a reason", asy
   const panel = page.getByRole("dialog", { name: "Shave" });
   await expect(panel.getByText("Rescheduled", { exact: true })).toBeVisible();
   await expect(panel.getByText("Samuel is away")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Liya" }).getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Leah" }).getByRole("button", { name: new RegExp(name) })).toBeVisible();
 
-  // Frees Liya's time for the next run.
+  // Frees Leah's time for the next run.
   await panel.getByRole("button", { name: "Cancel booking" }).click();
   const cancel = page.getByRole("dialog", { name: "Cancel booking" });
   await cancel.getByLabel("Reason shown to the customer").fill("Closed after all");
@@ -104,7 +104,7 @@ test("the front desk moves a booking to another staff member with a reason", asy
 
 test("a signed-in customer reschedules from the booking page", async ({ page }) => {
   const name = unique("Selam");
-  await page.goto("/p/bole-hair-studio");
+  await page.goto("/p/juniper-hair-studio");
   await page.getByRole("link", { name: "Book Haircut" }).click();
   // The haircut has options, so the flow opens on the services.
   const next = page.getByRole("button", { name: "Continue" });
@@ -124,7 +124,7 @@ test("a signed-in customer reschedules from the booking page", async ({ page }) 
   await page.getByRole("link", { name: "Reschedule" }).click();
   await expect(page.getByRole("heading", { name: "Choose a new time" })).toBeVisible();
   const chosen = slots(page).last();
-  const time = (await chosen.innerText()).replace(" EAT", "");
+  const time = (await chosen.innerText()).replace(/ E[SD]T/, "");
   await chosen.click();
   await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Confirm new time" }).click();

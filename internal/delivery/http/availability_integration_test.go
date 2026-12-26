@@ -22,7 +22,7 @@ import (
 	"github.com/schedora/schedora/internal/worker"
 )
 
-// The harness clock is Monday 2026-06-01 12:00 UTC, 15:00 in Addis Ababa.
+// The harness clock is Monday 2026-06-01 19:00 UTC, 15:00 in New York.
 // Tuesday 2026-06-02 (weekday 1) is the usual test date.
 const tuesday = "2026-06-02"
 
@@ -40,9 +40,9 @@ type availabilityJSON struct {
 	} `json:"days"`
 }
 
-func addis(t *testing.T) *time.Location {
+func newYork(t *testing.T) *time.Location {
 	t.Helper()
-	loc, err := time.LoadLocation("Africa/Addis_Ababa")
+	loc, err := time.LoadLocation("America/New_York")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func (h *providerHarness) availability(t *testing.T, path string) availabilityJS
 
 func localTimes(t *testing.T, slots []slotJSON) []string {
 	t.Helper()
-	loc := addis(t)
+	loc := newYork(t)
 	out := make([]string, len(slots))
 	for i, s := range slots {
 		out[i] = s.Start.In(loc).Format("15:04")
@@ -149,7 +149,7 @@ func TestAvailability_ReturnsSlotsForAnonymousCallers(t *testing.T) {
 	tn := h.bookableTenant(t, "avail-basic")
 
 	got := h.availability(t, availabilityPath(tn, "&from_date="+tuesday+"&days=2"))
-	if got.TimeZone != "Africa/Addis_Ababa" || len(got.Days) != 2 || got.Days[0].LocalDate != tuesday {
+	if got.TimeZone != "America/New_York" || len(got.Days) != 2 || got.Days[0].LocalDate != tuesday {
 		t.Fatalf("availability = %+v", got)
 	}
 	want := []string{"09:00", "09:15", "09:30", "09:45", "10:00", "10:15", "10:30", "10:45", "11:00", "11:15"}
@@ -157,7 +157,7 @@ func TestAvailability_ReturnsSlotsForAnonymousCallers(t *testing.T) {
 		t.Fatalf("slots = %v, want %v", times, want)
 	}
 	first := got.Days[0].Slots[0]
-	if !first.Start.Equal(time.Date(2026, 6, 2, 6, 0, 0, 0, time.UTC)) || first.End.Sub(first.Start) != 45*time.Minute {
+	if !first.Start.Equal(time.Date(2026, 6, 2, 13, 0, 0, 0, time.UTC)) || first.End.Sub(first.Start) != 45*time.Minute {
 		t.Fatalf("first slot = %+v", first)
 	}
 	if len(first.StaffIDs) != 1 || first.StaffIDs[0] != tn.staffID {
@@ -188,7 +188,7 @@ func TestAvailability_ReturnsSlotsForAnonymousCallers(t *testing.T) {
 func TestAvailability_AppliesMinimumNoticeAndTimeOff(t *testing.T) {
 	h := newProviderHarness(t)
 	tn := h.bookableTenant(t, "avail-notice")
-	loc := addis(t)
+	loc := newYork(t)
 	// Monday: now is 15:00 local and the notice is 2 hours.
 	h.addRule(t, tn, tn.staffID, 0, "09:00", "20:00")
 	got := h.availability(t, availabilityPath(tn, "&from_date=2026-06-01&days=2"))
@@ -294,7 +294,7 @@ func TestAvailability_CacheHitUntilCacheBump(t *testing.T) {
 	}
 	// Written behind the API's back: no outbox event, so the cache still
 	// answers with the old slots.
-	loc := addis(t)
+	loc := newYork(t)
 	h.addTimeOff(t, tn, tn.staffID, "manual_block",
 		time.Date(2026, 6, 2, 9, 0, 0, 0, loc), time.Date(2026, 6, 2, 11, 0, 0, 0, loc), "")
 	if n := len(api.availability(t, path).Days[0].Slots); n != 10 {
@@ -391,7 +391,7 @@ func TestAvailability_RedisUpAllowsTheNormalLimit(t *testing.T) {
 func TestSchedule_ReadRoutesFollowRoles(t *testing.T) {
 	h := newProviderHarness(t)
 	tn := h.bookableTenant(t, "sched-read")
-	loc := addis(t)
+	loc := newYork(t)
 	staffRule := h.addRule(t, tn, tn.staffID, 3, "20:00", "04:00")
 	h.exec(t, `INSERT INTO schedule_breaks (id, provider_id, staff_id, rule_id, start_local, end_local)
 		VALUES ($1, $2, $3, $4, '23:30', '00:30')`, id.New(id.ScheduleBreak), tn.providerID, tn.staffID, staffRule)
@@ -430,7 +430,7 @@ func TestSchedule_ReadRoutesFollowRoles(t *testing.T) {
 
 	var prov schedule
 	h.must(t, tn.owner, http.MethodGet, base+"/schedule", nil, &prov)
-	if prov.FromDate != "2026-06-01" || prov.ToDate != "2026-06-28" || prov.TimeZone != "Africa/Addis_Ababa" {
+	if prov.FromDate != "2026-06-01" || prov.ToDate != "2026-06-28" || prov.TimeZone != "America/New_York" {
 		t.Fatalf("default range = %s..%s %s", prov.FromDate, prov.ToDate, prov.TimeZone)
 	}
 	if len(prov.Rules) != 7 || len(prov.Breaks) != 0 || len(prov.TimeOff) != 1 || prov.TimeOff[0].StaffID != nil {
@@ -513,7 +513,7 @@ func TestScheduleRLS_IsolatesEveryS05Table(t *testing.T) {
 	a := h.bookableTenant(t, "rls5-a")
 	b := h.bookableTenant(t, "rls5-b")
 	unverified := h.setupTenant(t, "rls5-c")
-	loc := addis(t)
+	loc := newYork(t)
 	for _, tn := range []tenant{a, b, unverified} {
 		rule := h.addRule(t, tn, tn.staffID, 2, "09:00", "17:00")
 		h.exec(t, `INSERT INTO schedule_breaks (id, provider_id, staff_id, rule_id, start_local, end_local)
@@ -591,7 +591,7 @@ func TestNextOpenSlotSweep_StoresTheEarliestSlot(t *testing.T) {
 		return slot, staff
 	}
 	slot, staff := read(tn)
-	if slot == nil || !slot.Equal(time.Date(2026, 6, 2, 6, 0, 0, 0, time.UTC)) || staff == nil || *staff != tn.staffID {
+	if slot == nil || !slot.Equal(time.Date(2026, 6, 2, 13, 0, 0, 0, time.UTC)) || staff == nil || *staff != tn.staffID {
 		t.Fatalf("next open slot = %v %v", slot, staff)
 	}
 	if slot, staff := read(idle); slot != nil || staff != nil {

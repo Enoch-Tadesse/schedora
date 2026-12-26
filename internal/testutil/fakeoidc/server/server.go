@@ -32,13 +32,13 @@ type Persona struct {
 var (
 	DefaultTelegramPersona = Persona{
 		Subject:       "tg_100001",
-		Name:          "Abebe Kebede",
-		PhoneE164:     "+251911234567",
+		Name:          "Daniel Rivera",
+		PhoneE164:     "+12125550140",
 		PhoneVerified: true,
 	}
 	DefaultGooglePersona = Persona{
 		Subject:       "gg_200001",
-		Name:          "Sara Tadesse",
+		Name:          "Sara Lopez",
 		Email:         "sara@example.com",
 		EmailVerified: true,
 	}
@@ -248,7 +248,7 @@ func (p *Provider) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	cancelHref := buildRedirect(redirectURI, url.Values{"error": {"access_denied"}, "state": {state}})
 	if err := signInPage.Execute(w, map[string]any{
-		"Provider": providerLabel(scope), "Persona": persona, "Demo": demoFor(scope), "Cancel": cancelHref,
+		"Provider": providerLabel(scope), "Persona": persona, "Cancel": cancelHref,
 		"Fields": map[string]string{
 			"client_id": clientID, "redirect_uri": redirectURI, "state": state, "nonce": nonce, "code_challenge": challenge, "scope": scope,
 		},
@@ -274,12 +274,10 @@ func (p *Provider) handleAuthorizeApprove(w http.ResponseWriter, r *http.Request
 		return
 	}
 	persona := p.personaForScope(r.FormValue("scope"))
-	if demo, ok := demoPersona(r.FormValue("account")); ok {
-		persona = demo
-	} else if sub := strings.TrimSpace(r.FormValue("sub")); sub != "" {
+	if sub := strings.TrimSpace(r.FormValue("sub")); sub != "" {
 		persona.Subject = sub
 	}
-	if name := strings.TrimSpace(r.FormValue("name")); name != "" && r.FormValue("account") == "" {
+	if name := strings.TrimSpace(r.FormValue("name")); name != "" {
 		persona.Name = name
 	}
 	code := p.issueCode(authCode{

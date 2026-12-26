@@ -314,6 +314,57 @@ describe("booking flow (BKG-01 to BKG-04)", () => {
   });
 });
 
+describe("several services in one visit", () => {
+  it("adds up their time and price, and books them together", async () => {
+    const two = { ...quote, price: money(70000), total: money(70000), balance: money(70000) };
+    const mock = stub({ "/v1/quotes": () => ok(two) });
+    renderApp("/p/bole-hair/book?step=service&service=svc_1");
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Shave/ }));
+    expect(await screen.findByText("ETB 700")).toBeInTheDocument();
+    expect(address()).toContain("service=svc_1%2Csvc_2");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "10:00 AM EAT" }));
+    // Only Hana does both.
+    expect(screen.getByRole("option", { name: "Hana" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Dawit" })).not.toBeInTheDocument();
+    const asked = new URL(String(mock.mock.calls.map(([url]) => String(url)).find((u) => u.includes("/availability"))), "http://x");
+    expect([asked.searchParams.get("service_id"), asked.searchParams.get("added_service_ids")]).toEqual(["svc_1", "svc_2"]);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByText("Haircut + Shave")).toBeInTheDocument();
+    expect(await screen.findByText("ETB 200")).toBeInTheDocument();
+    await pressConfirm();
+    await screen.findByRole("heading", { name: "Booking confirmed" });
+    expect(JSON.parse(String(posts(mock, "/v1/bookings")[0]?.body))).toMatchObject({ service_id: "svc_1", added_service_ids: ["svc_2"] });
+  });
+
+  it("asks for another time once the services change", async () => {
+    stub();
+    renderApp(`/p/bole-hair/book?step=service&service=svc_1&start=${encodeURIComponent(TEN)}`);
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Shave/ }));
+    await waitFor(() => expect(address()).toContain("svc_2"));
+    expect(address()).not.toContain("start=");
+  });
+
+  it("closes services that need another policy or another person", async () => {
+    const [cut, shave] = page.services;
+    const services = [
+      { ...cut, policy_version_id: "pol_1" },
+      { ...shave, policy_version_id: "pol_2" },
+      { ...shave, id: "svc_3", name: "Nails", policy_version_id: "pol_1", eligible_staff_ids: ["stf_2"] },
+    ];
+    stub({ "/v1/public/providers/bole-hair": () => ok({ ...page, services }) });
+    renderApp("/p/bole-hair/book?step=service");
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Haircut/ }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Shave/ })).toBeDisabled());
+    expect(screen.getByRole("checkbox", { name: /Nails/ })).toBeDisabled();
+    expect(screen.getAllByText(messages.bookSeparately)).toHaveLength(2);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Haircut/ }));
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: /Shave/ })).toBeEnabled());
+  });
+});
+
 describe("service and options (BKG-01)", () => {
   it("keeps both of two quick taps and shows them at once", async () => {
     const wash = page.services[0]?.options[0];

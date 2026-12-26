@@ -32,19 +32,18 @@ interface Details {
 interface Place {
   landmark: string;
   subCity: string;
-  woreda: string;
   lat: string;
   lng: string;
 }
 
-const emptyDetails: Details = { name: "", slug: "", category: "salon", phone: "+251", region: "Addis Ababa" };
-const emptyPlace: Place = { landmark: "", subCity: "", woreda: "", lat: "", lng: "" };
+const emptyDetails: Details = { name: "", slug: "", category: "salon", phone: "+1", region: "New York" };
+const emptyPlace: Place = { landmark: "", subCity: "", lat: "", lng: "" };
 
 function detailsProblems(d: Details): Record<string, string> {
   const p: Record<string, string> = {};
   if (!d.name.trim()) p.name = "Enter the business name";
   if (!SLUG.test(d.slug)) p.slug = "Use 3 to 40 lowercase letters, digits or hyphens";
-  if (!PHONE.test(d.phone.trim())) p.business_phone_e164 = "Use the international format, for example +251911234567";
+  if (!PHONE.test(d.phone.trim())) p.business_phone_e164 = "Use the international format, for example +12125550123";
   if (!d.region.trim()) p.region = "Enter the region";
   return p;
 }
@@ -133,7 +132,7 @@ export default function RegisterBusinessPage() {
     const loc = parseLocation(place);
     if (!loc) problems.location = messages.locationNeeded;
     if (!place.landmark.trim()) problems.landmark = "Describe how to find the business";
-    if (!place.subCity.trim()) problems.sub_city = "Enter the sub-city";
+    if (!place.subCity.trim()) problems.sub_city = "Enter the neighborhood";
     if (!loc || Object.keys(problems).length > 0) {
       write.setFieldErrors(problems);
       return;
@@ -150,7 +149,6 @@ export default function RegisterBusinessPage() {
           location: loc,
           landmark: place.landmark.trim(),
           sub_city: place.subCity.trim(),
-          woreda: place.woreda.trim() === "" ? null : place.woreda.trim(),
         });
       } catch (error) {
         if (error instanceof ApiError && error.code === "SLUG_TAKEN") {
@@ -285,25 +283,18 @@ export default function RegisterBusinessPage() {
           </fieldset>
           <Field
             label="Landmark directions"
-            hint="For example: second floor above the Edna Mall pharmacy"
+            hint="For example: second floor above the corner pharmacy"
             value={place.landmark}
             maxLength={200}
             error={err("landmark")}
             onChange={(e) => setP({ landmark: e.target.value })}
           />
           <Field
-            label="Sub-city"
+            label="Neighborhood"
             value={place.subCity}
             maxLength={80}
             error={err("sub_city")}
             onChange={(e) => setP({ subCity: e.target.value })}
-          />
-          <Field
-            label="Woreda (optional)"
-            value={place.woreda}
-            maxLength={40}
-            error={err("woreda")}
-            onChange={(e) => setP({ woreda: e.target.value })}
           />
           <ActionError failure={write.failure?.fields ? null : write.failure} />
           <div className="cluster">

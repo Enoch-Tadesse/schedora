@@ -3,7 +3,7 @@ info:
   title: Schedora API
   version: 1.0.0
   description: |
-    Mobile-first booking marketplace API for Ethiopia. JSON routes live under
+    Mobile-first booking marketplace API. JSON routes live under
     /v1; utility routes (/healthz, /readyz, /swagger) live at the root.
     Conventions are in TSP section 4.1.
 servers:
@@ -101,6 +101,44 @@ paths:
           $ref: "#/components/responses/ValidationFailed"
         "409":
           $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/auth/demo:
+    get:
+      operationId: listDemoAccounts
+      summary: Accounts of the demo that anyone may use; empty unless the demo sign-in is on
+      tags: [auth]
+      responses:
+        "200":
+          description: Demo accounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoAccountsSuccessEnvelope"
+    post:
+      operationId: signInDemo
+      summary: Sign in as a demo account
+      description: The session counts as verified in two steps. 404 unless the demo sign-in is on and its data is loaded.
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoSignInRequest"
+      responses:
+        "200":
+          description: Signed in; session cookies set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "429":
           $ref: "#/components/responses/RateLimited"
   /v1/auth/refresh:
@@ -1192,10 +1230,16 @@ paths:
         required: true
         schema:
           type: string
+      - name: added_service_ids
+        in: query
+        required: false
+        description: Comma-separated IDs of other services of the same visit.
+        schema:
+          type: string
       - name: option_ids
         in: query
         required: false
-        description: Comma-separated option IDs of the service.
+        description: Comma-separated option IDs of the services.
         schema:
           type: string
       - name: staff_id
@@ -5183,6 +5227,7 @@ components:
       - status
       - staff_id
       - service_id
+      - added_service_ids
       - appointment
       - attendee_first_name
       - service_name
@@ -5203,6 +5248,11 @@ components:
           type: string
         service_id:
           type: string
+        added_service_ids:
+          description: The other services of the visit; service_name names them all.
+          type: array
+          items:
+            type: string
         appointment:
           $ref: "#/components/schemas/TimeRange"
         attendee_first_name:
@@ -5520,6 +5570,43 @@ components:
         value:
           type: integer
           format: int64
+    DemoAccount:
+      type: object
+      required: [id, display_name, part, home_path]
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        part:
+          type: string
+          description: The part of the app the account opens.
+        home_path:
+          type: string
+    DemoAccounts:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DemoAccount"
+    DemoAccountsSuccessEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: "#/components/schemas/DemoAccounts"
+    DemoSignInRequest:
+      type: object
+      required: [account]
+      properties:
+        account:
+          type: string
+          description: The id of a demo account.
     ServiceSummary:
       type: object
       required:
@@ -5529,6 +5616,7 @@ components:
       - duration_minutes
       - price
       - deposit
+      - policy_version_id
       - options
       - eligible_staff_ids
       properties:
@@ -5546,6 +5634,9 @@ components:
           $ref: "#/components/schemas/Money"
         deposit:
           $ref: "#/components/schemas/ServiceDeposit"
+        policy_version_id:
+          type: string
+          description: The policy in force. Services can share a visit only when it is the same.
         options:
           type: array
           items:
@@ -5942,6 +6033,11 @@ components:
           type: string
         service_id:
           type: string
+        added_service_ids:
+          description: Other services of the same visit, by the same staff member; at most 5 services in all.
+          type: array
+          items:
+            type: string
         option_ids:
           type: array
           items:
@@ -5967,6 +6063,11 @@ components:
           type: string
         service_id:
           type: string
+        added_service_ids:
+          description: Other services of the same visit, by the same staff member; at most 5 services in all.
+          type: array
+          items:
+            type: string
         option_ids:
           type: array
           items:
@@ -6078,6 +6179,7 @@ components:
       - id
       - name
       - sensitive
+      - added_ids
       properties:
         id:
           type: string
@@ -6085,6 +6187,11 @@ components:
           type: string
         sensitive:
           type: boolean
+        added_ids:
+          description: The other services of the visit; name names them all.
+          type: array
+          items:
+            type: string
     BookingLocation:
       type: object
       required:
@@ -7359,6 +7466,11 @@ components:
           $ref: "#/components/schemas/DeskAttendeeChoice"
         service_id:
           type: string
+        added_service_ids:
+          description: Other services of the same visit, by the same staff member; at most 5 services in all.
+          type: array
+          items:
+            type: string
         option_ids:
           type: array
           items:

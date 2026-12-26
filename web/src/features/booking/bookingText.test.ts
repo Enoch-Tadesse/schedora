@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { areaText, cancellationText, directionsHref, statusLabel } from "./bookingText";
+import { cancellationText, directionsHref, statusLabel } from "./bookingText";
 
 const ZONE = "Africa/Addis_Ababa";
 const cutoff = "2026-06-01T07:00:00Z";
@@ -24,11 +24,6 @@ describe("booking text", () => {
       "The free cancellation time for this appointment has passed. If you cancel now, the business keeps your deposit.",
     );
     expect(cancellationText(cutoff, "none", ZONE, at)).toBe("You can cancel without a penalty.");
-  });
-
-  it("names the woreda only when there is one", () => {
-    expect(areaText("Bole", "03")).toBe("Bole, Woreda 03");
-    expect(areaText("Bole", null)).toBe("Bole");
   });
 
   it("opens the device's own map app", () => {

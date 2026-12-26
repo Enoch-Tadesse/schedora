@@ -156,7 +156,7 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 		staffName = row.DisplayName
 		// The staff member was chosen before the row was locked; a schedule
 		// change may have taken the service from them since (S13).
-		eligible, err := q.IsStaffEligible(ctx, sqlcgen.IsStaffEligibleParams{ProviderID: p.prov.ID, StaffID: staffID, ServiceID: p.svc.ID})
+		eligible, err := q.IsStaffEligible(ctx, sqlcgen.IsStaffEligibleParams{ProviderID: p.prov.ID, StaffID: staffID, ServiceIds: p.serviceIDs})
 		if err != nil {
 			return err
 		}
@@ -202,7 +202,7 @@ func (s *BookingService) insertFor(ctx context.Context, tx pgx.Tx, c Caller, p *
 	}
 	err = p.inCalendar(ctx, tx, c.UserID, p.prov.ID, func() error {
 		return q.InsertBooking(ctx, sqlcgen.InsertBookingParams{
-			ID: bookingID, ProviderID: p.prov.ID, StaffID: staffID, ServiceID: p.svc.ID, AttendeeID: p.attendee.ID,
+			ID: bookingID, ProviderID: p.prov.ID, StaffID: staffID, ServiceID: p.svc.ID, AddedServiceIds: p.serviceIDs[1:], AttendeeID: p.attendee.ID,
 			BookingAccountID: repository.OptionalText(p.by.accountID), CreatedByUserID: c.UserID,
 			CreatedByRole: string(p.by.role), OverrideReason: override,
 			Status:  string(p.terms.InitialStatus()),
