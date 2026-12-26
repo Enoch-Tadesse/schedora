@@ -19,8 +19,7 @@ function Item({ item: n, onOpen }: { item: Notification; onOpen: () => void }) {
       <span className="unread-dot" data-on={n.read_at === null} aria-hidden="true" />
       <div className="list__main">
         <Link to={n.deep_link} onClick={onOpen}>
-          {n.read_at === null ? <span className="visually-hidden">{messages.unread}: </span> : null}
-          <strong>{n.title}</strong>
+          {n.read_at === null ? <span className="visually-hidden">{messages.unread}:</span> : null} <strong>{n.title}</strong>
         </Link>
         <span>{n.body}</span>
         <span className="small muted">{formatDateTime(n.created_at)}</span>

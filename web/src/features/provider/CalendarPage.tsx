@@ -32,8 +32,7 @@ function Short({ text }: { text: string }) {
   const cut = text.indexOf(" ");
   return (
     <>
-      {text.slice(0, cut)}
-      <span className="visually-hidden">{text.slice(cut)}</span>
+      {text.slice(0, cut)} <span className="visually-hidden">{text.slice(cut + 1)}</span>
     </>
   );
 }

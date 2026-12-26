@@ -96,6 +96,7 @@ export default function QueuesPage() {
         {queues.map((q) => (
           <Link key={q.id} className="segmented__option" to={queuePath(q.id)} replace aria-current={q.id === queue ? "true" : undefined}>
             {q.label}
+            {" "}
             {counts.data ? <span className="segmented__count">{counts.data[q.count]}</span> : null}
           </Link>
         ))}
