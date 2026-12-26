@@ -251,7 +251,9 @@ describe("provider (ADM-10)", () => {
     fireEvent.change(within(dialog).getByLabelText(messages.category), { target: { value: "spa" } });
     fireEvent.change(within(dialog).getByLabelText(messages.correctionReason), { target: { value: "Offers massages only" } });
     fireEvent.click(within(dialog).getByRole("button", { name: messages.save }));
-    expect(await screen.findByText("Spa")).toBeInTheDocument();
+    // The dialog's own list also has a "Spa": look once it is closed.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByText("Spa")).toBeInTheDocument();
     expect(sent).toEqual({ category: "spa", reason: "Offers massages only" });
   });
 });
