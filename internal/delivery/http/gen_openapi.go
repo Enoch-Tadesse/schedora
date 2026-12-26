@@ -629,6 +629,21 @@ func (e CreatePushSubscriptionRequestPlatform) Valid() bool {
 	}
 }
 
+// Defines values for DemoAccountsSuccessEnvelopeSuccess.
+const (
+	DemoAccountsSuccessEnvelopeSuccessTrue DemoAccountsSuccessEnvelopeSuccess = true
+)
+
+// Valid indicates whether the value is a known member of the DemoAccountsSuccessEnvelopeSuccess enum.
+func (e DemoAccountsSuccessEnvelopeSuccess) Valid() bool {
+	switch e {
+	case DemoAccountsSuccessEnvelopeSuccessTrue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeskAttendeeKind.
 const (
 	DeskAttendeeKindDependent DeskAttendeeKind = "dependent"
@@ -2594,6 +2609,21 @@ func (e ClaimAttendeeParamsXSchedoraClient) Valid() bool {
 	}
 }
 
+// Defines values for SignInDemoParamsXSchedoraClient.
+const (
+	SignInDemoParamsXSchedoraClientWeb SignInDemoParamsXSchedoraClient = "web"
+)
+
+// Valid indicates whether the value is a known member of the SignInDemoParamsXSchedoraClient enum.
+func (e SignInDemoParamsXSchedoraClient) Valid() bool {
+	switch e {
+	case SignInDemoParamsXSchedoraClientWeb:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LogoutAuthParamsXSchedoraClient.
 const (
 	LogoutAuthParamsXSchedoraClientWeb LogoutAuthParamsXSchedoraClient = "web"
@@ -4138,6 +4168,36 @@ type CreateServiceRequest struct {
 	PolicyVersionId     *string `json:"policy_version_id"`
 	PriceMinor          int64   `json:"price_minor"`
 	Sensitive           *bool   `json:"sensitive,omitempty"`
+}
+
+// DemoAccount defines model for DemoAccount.
+type DemoAccount struct {
+	DisplayName string `json:"display_name"`
+	HomePath    string `json:"home_path"`
+	Id          string `json:"id"`
+
+	// Part The part of the app the account opens.
+	Part string `json:"part"`
+}
+
+// DemoAccounts defines model for DemoAccounts.
+type DemoAccounts struct {
+	Items []DemoAccount `json:"items"`
+}
+
+// DemoAccountsSuccessEnvelope defines model for DemoAccountsSuccessEnvelope.
+type DemoAccountsSuccessEnvelope struct {
+	Data    DemoAccounts                       `json:"data"`
+	Success DemoAccountsSuccessEnvelopeSuccess `json:"success"`
+}
+
+// DemoAccountsSuccessEnvelopeSuccess defines model for DemoAccountsSuccessEnvelope.Success.
+type DemoAccountsSuccessEnvelopeSuccess bool
+
+// DemoSignInRequest defines model for DemoSignInRequest.
+type DemoSignInRequest struct {
+	// Account The id of a demo account.
+	Account string `json:"account"`
 }
 
 // DeskAttendee defines model for DeskAttendee.
@@ -5834,6 +5894,15 @@ type ClaimAttendeeParams struct {
 // ClaimAttendeeParamsXSchedoraClient defines parameters for ClaimAttendee.
 type ClaimAttendeeParamsXSchedoraClient string
 
+// SignInDemoParams defines parameters for SignInDemo.
+type SignInDemoParams struct {
+	// XSchedoraClient Required on every state-changing request (CSRF check).
+	XSchedoraClient SignInDemoParamsXSchedoraClient `json:"X-Schedora-Client"`
+}
+
+// SignInDemoParamsXSchedoraClient defines parameters for SignInDemo.
+type SignInDemoParamsXSchedoraClient string
+
 // LogoutAuthParams defines parameters for LogoutAuth.
 type LogoutAuthParams struct {
 	// XSchedoraClient Required on every state-changing request (CSRF check).
@@ -6584,6 +6653,9 @@ type UploadAttachmentMultipartRequestBody = UploadAttachmentRequest
 // ClaimAttendeeJSONRequestBody defines body for ClaimAttendee for application/json ContentType.
 type ClaimAttendeeJSONRequestBody = ClaimAttendeeRequest
 
+// SignInDemoJSONRequestBody defines body for SignInDemo for application/json ContentType.
+type SignInDemoJSONRequestBody = DemoSignInRequest
+
 // RecoverTOTPJSONRequestBody defines body for RecoverTOTP for application/json ContentType.
 type RecoverTOTPJSONRequestBody = TOTPRecoverRequest
 
@@ -6751,6 +6823,12 @@ type ServerInterface interface {
 	// ClaimAttendee Claim a walk-in profile with a code from the front desk
 	// (POST /v1/attendee-claims)
 	ClaimAttendee(w http.ResponseWriter, r *http.Request, params ClaimAttendeeParams)
+	// ListDemoAccounts Accounts of the demo that anyone may use; empty unless the demo sign-in is on
+	// (GET /v1/auth/demo)
+	ListDemoAccounts(w http.ResponseWriter, r *http.Request)
+	// SignInDemo Sign in as a demo account
+	// (POST /v1/auth/demo)
+	SignInDemo(w http.ResponseWriter, r *http.Request, params SignInDemoParams)
 	// LogoutAuth Revoke current session and clear session cookies
 	// (POST /v1/auth/logout)
 	LogoutAuth(w http.ResponseWriter, r *http.Request, params LogoutAuthParams)
@@ -7143,6 +7221,18 @@ func (_ Unimplemented) GetAttachment(w http.ResponseWriter, r *http.Request, att
 // ClaimAttendee Claim a walk-in profile with a code from the front desk
 // (POST /v1/attendee-claims)
 func (_ Unimplemented) ClaimAttendee(w http.ResponseWriter, r *http.Request, params ClaimAttendeeParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDemoAccounts Accounts of the demo that anyone may use; empty unless the demo sign-in is on
+// (GET /v1/auth/demo)
+func (_ Unimplemented) ListDemoAccounts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SignInDemo Sign in as a demo account
+// (POST /v1/auth/demo)
+func (_ Unimplemented) SignInDemo(w http.ResponseWriter, r *http.Request, params SignInDemoParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -8428,6 +8518,65 @@ func (siw *ServerInterfaceWrapper) ClaimAttendee(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ClaimAttendee(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDemoAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListDemoAccounts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDemoAccounts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignInDemo operation middleware
+func (siw *ServerInterfaceWrapper) SignInDemo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params SignInDemoParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-Schedora-Client" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-Schedora-Client")]; found {
+		var XSchedoraClient SignInDemoParamsXSchedoraClient
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-Schedora-Client", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-Schedora-Client", valueList[0], &XSchedoraClient, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-Schedora-Client", Err: err})
+			return
+		}
+
+		params.XSchedoraClient = XSchedoraClient
+
+	} else {
+		err := fmt.Errorf("Header parameter X-Schedora-Client is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-Schedora-Client", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignInDemo(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13695,6 +13844,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/v1/auth/{idp}/callback", wrapper.AuthCallback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/auth/demo", wrapper.ListDemoAccounts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/demo", wrapper.SignInDemo)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/auth/refresh", wrapper.RefreshAuth)

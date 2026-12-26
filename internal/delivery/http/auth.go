@@ -154,6 +154,9 @@ func AuthRateLimitsWithSignin(signinPerMinute int) RouteLimits {
 		"GET /v1/auth/{idp}/callback": {
 			Limit: ratelimit.Limit{Name: "auth_signin", Capacity: signinPerMinute, Window: time.Minute},
 		},
+		"POST /v1/auth/demo": {
+			Limit: ratelimit.Limit{Name: "auth_signin", Capacity: signinPerMinute, Window: time.Minute},
+		},
 		"POST /v1/auth/totp/verify": {
 			Limit:   ratelimit.Limit{Name: "totp_verify", Capacity: 5, Window: 5 * time.Minute},
 			Subject: sessionSubject,
@@ -264,6 +267,31 @@ func (s *Server) redirectCallbackError(w http.ResponseWriter, r *http.Request, e
 		}
 	}
 	http.Redirect(w, r, s.webURL(r, "/auth/callback?error="+url.QueryEscape(code)), http.StatusFound)
+}
+
+// ListDemoAccounts handles GET /v1/auth/demo.
+func (s *Server) ListDemoAccounts(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAuthService(w, r) {
+		return
+	}
+	accounts, err := s.auth.DemoAccounts(r.Context())
+	s.respond(w, r, http.StatusOK, map[string]any{"items": accounts}, err)
+}
+
+// SignInDemo handles POST /v1/auth/demo.
+func (s *Server) SignInDemo(w http.ResponseWriter, r *http.Request, _ SignInDemoParams) {
+	if !s.requireAuthService(w, r) {
+		return
+	}
+	var b DemoSignInRequest
+	if !s.decodeJSON(w, r, &b) {
+		return
+	}
+	tokens, err := s.auth.SignInDemo(r.Context(), b.Account, ClientIP(r), r.UserAgent())
+	if err == nil {
+		setSessionCookies(w, tokens, s.cookieSecure)
+	}
+	s.respond(w, r, http.StatusOK, struct{}{}, err)
 }
 
 // RefreshAuth handles POST /v1/auth/refresh.

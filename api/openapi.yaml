@@ -103,6 +103,44 @@ paths:
           $ref: "#/components/responses/Conflict"
         "429":
           $ref: "#/components/responses/RateLimited"
+  /v1/auth/demo:
+    get:
+      operationId: listDemoAccounts
+      summary: Accounts of the demo that anyone may use; empty unless the demo sign-in is on
+      tags: [auth]
+      responses:
+        "200":
+          description: Demo accounts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoAccountsSuccessEnvelope"
+    post:
+      operationId: signInDemo
+      summary: Sign in as a demo account
+      description: The session counts as verified in two steps. 404 unless the demo sign-in is on and its data is loaded.
+      tags: [auth]
+      parameters:
+        - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoSignInRequest"
+      responses:
+        "200":
+          description: Signed in; session cookies set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /v1/auth/refresh:
     post:
       operationId: refreshAuth
@@ -5532,6 +5570,43 @@ components:
         value:
           type: integer
           format: int64
+    DemoAccount:
+      type: object
+      required: [id, display_name, part, home_path]
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        part:
+          type: string
+          description: The part of the app the account opens.
+        home_path:
+          type: string
+    DemoAccounts:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DemoAccount"
+    DemoAccountsSuccessEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success:
+          type: boolean
+          enum: [true]
+        data:
+          $ref: "#/components/schemas/DemoAccounts"
+    DemoSignInRequest:
+      type: object
+      required: [account]
+      properties:
+        account:
+          type: string
+          description: The id of a demo account.
     ServiceSummary:
       type: object
       required:

@@ -75,13 +75,13 @@ test("a guest books through sign-in and Back leads to the business", async ({ pa
 });
 
 test("a customer books two services in one visit", async ({ page }) => {
-  await chooseTime(page, 9, undefined, "Hair colour");
+  await chooseTime(page, 9, undefined, "Beard trim");
   await signInOnFakeTelegram(page, "Liya");
-  await expect(page.getByText("Haircut + Hair colour")).toBeVisible();
+  await expect(page.getByText("Haircut + Beard trim")).toBeVisible();
   await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Confirm booking" }).click();
   await page.waitForURL("**/bookings/bkg_*/created");
-  await expect(page.getByText("Haircut + Hair colour").first()).toBeVisible();
+  await expect(page.getByText("Haircut + Beard trim").first()).toBeVisible();
 });
 
 test("the second browser to confirm a time is sent back to choose another", async ({ browser }) => {

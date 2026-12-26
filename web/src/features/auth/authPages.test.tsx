@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TopMessageProvider } from "../../app/providers";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { User } from "../../lib/api";
+import { messages } from "../../lib/messages";
 import { AccountPage } from "../account/AccountPage";
 import { DevicesPage } from "../account/DevicesPage";
 import { AuthCallbackPage } from "./AuthCallbackPage";
@@ -43,6 +44,10 @@ function renderWithQuery(ui: React.ReactElement, user: User | null, initialEntry
   );
 }
 
+function Address() {
+  return <p>at {useLocation().pathname}</p>;
+}
+
 describe("Auth and account pages", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -66,6 +71,55 @@ describe("Auth and account pages", () => {
       "href",
       "/v1/auth/google/start?return_to=%2Faccount",
     );
+  });
+
+  const demo = [
+    { id: "customer", display_name: "Rahel Tesfaye", part: "Customer", home_path: "/" },
+    { id: "owner", display_name: "Abebe Kebede", part: "Business owner", home_path: "/business/calendar" },
+  ];
+  const openSignIn = (address: string, signIn = () => ({ ok: true })) => {
+    let signedIn = false;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const answer = (status: number, data: unknown) =>
+        new Response(JSON.stringify(status < 400 ? { success: true, data } : { success: false, error: { code: "NOT_FOUND", message: "x" } }), { status });
+      if (String(input) === "/v1/auth/demo") {
+        if (init?.method !== "POST") return answer(200, { items: demo });
+        signedIn = signIn().ok;
+        return answer(signedIn ? 200 : 404, {});
+      }
+      return signedIn ? answer(200, sampleUser()) : answer(401, null);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    renderWithQuery(
+      <Routes>
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="*" element={<Address />} />
+      </Routes>,
+      null,
+      address,
+    );
+    return fetchMock;
+  };
+
+  it("opens a demo account's part of the app from the sign-in page", async () => {
+    const fetchMock = openSignIn("/sign-in");
+    fireEvent.click(await screen.findByRole("button", { name: /Business owner/ }));
+    expect(await screen.findByText("at /business/calendar")).toBeInTheDocument();
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === "POST");
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ account: "owner" });
+  });
+
+  it("returns a demo customer to the page that asked for a sign-in", async () => {
+    openSignIn("/sign-in?return_to=%2Fp%2Fbole-hair%2Fbook");
+    fireEvent.click(await screen.findByRole("button", { name: /Customer/ }));
+    expect(await screen.findByText("at /p/bole-hair/book")).toBeInTheDocument();
+  });
+
+  it("says when the demo can't be opened and stays", async () => {
+    openSignIn("/sign-in", () => ({ ok: false }));
+    fireEvent.click(await screen.findByRole("button", { name: /Customer/ }));
+    expect(await screen.findByText(messages.demoFailed)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Customer/ })).toBeEnabled();
   });
 
   it("shows cancelled sign-in copy and Try again link on AuthCallbackPage", () => {

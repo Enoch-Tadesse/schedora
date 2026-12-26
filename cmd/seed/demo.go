@@ -554,8 +554,8 @@ func (d *demo) bookFirst(ctx context.Context, userID, slug, service string, day,
 
 // customer gives the demo's customer a past and a future.
 func (d *demo) customer(ctx context.Context) error {
-	p := oidcserver.DemoCustomer
-	userID, err := d.user(ctx, p.Subject, p.Name, p.PhoneE164)
+	p := usecase.DemoCustomer
+	userID, err := d.user(ctx, p.Subject, p.DisplayName, p.Phone)
 	if err != nil {
 		return err
 	}

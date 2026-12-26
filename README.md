@@ -24,7 +24,7 @@ You need Docker with Compose v2 on Linux (the app containers use the host networ
 docker compose --profile demo up -d --build
 ```
 
-Open http://localhost:5173, choose "Continue with Telegram" and pick an account. The sign-in page is a local stand-in, so no Telegram account is needed.
+Open http://localhost:5173, choose "Sign in" and pick one of the four demo accounts on that page. You need no account of your own.
 
 | Account | What to look at |
 |---|---|
@@ -33,7 +33,7 @@ Open http://localhost:5173, choose "Continue with Telegram" and pick an account.
 | Abebe Kebede, business owner | Give Hana a day off next week and see which bookings it affects. Services, policies, team and the QR code are in the menu. |
 | Tsion Girma, platform admin | Two applications with documents, a disputed no-show with a receipt, and a report about a locked gate. |
 
-The owner and the admin are asked for a two-step code: http://localhost:8090/code shows the current one. All businesses, people and documents in the demo are made up, and the shop pictures are drawings.
+The demo accounts skip the two-step code that owners and admins are asked for otherwise. "Continue with Telegram" and "Continue with Google" lead to a local stand-in until you set the client IDs and secrets of your own Telegram bot and Google project (`TELEGRAM_OIDC_*` and `GOOGLE_OIDC_*` in `.env.example`). All businesses, people and documents in the demo are made up, and the shop pictures are drawings.
 
 ## Fifty customers, one slot
 

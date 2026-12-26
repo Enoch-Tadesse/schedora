@@ -21,7 +21,7 @@ echo 'COMPOSE_FILE=compose.yaml:compose.demo.yaml' >> .env
 docker compose up -d --build
 ```
 
-Anyone can sign in as anyone, the admin included, so keep it on a server without real data. Two-step codes are at `https://<domain>/demo-sign-in/code`. To start over with fresh data, run `docker compose down`, remove the volume `schedora-server_postgres_data`, and start it again.
+The sign-in page offers the demo accounts to everyone, the admin included, so keep it on a server without real data. To start over with fresh data, run `docker compose down`, remove the volume `schedora-server_postgres_data`, and start it again.
 
 **For real customers**, fill in the Google and Telegram client IDs and secrets in `.env`. Their callback addresses are `https://<domain>/v1/auth/google/callback` and `https://<domain>/v1/auth/telegram/callback`. Then:
 

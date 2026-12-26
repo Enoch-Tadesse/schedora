@@ -57,9 +57,11 @@ type Config struct {
 	SigninRateLimitPerMinute int
 
 	Features FeatureFlags
-	Storage  StorageConfig
-	Google   OIDCClient
-	Telegram OIDCClient
+	// DemoSignIn offers the accounts of "seed demo" on the sign-in page.
+	DemoSignIn bool
+	Storage    StorageConfig
+	Google     OIDCClient
+	Telegram   OIDCClient
 
 	// Warnings lists development fallbacks applied while loading.
 	Warnings []string
@@ -133,6 +135,7 @@ func LoadConfig() (Config, error) {
 		Features: FeatureFlags{
 			VerifiedPhoneRequirement: l.boolean("FEATURE_VERIFIED_PHONE_REQUIREMENT", false),
 		},
+		DemoSignIn: l.boolean("DEMO_SIGN_IN", false),
 		Storage: StorageConfig{
 			Endpoint:  l.required("S3_ENDPOINT"),
 			PublicURL: os.Getenv("S3_PUBLIC_URL"),
@@ -154,6 +157,10 @@ func LoadConfig() (Config, error) {
 	}
 	if cfg.Storage.PublicURL == "" {
 		cfg.Storage.PublicURL = cfg.Storage.Endpoint
+	}
+
+	if cfg.DemoSignIn && !local {
+		l.invalid = append(l.invalid, "DEMO_SIGN_IN lets anyone in, so it needs APP_ENV development or test")
 	}
 
 	cfg.CursorKey = l.key("CURSOR_SIGNING_KEY", 32)

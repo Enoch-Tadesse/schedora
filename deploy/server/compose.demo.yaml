@@ -4,6 +4,7 @@ x-demo: &demo-env
   # Sample data and the stand-in for sign-in exist only in development mode.
   APP_ENV: development
   COOKIE_SECURE: "true"
+  DEMO_SIGN_IN: "true"
   GOOGLE_OIDC_ISSUER: https://${DOMAIN}/demo-sign-in
   TELEGRAM_OIDC_ISSUER: https://${DOMAIN}/demo-sign-in
   FAKEPUSH_URL: http://fakepush:8091

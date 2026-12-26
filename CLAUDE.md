@@ -17,7 +17,7 @@ Schedora is a mobile-first booking marketplace for Ethiopia. Customers find salo
 
 **Do not add:**
 - ORMs (GORM, ent, Bun) or query builders. Write SQL in `sqlc` query files.
-- SMS, email or Telegram messaging, passwords or OTP. Notifications are inbox plus Web Push only; sign-in is Telegram or Google only.
+- SMS, email or Telegram messaging, passwords or OTP. Notifications are inbox plus Web Push only; sign-in is Telegram or Google only, plus the demo accounts where `DEMO_SIGN_IN` is on (refused outside development and test).
 - Third-party analytics, SaaS error trackers, Firebase, Google Maps SDK, or any service that sends personal data abroad (data residency is an open legal decision).
 - Redux, moment.js, axios, or a second UI kit. Use the generated API client (fetch), shadcn/ui and CSS variables from the design tokens. Radix Dialog and Sheet inject style tags that the content security policy blocks: use `Modal` and `AppMenu`.
 - New dependencies without asking first.

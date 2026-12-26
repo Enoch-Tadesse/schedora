@@ -46,7 +46,7 @@ type authHarness struct {
 	tombstoneKey []byte
 }
 
-func newAuthHarness(t *testing.T) *authHarness {
+func newAuthHarness(t *testing.T, change ...func(*usecase.AuthDeps)) *authHarness {
 	t.Helper()
 	tdb := testutil.NewTestDB(t)
 	appPool := tdb.PoolAs(t, "schedora_app")
@@ -96,7 +96,7 @@ func newAuthHarness(t *testing.T) *authHarness {
 		platform.OIDCClient{ClientID: "schedora-google", ClientSecret: "dev", IssuerURL: oidcSrv.URL},
 	)
 
-	authSvc := usecase.NewAuthService(usecase.AuthDeps{
+	deps := usecase.AuthDeps{
 		DB:               db,
 		Clock:            clk,
 		Logger:           logger,
@@ -106,7 +106,11 @@ func newAuthHarness(t *testing.T) *authHarness {
 		Outbox:           repository.NewOutboxWriter(clk),
 		TOTPEncKey:       totpEncKey,
 		TombstoneHMACKey: tombstoneKey,
-	})
+	}
+	for _, c := range change {
+		c(&deps)
+	}
+	authSvc := usecase.NewAuthService(deps)
 
 	limiter := ratelimit.New(rdb, clk, logger, m, "authtest:"+id.NewUUID()+":")
 
