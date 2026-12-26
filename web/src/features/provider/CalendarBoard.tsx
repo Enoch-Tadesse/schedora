@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "../../components/EmptyState";
+import { Icon } from "../../components/Icon";
 import type { Calendar, CalendarBooking } from "../../lib/bookingApi";
 import { formatTime, formatTimeRange } from "../../lib/format";
 import { messages } from "../../lib/messages";
@@ -29,6 +30,7 @@ const vars = (values: Record<string, number>) => values as Place;
 function BookingItem({ booking: b, zone, staffName, open, place }: { booking: CalendarBooking; zone: string; staffName?: string; open: Handlers["open"]; place?: Place }) {
   // The calendar has no awaiting_approval: only a missing deposit is named by its flag.
   const status = { status: b.status, payment_status: b.payment_status, awaiting_approval: true };
+  const flags = bookingFlags(b);
   const content = (
     <>
       <span className="small tabular cal-item__range">{formatTimeRange(b.appointment.start, b.appointment.end, zone)}</span>
@@ -42,9 +44,10 @@ function BookingItem({ booking: b, zone, staffName, open, place }: { booking: Ca
       </span>
       <span className="cluster">
         <Badge variant={statusTone(b)}>{statusLabel(status)}</Badge>
-        {bookingFlags(b).map((f) => (
-          <Badge key={f} variant="warning">
-            {f}
+        {flags.map((f) => (
+          <Badge key={f} variant="warning" className="cal-flag">
+            <Icon name="alert" />
+            <span>{f}</span>
           </Badge>
         ))}
       </span>
@@ -53,7 +56,7 @@ function BookingItem({ booking: b, zone, staffName, open, place }: { booking: Ca
   return (
     <li style={place}>
       {open ? (
-        <button type="button" className="cal-item" data-status={b.status} title={`${b.attendee.display_name}, ${b.service_name}`} onClick={() => open(b.id)}>
+        <button type="button" className="cal-item" data-status={b.status} title={[b.attendee.display_name, b.service_name, ...flags].join(", ")} onClick={() => open(b.id)}>
           {content}
         </button>
       ) : (

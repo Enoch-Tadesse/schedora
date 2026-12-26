@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "../../components/Button";
+import { Mark } from "../../components/Mark";
 import { ApiError, authApi, sanitizeReturnTo } from "../../lib/api";
 import { useMe } from "./useAuth";
 
@@ -77,8 +78,11 @@ export function TotpVerifyPage({ showNotice }: TotpVerifyPageProps) {
   };
 
   return (
-    <div className="page page--narrow">
-      <h1>Enter verification code</h1>
+    <div className="mx-auto grid w-full max-w-md gap-6 rounded-2xl sm:border sm:bg-card sm:p-10 lg:my-10">
+      <header className="page__header">
+        <Mark className="mb-3 h-16 justify-self-start" />
+        <h1>Enter verification code</h1>
+      </header>
 
       <form className="stack" noValidate onSubmit={(e) => void handleSubmit(e)}>
         <div className="field">

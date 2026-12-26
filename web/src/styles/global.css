@@ -1116,7 +1116,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 .cal-item { display: grid; align-content: start; gap: 0.125rem; background: var(--surface-raised); }
 .cal-item > strong { overflow-wrap: anywhere; }
-  .cal-item__start { display: none; }
+.cal-item__start { display: none; }
 .cal-item > .cluster { gap: var(--space-1); margin-top: var(--space-1); }
 
 .cal-item[data-status="confirmed"] { border-color: color-mix(in srgb, var(--primary) 40%, transparent); background: var(--primary-soft); }
@@ -1251,6 +1251,10 @@ button.cal-gap:hover { border-color: var(--success); background: var(--success-s
     .cal-board[data-grid="true"] .cal-item > .small { overflow: hidden; text-overflow: ellipsis; }
     .cal-board[data-grid="true"] .cal-item > strong { flex: none; max-width: 55%; }
     .cal-board[data-grid="true"] .cal-item > .cluster { order: 3; margin-left: auto; }
+    /* One warning sign for all flags: their words stay for screen readers and the tooltip. */
+    .cal-flag { padding-inline: 0.25rem; }
+    .cal-flag > span,
+    .cal-flag + .cal-flag { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   }
 
   /* A narrow column names the start only: the block's height shows the rest. */
@@ -1272,6 +1276,11 @@ button.cal-gap:hover { border-color: var(--success); background: var(--success-s
 
   @container (max-height: 2.5rem) {
     .cal-board[data-grid="true"] :is(.cal-item, .cal-gap) { align-items: center; padding-block: 0; }
+  }
+
+  /* Too short for a line of text: the gap stays clickable and named. */
+  @container (max-height: 1.2rem) {
+    .cal-board[data-grid="true"] .cal-gap > span { opacity: 0; }
   }
 
   .cal-board[data-grid="true"] .cal-now {
