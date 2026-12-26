@@ -95,6 +95,7 @@ type AffectedBooking struct {
 	Status            string    `json:"status"`
 	StaffID           string    `json:"staff_id"`
 	ServiceID         string    `json:"service_id"`
+	AddedServiceIDs   []string  `json:"added_service_ids"`
 	Appointment       RangeView `json:"appointment"`
 	AttendeeFirstName string    `json:"attendee_first_name"`
 	ServiceName       string    `json:"service_name"`
@@ -605,6 +606,11 @@ func (e *scheduleEdit) affected(before, after calendarState) ([]AffectedBooking,
 	return out, nil
 }
 
+// doesAll reports whether someone who does these services can take the booking.
+func doesAll(services []string, b sqlcgen.ListBookingsAheadRow) bool {
+	return !slices.ContainsFunc(visitServices(b.ServiceID, b.AddedServiceIds), func(sid string) bool { return !slices.Contains(services, sid) })
+}
+
 func lostReason(before, after calendarState, b sqlcgen.ListBookingsAheadRow) string {
 	was, _ := before.find(b.StaffID)
 	is, live := after.find(b.StaffID)
@@ -612,7 +618,7 @@ func lostReason(before, after calendarState, b sqlcgen.ListBookingsAheadRow) str
 	switch {
 	case !live:
 		return ReasonStaffRemoved
-	case slices.Contains(was.ServiceIds, b.ServiceID) && !slices.Contains(is.ServiceIds, b.ServiceID):
+	case doesAll(was.ServiceIds, b) && !doesAll(is.ServiceIds, b):
 		return ReasonNotEligible
 	case !availability.Loses(before.calendars[b.StaffID], after.calendars[b.StaffID], blocked):
 		return ""
@@ -629,7 +635,7 @@ func (e *scheduleEdit) describe(after calendarState, b sqlcgen.ListBookingsAhead
 	}
 	first, _, _ := strings.Cut(strings.TrimSpace(b.AttendeeName), " ")
 	a := AffectedBooking{
-		BookingID: b.ID, Version: int(b.Version), Status: b.Status, StaffID: b.StaffID, ServiceID: b.ServiceID,
+		BookingID: b.ID, Version: int(b.Version), Status: b.Status, StaffID: b.StaffID, ServiceID: b.ServiceID, AddedServiceIDs: b.AddedServiceIds,
 		Appointment:       RangeView{Start: b.StartAt.Time.UTC(), End: b.EndAt.Time.UTC()},
 		AttendeeFirstName: first, ServiceName: snap.ServiceName, Reason: reason,
 		Movable:               b.Status == string(booking.Confirmed) && b.StartAt.Time.After(e.now),
@@ -643,7 +649,7 @@ func (e *scheduleEdit) describe(after calendarState, b sqlcgen.ListBookingsAhead
 		busy := func(o sqlcgen.ListBookingsAheadRow) bool {
 			return o.StaffID == r.StaffID && blockedRange(o).Overlaps(blocked)
 		}
-		if r.StaffID != b.StaffID && slices.Contains(r.ServiceIds, b.ServiceID) &&
+		if r.StaffID != b.StaffID && doesAll(r.ServiceIds, b) &&
 			availability.Covers(after.calendars[r.StaffID], blocked) && !slices.ContainsFunc(after.bookings, busy) {
 			a.ReplacementCandidates = append(a.ReplacementCandidates, ReplacementView{StaffID: r.StaffID, DisplayName: r.DisplayName})
 		}

@@ -42,7 +42,7 @@ function ServiceItem({ service, slug, bookable }: { service: ServiceSummary; slu
       </div>
       {bookable ? (
         <ButtonLink
-          to={flowPath(slug, { step: service.options.length > 0 ? "service" : "time", serviceId: service.id })}
+          to={flowPath(slug, { step: service.options.length > 0 ? "service" : "time", serviceIds: [service.id] })}
           aria-label={`Book ${service.name}`}
         >
           Book

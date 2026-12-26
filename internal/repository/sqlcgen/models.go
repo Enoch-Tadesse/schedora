@@ -92,6 +92,7 @@ type Booking struct {
 	StatusReason       pgtype.Text                      `json:"status_reason"`
 	CreatedAt          pgtype.Timestamptz               `json:"created_at"`
 	UpdatedAt          pgtype.Timestamptz               `json:"updated_at"`
+	AddedServiceIds    []string                         `json:"added_service_ids"`
 }
 
 type BookingHistory struct {

@@ -7,10 +7,10 @@ import { Notice } from "../../components/Notice";
 import { QueryView } from "../../components/QueryView";
 import { SmartImage } from "../../components/SmartImage";
 import { DESKTOP, useMediaQuery } from "../../hooks/useMediaQuery";
-import type { ProviderPage, ServiceSummary } from "../../lib/bookingApi";
+import type { ProviderPage } from "../../lib/bookingApi";
 import { formatDateTime, formatMoney } from "../../lib/format";
 import { messages } from "../../lib/messages";
-import { flowPath, parseChoices, reachableStep, totals, type Choices, type Step } from "./choices";
+import { flowPath, parseChoices, reachableStep, totals, visitOf, type Choices, type Step, type Visit } from "./choices";
 import { useProviderPage } from "./queries";
 import { ReviewStep } from "./ReviewStep";
 import { ServiceStep } from "./ServiceStep";
@@ -18,7 +18,7 @@ import { TimeStep } from "./TimeStep";
 import { useFlowEnd, useFlowState, type FlowState } from "./useFinishFlow";
 
 const steps: Array<{ id: Step; title: string }> = [
-  { id: "service", title: "Choose a service" },
+  { id: "service", title: "Choose services" },
   { id: "time", title: "Choose a time" },
   { id: "review", title: "Review and confirm" },
 ];
@@ -26,7 +26,8 @@ const steps: Array<{ id: Step; title: string }> = [
 export interface StepProps {
   page: ProviderPage;
   choices: Choices;
-  service: ServiceSummary | undefined;
+  /** The chosen services as one. */
+  service: Visit | undefined;
   /** Records a choice in the current address. */
   change: (next: Partial<Choices>) => void;
   /** Opens a later step as a new history entry. */
@@ -53,10 +54,11 @@ function Flow({ page }: { page: ProviderPage }) {
     () => (draft?.from === address ? draft.choices : parseChoices(new URLSearchParams(address))),
     [address, draft],
   );
-  const service = page.services.find((s) => s.id === asked.serviceId);
+  const service = visitOf(page, asked.serviceIds);
   // An old link may name options or staff the service no longer has.
   const choices: Choices = {
     ...asked,
+    serviceIds: service?.parts.map((s) => s.id) ?? [],
     optionIds: asked.optionIds.filter((id) => service?.options.some((o) => o.id === id)),
     staffId: service?.eligible_staff_ids.includes(asked.staffId) ? asked.staffId : "",
   };
@@ -96,7 +98,7 @@ function Flow({ page }: { page: ProviderPage }) {
     );
   }
 
-  const gone = choices.serviceId !== "" && !service ? messages.serviceGone : null;
+  const gone = asked.serviceIds.some((id) => !page.services.some((s) => s.id === id)) ? messages.serviceGone : null;
   const message = notice ?? gone;
   const props: StepProps = { page, choices: { ...choices, step }, service, change, next, sendBack };
   const main = (
@@ -146,7 +148,7 @@ function Flow({ page }: { page: ProviderPage }) {
 }
 
 /** What is chosen so far, beside the steps on a wide screen. The review step lists it all itself. */
-function Summary({ page, choices, service }: { page: ProviderPage; choices: Choices; service: ServiceSummary | undefined }) {
+function Summary({ page, choices, service }: { page: ProviderPage; choices: Choices; service: Visit | undefined }) {
   const sum = service ? totals(service, choices.optionIds) : null;
   return (
     <aside className="split__side overflow-hidden rounded-xl border bg-card" aria-label={messages.yourBooking}>
@@ -161,7 +163,7 @@ function Summary({ page, choices, service }: { page: ProviderPage; choices: Choi
         {service && sum ? (
           <dl className="grid gap-3 border-t pt-5">
             <div>
-              <dt className="small muted">Service</dt>
+              <dt className="small muted">{service.parts.length > 1 ? "Services" : "Service"}</dt>
               <dd className="font-semibold">
                 {[service.name, ...service.options.filter((o) => choices.optionIds.includes(o.id)).map((o) => o.name)].join(", ")}
               </dd>

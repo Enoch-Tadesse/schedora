@@ -2407,6 +2407,8 @@ export interface components {
             status: "pending" | "confirmed";
             staff_id: string;
             service_id: string;
+            /** @description The other services of the visit; service_name names them all. */
+            added_service_ids: string[];
             appointment: components["schemas"]["TimeRange"];
             attendee_first_name: string;
             service_name: string;
@@ -2534,6 +2536,8 @@ export interface components {
             duration_minutes: number;
             price: components["schemas"]["Money"];
             deposit: components["schemas"]["ServiceDeposit"];
+            /** @description The policy in force. Services can share a visit only when it is the same. */
+            policy_version_id: string;
             options: components["schemas"]["BookingOption"][];
             eligible_staff_ids: string[];
         };
@@ -2671,6 +2675,8 @@ export interface components {
         QuoteRequest: {
             provider_id: string;
             service_id: string;
+            /** @description Other services of the same visit, by the same staff member; at most 5 services in all. */
+            added_service_ids?: string[];
             option_ids?: string[];
             staff_id?: string;
             /** Format: date-time */
@@ -2680,6 +2686,8 @@ export interface components {
         CreateBookingRequest: {
             provider_id: string;
             service_id: string;
+            /** @description Other services of the same visit, by the same staff member; at most 5 services in all. */
+            added_service_ids?: string[];
             option_ids?: string[];
             staff_id?: string;
             /** Format: date-time */
@@ -2728,6 +2736,8 @@ export interface components {
             id: string;
             name: string;
             sensitive: boolean;
+            /** @description The other services of the visit; name names them all. */
+            added_ids: string[];
         };
         BookingLocation: {
             lat: number;
@@ -3202,6 +3212,8 @@ export interface components {
         CreateProviderBookingRequest: {
             attendee: components["schemas"]["DeskAttendeeChoice"];
             service_id: string;
+            /** @description Other services of the same visit, by the same staff member; at most 5 services in all. */
+            added_service_ids?: string[];
             option_ids?: string[];
             /** @description Leave out for any available staff. */
             staff_id?: string;
@@ -4750,7 +4762,9 @@ export interface operations {
         parameters: {
             query: {
                 service_id: string;
-                /** @description Comma-separated option IDs of the service. */
+                /** @description Comma-separated IDs of other services of the same visit. */
+                added_service_ids?: string;
+                /** @description Comma-separated option IDs of the services. */
                 option_ids?: string;
                 /** @description Omit for any eligible staff member. */
                 staff_id?: string;

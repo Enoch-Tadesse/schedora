@@ -235,6 +235,21 @@ describe("new booking (PRV-06)", () => {
     ]);
   });
 
+  it("books several services in one visit", async () => {
+    const { sent } = open(PAGE, {
+      [`${BASE}/services`]: () => ok({ items: services.map((s) => ({ ...s, eligible_staff_ids: ["stf_1"] })) }),
+      [post]: () => created(),
+    });
+    const drawer = await openFree();
+    fireEvent.change(await within(drawer).findByLabelText("Name"), { target: { value: "Abebe" } });
+    fireEvent.change(within(drawer).getByLabelText("Service"), { target: { value: "svc_1" } });
+    const more = within(drawer).getByRole("group", { name: messages.sameVisit });
+    fireEvent.click(within(more).getByRole("checkbox"));
+    fireEvent.click(within(drawer).getByRole("button", { name: messages.save }));
+    await waitFor(() => expect(sent(post)).toHaveLength(1));
+    expect(sent(post)[0]).toMatchObject({ service_id: "svc_1", added_service_ids: ["svc_2"] });
+  });
+
   it("leaves room for the time a service needs before it", async () => {
     const { sent } = open(PAGE, {
       [`${BASE}/services`]: () => ok({ items: services.map((s) => ({ ...s, buffer_before_minutes: s.id === "svc_1" ? 10 : 0 })) }),

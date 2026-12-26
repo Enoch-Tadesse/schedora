@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 
@@ -10,18 +10,19 @@ import { QueryView } from "../../components/QueryView";
 import { Skeleton } from "../../components/Skeleton";
 import { useRetryCountdown } from "../../hooks/useRetryCountdown";
 import type { User } from "../../lib/api";
-import { bookingApi, type Attendee, type Quote, type ServiceSummary } from "../../lib/bookingApi";
+import { bookingApi, type Attendee, type Quote } from "../../lib/bookingApi";
 import { formatDate, formatDateTime, formatMoney, formatTimeRange, formatWait } from "../../lib/format";
 import { fillMessage, messages } from "../../lib/messages";
+import { serviceFields } from "../../lib/visit";
 import { useMe } from "../auth/useAuth";
 import { sendBooking } from "./attempt";
 import type { StepProps } from "./BookingFlowPage";
 import { cancellationText, reschedulesText } from "./bookingText";
-import { flowPath } from "./choices";
+import { flowPath, type Visit } from "./choices";
 import { bookingFailure, quoteFailure, type BookingFailure } from "./outcome";
 import { useFinishFlow, useFlowState, type FlowState } from "./useFinishFlow";
 
-type Props = StepProps & { service: ServiceSummary };
+type Props = StepProps & { service: Visit };
 
 function TermsSummary({ quote, zone }: { quote: Quote; zone: string }) {
   const money = (m: Quote["total"]) => formatMoney(m.amount_minor, m.currency);
@@ -90,7 +91,7 @@ function Review({ page, choices, service, change, sendBack, user, attendees }: P
   const attendee = attendees.find((a) => a.id === choices.attendeeId) ?? attendees.find((a) => a.kind === "self") ?? attendees[0];
   const request = {
     provider_id: page.id,
-    service_id: service.id,
+    ...serviceFields(choices.serviceIds),
     option_ids: choices.optionIds,
     ...(choices.staffId ? { staff_id: choices.staffId } : {}),
     start: choices.start,
@@ -173,6 +174,8 @@ function Review({ page, choices, service, change, sendBack, user, attendees }: P
   if (leaveTo) {
     return <Skeleton />;
   }
+  // Each service has its own line, unless a price has changed since the list was loaded.
+  const priced = q && q.price.amount_minor !== service.price.amount_minor ? [{ ...service, price: q.price }] : service.parts;
   const blocked = problem?.go === "stay" && (problem.retryAfterSeconds === undefined || retryIn > 0);
   const money = (m: Quote["total"]) => formatMoney(m.amount_minor, m.currency);
 
@@ -208,7 +211,7 @@ function Review({ page, choices, service, change, sendBack, user, attendees }: P
 
       <div className="grid items-start gap-4 xl:grid-cols-2">
       <dl className="facts card">
-        <dt>Service</dt>
+        <dt>{service.parts.length > 1 ? "Services" : "Service"}</dt>
         <dd>{[service.name, ...option.map((o) => o.name)].join(", ")}</dd>
         <dt>Staff</dt>
         <dd>{staffName}</dd>
@@ -227,8 +230,12 @@ function Review({ page, choices, service, change, sendBack, user, attendees }: P
       {quote.isPending ? <Skeleton rows={2} /> : null}
       {q ? (
           <dl className="facts card tabular">
-            <dt>{service.name}</dt>
-            <dd>{money(q.price)}</dd>
+            {priced.map((s) => (
+              <Fragment key={s.id}>
+                <dt>{s.name}</dt>
+                <dd>{money(s.price)}</dd>
+              </Fragment>
+            ))}
             {option.length > 0 ? (
               <>
                 <dt>Options</dt>

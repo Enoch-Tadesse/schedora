@@ -80,7 +80,7 @@ WHERE id = @id AND provider_id = @provider_id AND deleted_at IS NULL;
 -- name: ListBookingOptions :many
 SELECT id, name, extra_minutes, extra_price_minor
 FROM service_options
-WHERE provider_id = @provider_id AND service_id = @service_id AND deleted_at IS NULL
+WHERE provider_id = @provider_id AND service_id = ANY(@service_ids::text[]) AND deleted_at IS NULL
 ORDER BY created_at, id;
 
 -- name: GetBookingPolicy :one
@@ -97,18 +97,22 @@ WHERE id = @id AND provider_id = @provider_id AND deleted_at IS NULL
 FOR NO KEY UPDATE;
 
 -- name: RankEligibleStaff :many
--- Any-staff order: fewest active bookings that day, then ID (FR-010).
-SELECT ss.staff_id
-FROM staff_services ss
-JOIN staff s ON s.id = ss.staff_id AND s.provider_id = ss.provider_id
+-- Any-staff order: fewest active bookings that day, then ID (FR-010). Only
+-- staff who do every one of the services; the IDs must be distinct.
+SELECT s.id AS staff_id
+FROM staff s
 LEFT JOIN bookings b
-    ON b.staff_id = ss.staff_id
-   AND b.provider_id = ss.provider_id
+    ON b.staff_id = s.id
+   AND b.provider_id = s.provider_id
    AND b.appointment_during && tstzrange(@day_start::timestamptz, @day_end::timestamptz)
    AND (b.status = 'confirmed' OR (b.status = 'pending' AND b.expires_at > @now))
-WHERE ss.provider_id = @provider_id AND ss.service_id = @service_id AND s.deleted_at IS NULL
-GROUP BY ss.staff_id
-ORDER BY count(b.id), ss.staff_id;
+WHERE s.provider_id = @provider_id AND s.deleted_at IS NULL
+  AND cardinality(@service_ids::text[]) = (
+      SELECT count(*) FROM staff_services ss
+      WHERE ss.provider_id = s.provider_id AND ss.staff_id = s.id AND ss.service_id = ANY(@service_ids::text[])
+  )
+GROUP BY s.id
+ORDER BY count(b.id), s.id;
 
 -- name: LockOverdueStaffBookings :many
 -- Pending bookings past expires_at that still hold a staff member's time.
@@ -143,7 +147,7 @@ FOR UPDATE SKIP LOCKED;
 -- name: LockBooking :one
 -- The booking as a transition sees it.
 SELECT
-    b.id, b.provider_id, b.staff_id, b.service_id, b.booking_account_id, b.overlap_key, b.status, b.version,
+    b.id, b.provider_id, b.staff_id, b.service_id, b.added_service_ids, b.booking_account_id, b.overlap_key, b.status, b.version,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.payment_status, b.snapshot, b.operational, b.created_at,
@@ -235,12 +239,12 @@ VALUES (@id, @user_id, @booking_id::text, 'pending', @activates_at, @expires_at,
 
 -- name: InsertBooking :exec
 INSERT INTO bookings (
-    id, provider_id, staff_id, service_id, attendee_id, booking_account_id,
+    id, provider_id, staff_id, service_id, added_service_ids, attendee_id, booking_account_id,
     created_by_user_id, created_by_role, status, appointment_during, staff_blocked_during,
     overlap_key, expires_at, policy_version_id, snapshot, operational,
     deposit_required, payment_status, override_reason, created_at, updated_at
 ) VALUES (
-    @id, @provider_id, @staff_id, @service_id, @attendee_id, sqlc.narg('booking_account_id'),
+    @id, @provider_id, @staff_id, @service_id, @added_service_ids::text[], @attendee_id, sqlc.narg('booking_account_id'),
     @created_by_user_id, @created_by_role, @status,
     tstzrange(@start_at::timestamptz, @end_at::timestamptz, '[)'),
     tstzrange(@blocked_start::timestamptz, @blocked_end::timestamptz, '[)'),
@@ -291,7 +295,7 @@ LIMIT 1;
 -- name: GetBooking :one
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
-    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    b.staff_id, b.service_id, b.added_service_ids, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
@@ -309,7 +313,7 @@ WHERE b.id = @id;
 -- Active bookings that have not ended, soonest first.
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
-    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    b.staff_id, b.service_id, b.added_service_ids, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
@@ -333,7 +337,7 @@ LIMIT @row_limit;
 -- Everything else, latest first.
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
-    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    b.staff_id, b.service_id, b.added_service_ids, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
@@ -360,7 +364,7 @@ LIMIT @row_limit;
 -- The approval test is booking.AwaitingApproval.
 SELECT
     b.id, b.version, b.status, b.provider_id, p.slug AS provider_slug, p.business_phone_e164,
-    b.staff_id, b.service_id, b.attendee_id, a.display_name AS attendee_name,
+    b.staff_id, b.service_id, b.added_service_ids, b.attendee_id, a.display_name AS attendee_name,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     b.expires_at, b.free_cancel_until, b.reschedule_count, b.policy_version_id, b.snapshot, b.operational,
@@ -405,7 +409,7 @@ WHERE slug = @slug AND status IN ('verified', 'suspended') AND deleted_at IS NUL
 -- Non-deleted services with their effective policy's deposit and live staff.
 SELECT
     s.id, s.name, s.description, s.duration_minutes, s.price_minor, s.currency,
-    pol.deposit_type, pol.deposit_value,
+    pol.id AS policy_version_id, pol.deposit_type, pol.deposit_value,
     ARRAY(
         SELECT ss.staff_id
         FROM staff_services ss
@@ -435,7 +439,5 @@ ORDER BY created_at, id;
 -- name: IsStaffEligible :one
 -- Read after the staff row is locked: eligibility may have changed while the
 -- request waited for a schedule change.
-SELECT EXISTS (
-    SELECT 1 FROM staff_services
-    WHERE provider_id = @provider_id AND staff_id = @staff_id AND service_id = @service_id
-);
+SELECT (count(*) = cardinality(@service_ids::text[]))::boolean AS eligible FROM staff_services
+WHERE provider_id = @provider_id AND staff_id = @staff_id AND service_id = ANY(@service_ids::text[]);

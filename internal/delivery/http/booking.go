@@ -148,7 +148,7 @@ func (s *Server) CreateQuote(w http.ResponseWriter, r *http.Request, _ CreateQuo
 		return
 	}
 	out, err := s.bookings.Quote(r.Context(), c.UserID, usecase.BookingRequest{
-		ProviderID: b.ProviderId, ServiceID: b.ServiceId, OptionIDs: derefStrings(b.OptionIds),
+		ProviderID: b.ProviderId, ServiceID: b.ServiceId, AddedServiceIDs: derefStrings(b.AddedServiceIds), OptionIDs: derefStrings(b.OptionIds),
 		StaffID: derefString(b.StaffId), Start: b.Start, AttendeeID: b.AttendeeId,
 	})
 	s.respond(w, r, http.StatusOK, out, err)
@@ -172,7 +172,7 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request, _ CreateB
 			return 0, nil, errs.New(errs.ValidationFailed).Wrap(err)
 		}
 		out, err := s.bookings.Create(ctx, tx, c, usecase.BookingRequest{
-			ProviderID: b.ProviderId, ServiceID: b.ServiceId, OptionIDs: derefStrings(b.OptionIds),
+			ProviderID: b.ProviderId, ServiceID: b.ServiceId, AddedServiceIDs: derefStrings(b.AddedServiceIds), OptionIDs: derefStrings(b.OptionIds),
 			StaffID: derefString(b.StaffId), Start: b.Start, AttendeeID: b.AttendeeId,
 		}, usecase.AcceptedTerms{PolicyVersionID: b.PolicyVersionId, TotalMinor: b.AcceptedTotalMinor}, limits)
 		return http.StatusCreated, out, err

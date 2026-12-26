@@ -17,6 +17,7 @@ import { formatMoney } from "../../lib/format";
 import { fillMessage, messages } from "../../lib/messages";
 import { rewordError } from "../../lib/outcomes";
 import type { Service, Staff } from "../../lib/providerApi";
+import { canJoin, serviceFields, staffForAll } from "../../lib/visit";
 import { providerKeys, useServices } from "./business";
 import { localTime, zonedInstant } from "./calendar";
 import { fieldText } from "./useWrite";
@@ -156,6 +157,7 @@ function BookingForm({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [serviceId, setServiceId] = useState(services.length === 1 ? (services[0]?.id ?? "") : "");
+  const [addedIds, setAddedIds] = useState<string[]>([]);
   const [optionIds, setOptionIds] = useState<string[]>([]);
   const [staffId, setStaffId] = useState(prefill.staffId);
   const [date, setDate] = useState(prefill.date);
@@ -165,13 +167,16 @@ function BookingForm({
   const [problems, setProblems] = useState<Record<string, string>>({});
 
   const service = services.find((s) => s.id === serviceId);
+  const visit = service ? [service, ...services.filter((s) => addedIds.includes(s.id))] : [];
+  const joinable = service ? services.filter((s) => visit.includes(s) ? s !== service : canJoin(visit, s)) : [];
   // The free period starts where the previous booking lets go of the calendar;
   // the service may need time of its own before the appointment.
-  const time = typedTime ?? later(prefill.date, prefill.time, service?.buffer_before_minutes ?? 0, zone);
-  const eligible = staff.filter((s) => !service || service.eligible_staff_ids.includes(s.id));
+  const time = typedTime ?? later(prefill.date, prefill.time, Math.max(0, ...visit.map((s) => s.buffer_before_minutes ?? 0)), zone);
+  const able = staffForAll(services, visit.map((s) => s.id));
+  const eligible = staff.filter((s) => !service || able.includes(s.id));
   // A calendar that doesn't do the service leaves the choice open.
   const staffChoice = eligible.some((s) => s.id === staffId) ? staffId : "";
-  const options = service?.options ?? [];
+  const options = visit.flatMap((s) => s.options);
   const chosen = options.filter((o) => optionIds.includes(o.id));
 
   const send = useCallback(
@@ -224,7 +229,7 @@ function BookingForm({
       attendee: person
         ? { attendee_id: person.id }
         : { display_name: name.trim(), ...(phone.trim() ? { phone_e164: phone.trim() } : {}) },
-      service_id: serviceId,
+      ...serviceFields(visit.map((s) => s.id)),
       option_ids: chosen.map((o) => o.id),
       ...(staffChoice ? { staff_id: staffChoice } : {}),
       start: new Date(zonedInstant(date, time, zone)).toISOString(),
@@ -261,6 +266,7 @@ function BookingForm({
         error={errorOf("service_id")}
         onChange={(e) => {
           setServiceId(e.target.value);
+          setAddedIds([]);
           setOptionIds([]);
         }}
       >
@@ -271,6 +277,21 @@ function BookingForm({
           </option>
         ))}
       </SelectField>
+      {joinable.length > 0 ? (
+        <fieldset className="choices">
+          <legend>{messages.sameVisit}</legend>
+          {joinable.map((s) => (
+            <label key={s.id} className="check-row">
+              <input
+                type="checkbox"
+                checked={addedIds.includes(s.id)}
+                onChange={(e) => setAddedIds((ids) => (e.target.checked ? [...ids, s.id] : ids.filter((x) => x !== s.id)))}
+              />
+              <span>{s.name}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
       {options.length > 0 ? (
         <fieldset className="choices">
           <legend>Options</legend>
@@ -288,9 +309,9 @@ function BookingForm({
       ) : null}
       {service ? (
         <p className="small muted">
-          {service.duration_minutes + chosen.reduce((n, o) => n + o.extra_minutes, 0)} minutes,{" "}
+          {visit.reduce((n, s) => n + s.duration_minutes, 0) + chosen.reduce((n, o) => n + o.extra_minutes, 0)} minutes,{" "}
           {formatMoney(
-            service.price.amount_minor + chosen.reduce((n, o) => n + o.extra_price.amount_minor, 0),
+            visit.reduce((n, s) => n + s.price.amount_minor, 0) + chosen.reduce((n, o) => n + o.extra_price.amount_minor, 0),
             service.price.currency,
           )}
         </p>

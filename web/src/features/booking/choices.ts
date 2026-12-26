@@ -1,13 +1,15 @@
 // The booking flow keeps every choice in its address (UFS §6.3), so refresh,
 // Back and the return from sign-in restore them.
 
-import type { ServiceSummary } from "../../lib/bookingApi";
+import type { ProviderPage, ServiceSummary } from "../../lib/bookingApi";
+import { pickServices, staffForAll } from "../../lib/visit";
 
 export type Step = "service" | "time" | "review";
 
 export interface Choices {
   step: Step;
-  serviceId: string;
+  /** In the order they were chosen. */
+  serviceIds: string[];
   optionIds: string[];
   /** Empty: any available staff. */
   staffId: string;
@@ -17,13 +19,15 @@ export interface Choices {
   attendeeId: string;
 }
 
+const list = (value: string | null) => [...new Set((value ?? "").split(",").filter(Boolean))];
+
 export function parseChoices(params: URLSearchParams): Choices {
   const step = params.get("step");
   const start = params.get("start") ?? "";
   return {
     step: step === "time" || step === "review" ? step : "service",
-    serviceId: params.get("service") ?? "",
-    optionIds: [...new Set((params.get("options") ?? "").split(",").filter(Boolean))].sort(),
+    serviceIds: list(params.get("service")),
+    optionIds: list(params.get("options")).sort(),
     staffId: params.get("staff") ?? "",
     start: Number.isNaN(Date.parse(start)) ? "" : start,
     attendeeId: params.get("attendee") ?? "",
@@ -37,7 +41,7 @@ export function flowPath(slug: string, choices: Partial<Choices>): string {
       params.set(name, value);
     }
   };
-  add("service", choices.serviceId);
+  add("service", choices.serviceIds?.join(","));
   add("options", choices.optionIds?.join(","));
   add("staff", choices.staffId);
   add("start", choices.start);
@@ -54,6 +58,28 @@ export function reachableStep(choices: Choices, service: ServiceSummary | undefi
     return "time";
   }
   return choices.step;
+}
+
+/** Everything chosen for one visit, seen as one service. */
+export interface Visit extends ServiceSummary {
+  parts: ServiceSummary[];
+}
+
+export function visitOf(page: Pick<ProviderPage, "services">, serviceIds: string[]): Visit | undefined {
+  const parts = pickServices(page.services, serviceIds);
+  const [first] = parts;
+  if (!first) {
+    return undefined;
+  }
+  return {
+    ...first,
+    name: parts.map((s) => s.name).join(" + "),
+    duration_minutes: parts.reduce((sum, s) => sum + s.duration_minutes, 0),
+    price: { ...first.price, amount_minor: parts.reduce((sum, s) => sum + s.price.amount_minor, 0) },
+    options: parts.flatMap((s) => s.options),
+    eligible_staff_ids: staffForAll(parts, parts.map((s) => s.id)),
+    parts,
+  };
 }
 
 export interface Totals {

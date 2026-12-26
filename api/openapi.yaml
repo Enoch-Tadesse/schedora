@@ -1192,10 +1192,16 @@ paths:
         required: true
         schema:
           type: string
+      - name: added_service_ids
+        in: query
+        required: false
+        description: Comma-separated IDs of other services of the same visit.
+        schema:
+          type: string
       - name: option_ids
         in: query
         required: false
-        description: Comma-separated option IDs of the service.
+        description: Comma-separated option IDs of the services.
         schema:
           type: string
       - name: staff_id
@@ -5183,6 +5189,7 @@ components:
       - status
       - staff_id
       - service_id
+      - added_service_ids
       - appointment
       - attendee_first_name
       - service_name
@@ -5203,6 +5210,11 @@ components:
           type: string
         service_id:
           type: string
+        added_service_ids:
+          description: The other services of the visit; service_name names them all.
+          type: array
+          items:
+            type: string
         appointment:
           $ref: "#/components/schemas/TimeRange"
         attendee_first_name:
@@ -5529,6 +5541,7 @@ components:
       - duration_minutes
       - price
       - deposit
+      - policy_version_id
       - options
       - eligible_staff_ids
       properties:
@@ -5546,6 +5559,9 @@ components:
           $ref: "#/components/schemas/Money"
         deposit:
           $ref: "#/components/schemas/ServiceDeposit"
+        policy_version_id:
+          type: string
+          description: The policy in force. Services can share a visit only when it is the same.
         options:
           type: array
           items:
@@ -5942,6 +5958,11 @@ components:
           type: string
         service_id:
           type: string
+        added_service_ids:
+          description: Other services of the same visit, by the same staff member; at most 5 services in all.
+          type: array
+          items:
+            type: string
         option_ids:
           type: array
           items:
@@ -5967,6 +5988,11 @@ components:
           type: string
         service_id:
           type: string
+        added_service_ids:
+          description: Other services of the same visit, by the same staff member; at most 5 services in all.
+          type: array
+          items:
+            type: string
         option_ids:
           type: array
           items:
@@ -6078,6 +6104,7 @@ components:
       - id
       - name
       - sensitive
+      - added_ids
       properties:
         id:
           type: string
@@ -6085,6 +6112,11 @@ components:
           type: string
         sensitive:
           type: boolean
+        added_ids:
+          description: The other services of the visit; name names them all.
+          type: array
+          items:
+            type: string
     BookingLocation:
       type: object
       required:
@@ -7359,6 +7391,11 @@ components:
           $ref: "#/components/schemas/DeskAttendeeChoice"
         service_id:
           type: string
+        added_service_ids:
+          description: Other services of the same visit, by the same staff member; at most 5 services in all.
+          type: array
+          items:
+            type: string
         option_ids:
           type: array
           items:

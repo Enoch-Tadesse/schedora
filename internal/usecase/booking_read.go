@@ -65,6 +65,8 @@ type BookingServiceView struct {
 	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Sensitive bool   `json:"sensitive"`
+	// AddedIDs are the other services of the visit; Name names them all.
+	AddedIDs []string `json:"added_ids"`
 }
 
 // BookingLocationView is where the appointment happens.
@@ -183,7 +185,7 @@ func bookingView(r sqlcgen.GetBookingRow, now time.Time) (BookingView, error) {
 		Status:   status,
 		Provider: BookingProviderView{ID: r.ProviderID, Slug: r.ProviderSlug, Name: op.ProviderName, BusinessPhoneE164: r.BusinessPhoneE164},
 		Staff:    NamedView{ID: r.StaffID, DisplayName: op.StaffName},
-		Service:  BookingServiceView{ID: r.ServiceID, Name: snap.ServiceName, Sensitive: snap.Sensitive},
+		Service:  BookingServiceView{ID: r.ServiceID, Name: snap.ServiceName, Sensitive: snap.Sensitive, AddedIDs: r.AddedServiceIds},
 		Attendee: NamedView{ID: r.AttendeeID, DisplayName: r.AttendeeName},
 		Appointment: RangeView{
 			Start: r.StartAt.Time.UTC(), End: r.EndAt.Time.UTC(),

@@ -23,14 +23,15 @@ import (
 // DeskBookingRequest is a walk-in or phone booking. The attendee is either
 // someone the business knows (AttendeeID) or a new name.
 type DeskBookingRequest struct {
-	ServiceID      string
-	OptionIDs      []string
-	StaffID        string // empty: any available staff
-	Start          time.Time
-	AttendeeID     string
-	DisplayName    string
-	Phone          string
-	OverrideReason string
+	ServiceID       string
+	AddedServiceIDs []string
+	OptionIDs       []string
+	StaffID         string // empty: any available staff
+	Start           time.Time
+	AttendeeID      string
+	DisplayName     string
+	Phone           string
+	OverrideReason  string
 }
 
 // DeskBookingView is the answer to a desk booking.
@@ -99,7 +100,7 @@ func (s *BookingService) CreateByDesk(ctx context.Context, tx pgx.Tx, c Caller, 
 	}
 
 	req := BookingRequest{
-		ProviderID: providerID, ServiceID: r.ServiceID, OptionIDs: r.OptionIDs, StaffID: r.StaffID,
+		ProviderID: providerID, ServiceID: r.ServiceID, AddedServiceIDs: r.AddedServiceIDs, OptionIDs: r.OptionIDs, StaffID: r.StaffID,
 		Start: r.Start, AttendeeID: p.attendee.ID,
 	}
 	if err := req.normalize(); err != nil {

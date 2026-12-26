@@ -69,10 +69,12 @@ func NewAvailabilityService(d AvailabilityDeps) *AvailabilityService {
 type AvailabilityQuery struct {
 	ProviderID string
 	ServiceID  string
-	OptionIDs  []string
-	StaffID    string // empty: any eligible staff
-	FromDate   string
-	Days       int // 0: the default of 7
+	// AddedServiceIDs are done in the same visit by the same staff member.
+	AddedServiceIDs []string
+	OptionIDs       []string
+	StaffID         string // empty: any eligible staff
+	FromDate        string
+	Days            int // 0: the default of 7
 }
 
 // SlotView is one offered start with the staff free for it.
@@ -99,7 +101,7 @@ type bookingTarget struct {
 	providerID  string
 	loc         *time.Location
 	svc         availability.Service
-	serviceID   string
+	serviceID   string // of all services, as the cache names them
 	optionsHash string
 	staffIDs    []string // eligible staff to compute, ascending
 	window      func(now time.Time) availability.Window
@@ -124,11 +126,15 @@ func (s *AvailabilityService) GetAvailability(ctx context.Context, q Availabilit
 	if q.ProviderID == "" || q.ServiceID == "" {
 		return AvailabilityView{}, errs.New(errs.NotFound)
 	}
+	services := visitServices(q.ServiceID, q.AddedServiceIDs)
+	if err := checkServiceCount(services); err != nil {
+		return AvailabilityView{}, err
+	}
 
 	var target bookingTarget
 	err = s.d.DB.InTx(ctx, repository.Scope{Kind: s.d.Scope}, func(ctx context.Context, tx pgx.Tx) error {
 		var err error
-		target, err = loadBookingTarget(ctx, repository.Queries(tx), q.ProviderID, q.ServiceID, optionIDs, q.StaffID)
+		target, err = loadBookingTarget(ctx, repository.Queries(tx), q.ProviderID, services, optionIDs, q.StaffID)
 		return err
 	})
 	if err != nil {
@@ -282,10 +288,11 @@ func decodeSlots(raw []byte) ([]availability.Slot, error) {
 	return out, nil
 }
 
-// loadBookingTarget reads the provider, service, options and eligible staff.
+// loadBookingTarget reads the provider, the services of one visit, their
+// options and the staff who do them all.
 // An unknown or unverified provider, service or staff member is 404; an
 // option of another service and staff who cannot do the service are 400.
-func loadBookingTarget(ctx context.Context, q *sqlcgen.Queries, providerID, serviceID string, optionIDs []string, staffID string) (bookingTarget, error) {
+func loadBookingTarget(ctx context.Context, q *sqlcgen.Queries, providerID string, serviceIDs, optionIDs []string, staffID string) (bookingTarget, error) {
 	prov, err := q.GetAvailabilityProvider(ctx, providerID)
 	if err != nil {
 		if isNotFound(err) {
@@ -297,14 +304,17 @@ func loadBookingTarget(ctx context.Context, q *sqlcgen.Queries, providerID, serv
 	if err != nil {
 		return bookingTarget{}, err
 	}
-	svc, err := q.GetAvailabilityService(ctx, sqlcgen.GetAvailabilityServiceParams{ID: serviceID, ProviderID: providerID})
-	if err != nil {
-		if isNotFound(err) {
-			return bookingTarget{}, errs.New(errs.NotFound)
+	rows := make([]sqlcgen.GetBookingServiceRow, len(serviceIDs))
+	for i, sid := range serviceIDs {
+		if rows[i], err = q.GetBookingService(ctx, sqlcgen.GetBookingServiceParams{ID: sid, ProviderID: providerID}); err != nil {
+			return bookingTarget{}, notFoundOr(err)
 		}
+	}
+	svc, err := combineServices(rows, prov.DefaultPolicyVersionID)
+	if err != nil {
 		return bookingTarget{}, err
 	}
-	opts, err := q.ListServiceOptionMinutes(ctx, sqlcgen.ListServiceOptionMinutesParams{ProviderID: providerID, ServiceID: serviceID})
+	opts, err := q.ListServiceOptionMinutes(ctx, sqlcgen.ListServiceOptionMinutesParams{ProviderID: providerID, ServiceIds: serviceIDs})
 	if err != nil {
 		return bookingTarget{}, err
 	}
@@ -316,7 +326,7 @@ func loadBookingTarget(ctx context.Context, q *sqlcgen.Queries, providerID, serv
 		}
 		optionMinutes += int(opts[i].ExtraMinutes)
 	}
-	eligible, err := q.ListEligibleLiveStaff(ctx, sqlcgen.ListEligibleLiveStaffParams{ProviderID: providerID, ServiceID: serviceID})
+	eligible, err := q.ListEligibleLiveStaff(ctx, sqlcgen.ListEligibleLiveStaffParams{ProviderID: providerID, ServiceIds: serviceIDs})
 	if err != nil {
 		return bookingTarget{}, err
 	}
@@ -362,7 +372,7 @@ func loadBookingTarget(ctx context.Context, q *sqlcgen.Queries, providerID, serv
 	return bookingTarget{
 		providerID: providerID,
 		loc:        loc,
-		serviceID:  serviceID,
+		serviceID:  strings.Join(serviceIDs, "+"),
 		svc: availability.Service{
 			DurationMinutes:     int(svc.DurationMinutes),
 			OptionMinutes:       optionMinutes,
@@ -560,8 +570,8 @@ func (s *AvailabilityService) ListPublicHolidays(ctx context.Context, year int) 
 	return out, err
 }
 
-// ParseOptionIDs splits a comma-separated option_ids value.
-func ParseOptionIDs(raw string) []string {
+// ParseIDs splits a comma-separated list of IDs.
+func ParseIDs(raw string) []string {
 	var out []string
 	for _, p := range strings.Split(raw, ",") {
 		if p = strings.TrimSpace(p); p != "" {

@@ -29,10 +29,14 @@ async function signInOnFakeTelegram(page: Page, name: string) {
  * test takes a different free time, an hour or more apart, so a cached list
  * from the test before cannot matter.
  */
-async function chooseTime(page: Page, nth: number, staff?: string): Promise<string> {
+async function chooseTime(page: Page, nth: number, staff?: string, added?: string): Promise<string> {
   await page.goto(PROVIDER);
   await page.getByRole("link", { name: "Book Haircut" }).click();
-  await expect(page.getByRole("heading", { name: "Choose a service" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose services" })).toBeVisible();
+  if (added) {
+    await page.getByRole("checkbox", { name: added }).check();
+    await expectNoSeriousViolations(page);
+  }
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Choose a time" })).toBeVisible();
   if (staff) {
@@ -68,6 +72,16 @@ test("a guest books through sign-in and Back leads to the business", async ({ pa
   await page.getByRole("link", { name: "View booking" }).click();
   await expect(page.getByText("Booked", { exact: true })).toBeVisible();
   await expectNoSeriousViolations(page);
+});
+
+test("a customer books two services in one visit", async ({ page }) => {
+  await chooseTime(page, 9, undefined, "Hair colour");
+  await signInOnFakeTelegram(page, "Liya");
+  await expect(page.getByText("Haircut + Hair colour")).toBeVisible();
+  await expectNoSeriousViolations(page);
+  await page.getByRole("button", { name: "Confirm booking" }).click();
+  await page.waitForURL("**/bookings/bkg_*/created");
+  await expect(page.getByText("Haircut + Hair colour").first()).toBeVisible();
 });
 
 test("the second browser to confirm a time is sent back to choose another", async ({ browser }) => {

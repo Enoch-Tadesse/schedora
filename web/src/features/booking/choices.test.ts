@@ -11,6 +11,7 @@ const service: ServiceSummary = {
   duration_minutes: 45,
   price: money(50000),
   deposit: { type: "none", value: 0 },
+  policy_version_id: "pol_1",
   options: [
     { id: "opt_1", name: "Wash", extra_minutes: 15, extra_price: money(10000) },
     { id: "opt_2", name: "Beard", extra_minutes: 10, extra_price: money(5000) },
@@ -22,7 +23,7 @@ describe("booking choices in the address", () => {
   it("survives a round trip", () => {
     const choices = {
       step: "review" as const,
-      serviceId: "svc_1",
+      serviceIds: ["svc_1", "svc_2"],
       optionIds: ["opt_1", "opt_2"],
       staffId: "stf_1",
       start: "2026-06-02T07:00:00Z",
@@ -36,7 +37,7 @@ describe("booking choices in the address", () => {
   it("ignores broken values", () => {
     expect(parseChoices(new URLSearchParams("step=pay&options=,b,a,b,&start=soon"))).toEqual({
       step: "service",
-      serviceId: "",
+      serviceIds: [],
       optionIds: ["a", "b"],
       staffId: "",
       start: "",

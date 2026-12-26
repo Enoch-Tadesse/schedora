@@ -269,7 +269,7 @@ func (s *BookingService) planMove(ctx context.Context, q *sqlcgen.Queries, m *re
 	}
 	dayStart, dayEnd := p.localDay()
 	p.candidates, err = q.RankEligibleStaff(ctx, sqlcgen.RankEligibleStaffParams{
-		ProviderID: b.ProviderID, ServiceID: b.ServiceID, Now: repository.Timestamptz(p.now),
+		ProviderID: b.ProviderID, ServiceIds: b.services(), Now: repository.Timestamptz(p.now),
 		DayStart: repository.Timestamptz(dayStart), DayEnd: repository.Timestamptz(dayEnd),
 	})
 	return err
@@ -349,14 +349,14 @@ func movedOperational(ctx context.Context, q *sqlcgen.Queries, p *bookingPlan, b
 	if err := json.Unmarshal(b.Operational, &old); err != nil {
 		return nil, fmt.Errorf("decode operational data of %s: %w", b.ID, err)
 	}
-	svc, err := q.GetBookingService(ctx, sqlcgen.GetBookingServiceParams{ID: b.ServiceID, ProviderID: b.ProviderID})
-	switch {
-	case isNotFound(err):
-		svc.ArrivalNotes = pgtype.Text{String: old.ArrivalNotes, Valid: old.ArrivalNotes != ""}
-	case err != nil:
+	p.svc.ArrivalNotes = pgtype.Text{String: old.ArrivalNotes, Valid: old.ArrivalNotes != ""}
+	rows, err := liveServices(ctx, q, b)
+	if err != nil {
 		return nil, err
 	}
-	p.svc = svc
+	if len(rows) == len(b.services()) {
+		p.svc.ArrivalNotes = arrivalNotes(rows)
+	}
 	out, err := json.Marshal(p.operational(staffName))
 	if err != nil {
 		return nil, fmt.Errorf("encode booking operational data: %w", err)

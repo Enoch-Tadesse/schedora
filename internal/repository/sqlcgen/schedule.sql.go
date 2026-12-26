@@ -233,38 +233,6 @@ func (q *Queries) GetAvailabilityProvider(ctx context.Context, id string) (GetAv
 	return i, err
 }
 
-const getAvailabilityService = `-- name: GetAvailabilityService :one
-SELECT id, duration_minutes, buffer_before_minutes, buffer_after_minutes, policy_version_id
-FROM services
-WHERE id = $1 AND provider_id = $2 AND deleted_at IS NULL
-`
-
-type GetAvailabilityServiceParams struct {
-	ID         string `json:"id"`
-	ProviderID string `json:"provider_id"`
-}
-
-type GetAvailabilityServiceRow struct {
-	ID                  string      `json:"id"`
-	DurationMinutes     int32       `json:"duration_minutes"`
-	BufferBeforeMinutes int32       `json:"buffer_before_minutes"`
-	BufferAfterMinutes  int32       `json:"buffer_after_minutes"`
-	PolicyVersionID     pgtype.Text `json:"policy_version_id"`
-}
-
-func (q *Queries) GetAvailabilityService(ctx context.Context, arg GetAvailabilityServiceParams) (GetAvailabilityServiceRow, error) {
-	row := q.db.QueryRow(ctx, getAvailabilityService, arg.ID, arg.ProviderID)
-	var i GetAvailabilityServiceRow
-	err := row.Scan(
-		&i.ID,
-		&i.DurationMinutes,
-		&i.BufferBeforeMinutes,
-		&i.BufferAfterMinutes,
-		&i.PolicyVersionID,
-	)
-	return i, err
-}
-
 const getNextOpenSlot = `-- name: GetNextOpenSlot :one
 SELECT provider_id, service_id, slot_start, staff_id, computed_at
 FROM next_open_slots
@@ -485,7 +453,7 @@ func (q *Queries) InsertTimeOff(ctx context.Context, arg InsertTimeOffParams) er
 
 const listBookingsAhead = `-- name: ListBookingsAhead :many
 SELECT
-    b.id, b.version, b.status, b.staff_id, b.service_id, b.snapshot,
+    b.id, b.version, b.status, b.staff_id, b.service_id, b.added_service_ids, b.snapshot,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     lower(b.staff_blocked_during)::timestamptz AS blocked_start,
@@ -507,17 +475,18 @@ type ListBookingsAheadParams struct {
 }
 
 type ListBookingsAheadRow struct {
-	ID           string             `json:"id"`
-	Version      int32              `json:"version"`
-	Status       string             `json:"status"`
-	StaffID      string             `json:"staff_id"`
-	ServiceID    string             `json:"service_id"`
-	Snapshot     []byte             `json:"snapshot"`
-	StartAt      pgtype.Timestamptz `json:"start_at"`
-	EndAt        pgtype.Timestamptz `json:"end_at"`
-	BlockedStart pgtype.Timestamptz `json:"blocked_start"`
-	BlockedEnd   pgtype.Timestamptz `json:"blocked_end"`
-	AttendeeName string             `json:"attendee_name"`
+	ID              string             `json:"id"`
+	Version         int32              `json:"version"`
+	Status          string             `json:"status"`
+	StaffID         string             `json:"staff_id"`
+	ServiceID       string             `json:"service_id"`
+	AddedServiceIds []string           `json:"added_service_ids"`
+	Snapshot        []byte             `json:"snapshot"`
+	StartAt         pgtype.Timestamptz `json:"start_at"`
+	EndAt           pgtype.Timestamptz `json:"end_at"`
+	BlockedStart    pgtype.Timestamptz `json:"blocked_start"`
+	BlockedEnd      pgtype.Timestamptz `json:"blocked_end"`
+	AttendeeName    string             `json:"attendee_name"`
 }
 
 // Active bookings of the calendars that are not over: what a schedule change
@@ -537,6 +506,7 @@ func (q *Queries) ListBookingsAhead(ctx context.Context, arg ListBookingsAheadPa
 			&i.Status,
 			&i.StaffID,
 			&i.ServiceID,
+			&i.AddedServiceIds,
 			&i.Snapshot,
 			&i.StartAt,
 			&i.EndAt,
@@ -595,17 +565,20 @@ const listEligibleLiveStaff = `-- name: ListEligibleLiveStaff :many
 SELECT ss.staff_id
 FROM staff_services ss
 JOIN staff s ON s.id = ss.staff_id AND s.provider_id = ss.provider_id
-WHERE ss.provider_id = $1 AND ss.service_id = $2 AND s.deleted_at IS NULL
+WHERE ss.provider_id = $1 AND ss.service_id = ANY($2::text[]) AND s.deleted_at IS NULL
+GROUP BY ss.staff_id
+HAVING count(*) = cardinality($2::text[])
 ORDER BY ss.staff_id
 `
 
 type ListEligibleLiveStaffParams struct {
-	ProviderID string `json:"provider_id"`
-	ServiceID  string `json:"service_id"`
+	ProviderID string   `json:"provider_id"`
+	ServiceIds []string `json:"service_ids"`
 }
 
+// Staff who do every one of the services; the IDs must be distinct.
 func (q *Queries) ListEligibleLiveStaff(ctx context.Context, arg ListEligibleLiveStaffParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, listEligibleLiveStaff, arg.ProviderID, arg.ServiceID)
+	rows, err := q.db.Query(ctx, listEligibleLiveStaff, arg.ProviderID, arg.ServiceIds)
 	if err != nil {
 		return nil, err
 	}
@@ -858,13 +831,13 @@ func (q *Queries) ListScheduleRules(ctx context.Context, arg ListScheduleRulesPa
 const listServiceOptionMinutes = `-- name: ListServiceOptionMinutes :many
 SELECT id, extra_minutes
 FROM service_options
-WHERE provider_id = $1 AND service_id = $2 AND deleted_at IS NULL
+WHERE provider_id = $1 AND service_id = ANY($2::text[]) AND deleted_at IS NULL
 ORDER BY id
 `
 
 type ListServiceOptionMinutesParams struct {
-	ProviderID string `json:"provider_id"`
-	ServiceID  string `json:"service_id"`
+	ProviderID string   `json:"provider_id"`
+	ServiceIds []string `json:"service_ids"`
 }
 
 type ListServiceOptionMinutesRow struct {
@@ -873,7 +846,7 @@ type ListServiceOptionMinutesRow struct {
 }
 
 func (q *Queries) ListServiceOptionMinutes(ctx context.Context, arg ListServiceOptionMinutesParams) ([]ListServiceOptionMinutesRow, error) {
-	rows, err := q.db.Query(ctx, listServiceOptionMinutes, arg.ProviderID, arg.ServiceID)
+	rows, err := q.db.Query(ctx, listServiceOptionMinutes, arg.ProviderID, arg.ServiceIds)
 	if err != nil {
 		return nil, err
 	}

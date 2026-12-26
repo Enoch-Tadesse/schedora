@@ -101,10 +101,12 @@ func NewBookingService(d BookingDeps) *BookingService {
 type BookingRequest struct {
 	ProviderID string
 	ServiceID  string
-	OptionIDs  []string
-	StaffID    string // empty: any available staff
-	Start      time.Time
-	AttendeeID string
+	// AddedServiceIDs are done in the same visit by the same staff member.
+	AddedServiceIDs []string
+	OptionIDs       []string
+	StaffID         string // empty: any available staff
+	Start           time.Time
+	AttendeeID      string
 }
 
 // AcceptedTerms are the quote values the customer saw and confirmed.
@@ -144,7 +146,8 @@ func (s *BookingService) Limits(ctx context.Context) (BookingLimits, error) {
 type bookingPlan struct {
 	prov        sqlcgen.GetBookingProviderRow
 	loc         *time.Location
-	svc         sqlcgen.GetBookingServiceRow
+	svc         sqlcgen.GetBookingServiceRow // all chosen services as one
+	serviceIDs  []string
 	options     []booking.SnapshotOption
 	policyID    string
 	policy      provider.Policy
@@ -152,7 +155,7 @@ type bookingPlan struct {
 	terms       booking.Terms
 	attendee    sqlcgen.GetBookableAttendeeRow
 	by          creator
-	duration    int // service plus options, minutes
+	duration    int // services plus options, minutes
 	appointment availability.Range
 	blocked     availability.Range
 	window      availability.Window
@@ -193,6 +196,10 @@ func (r *BookingRequest) normalize() error {
 	}
 	if r.Start.IsZero() || !r.Start.Equal(r.Start.Truncate(time.Minute)) {
 		p.Add("start", "must be a time on a whole minute")
+	}
+	r.AddedServiceIDs = visitServices(r.ServiceID, r.AddedServiceIDs)[1:]
+	if err := checkServiceCount(append([]string{r.ServiceID}, r.AddedServiceIDs...)); err != nil {
+		return err
 	}
 	r.OptionIDs = sortedUnique(r.OptionIDs)
 	if len(r.OptionIDs) > maxOptionIDs {
@@ -271,8 +278,15 @@ func (p *bookingPlan) loadOffer(ctx context.Context, tx pgx.Tx, userID string, r
 	if p.loc, err = loadZone(p.prov.TimeZone); err != nil {
 		return err
 	}
-	if p.svc, err = q.GetBookingService(ctx, sqlcgen.GetBookingServiceParams{ID: r.ServiceID, ProviderID: r.ProviderID}); err != nil {
-		return notFoundOr(err)
+	p.serviceIDs = visitServices(r.ServiceID, r.AddedServiceIDs)
+	rows := make([]sqlcgen.GetBookingServiceRow, len(p.serviceIDs))
+	for i, sid := range p.serviceIDs {
+		if rows[i], err = q.GetBookingService(ctx, sqlcgen.GetBookingServiceParams{ID: sid, ProviderID: r.ProviderID}); err != nil {
+			return notFoundOr(err)
+		}
+	}
+	if p.svc, err = combineServices(rows, p.prov.DefaultPolicyVersionID); err != nil {
+		return err
 	}
 	if err := p.loadOptions(ctx, q, r); err != nil {
 		return err
@@ -291,7 +305,7 @@ func (p *bookingPlan) loadOptions(ctx context.Context, q *sqlcgen.Queries, r Boo
 	if len(r.OptionIDs) == 0 {
 		return nil
 	}
-	rows, err := q.ListBookingOptions(ctx, sqlcgen.ListBookingOptionsParams{ProviderID: r.ProviderID, ServiceID: r.ServiceID})
+	rows, err := q.ListBookingOptions(ctx, sqlcgen.ListBookingOptionsParams{ProviderID: r.ProviderID, ServiceIds: p.serviceIDs})
 	if err != nil {
 		return err
 	}
@@ -356,7 +370,7 @@ func (p *bookingPlan) loadCandidates(ctx context.Context, tx pgx.Tx, customerID 
 	// only see the customer's own.
 	err := p.inCalendar(ctx, tx, customerID, r.ProviderID, func() (err error) {
 		ranked, err = q.RankEligibleStaff(ctx, sqlcgen.RankEligibleStaffParams{
-			ProviderID: r.ProviderID, ServiceID: r.ServiceID, Now: repository.Timestamptz(p.now),
+			ProviderID: r.ProviderID, ServiceIds: p.serviceIDs, Now: repository.Timestamptz(p.now),
 			DayStart: repository.Timestamptz(dayStart), DayEnd: repository.Timestamptz(dayEnd),
 		})
 		return err

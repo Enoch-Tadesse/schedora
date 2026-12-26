@@ -8,22 +8,20 @@ SELECT
 FROM providers
 WHERE id = @id AND status = 'verified' AND deleted_at IS NULL;
 
--- name: GetAvailabilityService :one
-SELECT id, duration_minutes, buffer_before_minutes, buffer_after_minutes, policy_version_id
-FROM services
-WHERE id = @id AND provider_id = @provider_id AND deleted_at IS NULL;
-
 -- name: ListServiceOptionMinutes :many
 SELECT id, extra_minutes
 FROM service_options
-WHERE provider_id = @provider_id AND service_id = @service_id AND deleted_at IS NULL
+WHERE provider_id = @provider_id AND service_id = ANY(@service_ids::text[]) AND deleted_at IS NULL
 ORDER BY id;
 
 -- name: ListEligibleLiveStaff :many
+-- Staff who do every one of the services; the IDs must be distinct.
 SELECT ss.staff_id
 FROM staff_services ss
 JOIN staff s ON s.id = ss.staff_id AND s.provider_id = ss.provider_id
-WHERE ss.provider_id = @provider_id AND ss.service_id = @service_id AND s.deleted_at IS NULL
+WHERE ss.provider_id = @provider_id AND ss.service_id = ANY(@service_ids::text[]) AND s.deleted_at IS NULL
+GROUP BY ss.staff_id
+HAVING count(*) = cardinality(@service_ids::text[])
 ORDER BY ss.staff_id;
 
 -- name: GetPolicyDepositType :one
@@ -219,7 +217,7 @@ WHERE provider_id = @provider_id AND staff_id = @staff_id::text AND role <> 'sta
 -- Active bookings of the calendars that are not over: what a schedule change
 -- may take the time from.
 SELECT
-    b.id, b.version, b.status, b.staff_id, b.service_id, b.snapshot,
+    b.id, b.version, b.status, b.staff_id, b.service_id, b.added_service_ids, b.snapshot,
     lower(b.appointment_during)::timestamptz AS start_at,
     upper(b.appointment_during)::timestamptz AS end_at,
     lower(b.staff_blocked_during)::timestamptz AS blocked_start,

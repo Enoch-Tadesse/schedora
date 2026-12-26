@@ -102,10 +102,13 @@ func (b *lockedBooking) bookedService() availability.Service {
 	}
 }
 
+// services lists everything the booking is for.
+func (b *lockedBooking) services() []string { return visitServices(b.ServiceID, b.AddedServiceIds) }
+
 // rescheduleStaff lists who could take the booking. The current staff member
 // keeps it even when they no longer do the service.
 func rescheduleStaff(ctx context.Context, q *sqlcgen.Queries, b lockedBooking, staffID string) ([]string, error) {
-	ids, err := q.ListEligibleLiveStaff(ctx, sqlcgen.ListEligibleLiveStaffParams{ProviderID: b.ProviderID, ServiceID: b.ServiceID})
+	ids, err := q.ListEligibleLiveStaff(ctx, sqlcgen.ListEligibleLiveStaffParams{ProviderID: b.ProviderID, ServiceIds: b.services()})
 	if err != nil {
 		return nil, err
 	}

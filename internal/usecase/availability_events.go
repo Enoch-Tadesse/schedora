@@ -73,7 +73,7 @@ const slotSearchChunk = 14
 // provider's maximum advance, or ok = false when there is none or the service
 // is not bookable.
 func NextOpenSlot(ctx context.Context, tx pgx.Tx, providerID, serviceID string, now time.Time) (start time.Time, staffID string, ok bool, err error) {
-	t, err := loadBookingTarget(ctx, repository.Queries(tx), providerID, serviceID, nil, "")
+	t, err := loadBookingTarget(ctx, repository.Queries(tx), providerID, []string{serviceID}, nil, "")
 	if err != nil || !t.bookable || len(t.staffIDs) == 0 {
 		return time.Time{}, "", false, err
 	}

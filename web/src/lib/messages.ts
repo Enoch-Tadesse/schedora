@@ -190,6 +190,12 @@ export const messages = {
   // Booking flow (BKG-01 to BKG-03)
   serviceGone: "This service is no longer offered",
   serviceRequired: "Choose a service to continue.",
+  severalServices: "Choose one or more. One person does them all in the same visit.",
+  bookSeparately: "Can't be combined with your choice. Book it separately.",
+  mostServices: "Up to 5 services fit in one visit.",
+  addOrChangeServices: "Add or change services",
+  changeOptions: "Change options",
+  sameVisit: "Also in this visit",
   anyStaff: "Any available staff",
   timeForConfirm: "Times shown leave the business enough time to confirm.",
   noTimes: "No times",
