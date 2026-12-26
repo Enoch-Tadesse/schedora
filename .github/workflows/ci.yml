@@ -161,8 +161,10 @@ jobs:
           cat "$RUNNER_TEMP/api.log"
           exit 1
 
+      # The tests call cmd/seed, which needs the database.
       - name: Playwright end-to-end tests with axe
         run: |
+          export DATABASE_URL="$(. ./.env.example && echo "$DATABASE_URL")"
           npx --prefix web playwright install --with-deps chromium
           npm --prefix web run test:e2e
 
