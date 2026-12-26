@@ -1,7 +1,9 @@
 import { useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { Notice } from "../../components/Notice";
+import { ButtonLink } from "../../components/Button";
 import { sanitizeReturnTo } from "../../lib/api";
 import { ME_QUERY_KEY } from "./useAuth";
 
@@ -45,13 +47,13 @@ export function AuthCallbackPage({ showNotice }: AuthCallbackPageProps) {
     return (
       <div className="page page--narrow">
         <h1>Signing in</h1>
-        <p role="alert" className="notice notice--danger">
+        <Notice tone="danger" role="alert">
           {message}
-        </p>
+        </Notice>
         <div className="cluster">
-          <Link className="button button--primary" to="/sign-in">
+          <ButtonLink to="/sign-in">
             Try again
-          </Link>
+          </ButtonLink>
         </div>
       </div>
     );

@@ -20,7 +20,7 @@ SELECT
     baseline_no_show_rate,
     schedule_version, default_policy_version_id,
     reliability_score::float8 AS reliability_score,
-    review_count, rating_sum, suspended_at, verified_at, created_at, updated_at
+    review_count, rating_sum, photo_attachment_id, suspended_at, verified_at, created_at, updated_at
 FROM providers
 WHERE id = @id AND deleted_at IS NULL;
 

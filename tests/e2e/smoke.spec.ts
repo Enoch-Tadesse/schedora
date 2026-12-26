@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 
 test("app shell renders", async ({ page }) => {
   await page.goto("/");

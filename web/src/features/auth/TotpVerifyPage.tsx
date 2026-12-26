@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
+import { Input } from "@/components/ui/input";
+import { Button } from "../../components/Button";
+import { Mark } from "../../components/Mark";
 import { ApiError, authApi, sanitizeReturnTo } from "../../lib/api";
 import { useMe } from "./useAuth";
 
@@ -75,17 +78,20 @@ export function TotpVerifyPage({ showNotice }: TotpVerifyPageProps) {
   };
 
   return (
-    <div className="page page--narrow">
-      <h1>Enter verification code</h1>
+    <div className="mx-auto grid w-full max-w-md gap-6 rounded-2xl sm:border sm:bg-card sm:p-10 lg:my-10">
+      <header className="page__header">
+        <Mark className="mb-3 h-16 justify-self-start" />
+        <h1>Enter verification code</h1>
+      </header>
 
       <form className="stack" noValidate onSubmit={(e) => void handleSubmit(e)}>
         <div className="field">
           <label className="field__label" htmlFor="totp-verify-input">
             {recoveryMode ? "10-character recovery code" : "6-digit code"}
           </label>
-          <input
+          <Input
             id="totp-verify-input"
-            className="field__input tabular"
+            className="tabular"
             aria-invalid={fieldError ? true : undefined}
             aria-describedby={fieldError ? "totp-verify-error" : undefined}
             inputMode={recoveryMode ? "text" : "numeric"}
@@ -99,15 +105,14 @@ export function TotpVerifyPage({ showNotice }: TotpVerifyPageProps) {
             </p>
           ) : null}
         </div>
-        <button className="button button--primary button--block" type="submit" disabled={submitting} aria-busy={submitting || undefined}>
+        <Button block type="submit" disabled={submitting} aria-busy={submitting || undefined}>
           Verify
-        </button>
+        </Button>
       </form>
 
       <div className="stack">
-        <button
-          className="button button--quiet"
-          type="button"
+        <Button
+          variant="quiet"
           onClick={() => {
             setRecoveryMode((m) => !m);
             setValue("");
@@ -115,7 +120,7 @@ export function TotpVerifyPage({ showNotice }: TotpVerifyPageProps) {
           }}
         >
           {recoveryMode ? "Use an authenticator code" : "Use a recovery code"}
-        </button>
+        </Button>
 
         <p className="small muted">
           Lost your device? Ask a Schedora admin to reset two-step verification.

@@ -23,7 +23,7 @@ SELECT
     baseline_no_show_rate,
     schedule_version, default_policy_version_id,
     reliability_score::float8 AS reliability_score,
-    review_count, rating_sum, suspended_at, verified_at, created_at, updated_at
+    review_count, rating_sum, photo_attachment_id, suspended_at, verified_at, created_at, updated_at
 FROM providers
 WHERE id = $1 AND deleted_at IS NULL
 `
@@ -60,6 +60,7 @@ type GetProviderRow struct {
 	ReliabilityScore             float64            `json:"reliability_score"`
 	ReviewCount                  int32              `json:"review_count"`
 	RatingSum                    int32              `json:"rating_sum"`
+	PhotoAttachmentID            pgtype.Text        `json:"photo_attachment_id"`
 	SuspendedAt                  pgtype.Timestamptz `json:"suspended_at"`
 	VerifiedAt                   pgtype.Timestamptz `json:"verified_at"`
 	CreatedAt                    pgtype.Timestamptz `json:"created_at"`
@@ -101,6 +102,7 @@ func (q *Queries) GetProvider(ctx context.Context, id string) (GetProviderRow, e
 		&i.ReliabilityScore,
 		&i.ReviewCount,
 		&i.RatingSum,
+		&i.PhotoAttachmentID,
 		&i.SuspendedAt,
 		&i.VerifiedAt,
 		&i.CreatedAt,

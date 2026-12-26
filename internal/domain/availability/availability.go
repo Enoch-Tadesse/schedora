@@ -183,6 +183,32 @@ func WorkingIntervals(cal Calendar, from Date, days int) []Interval {
 	return out
 }
 
+// WorkingTime returns when a staff member works on the local dates
+// [from, from+days): the working intervals minus time off, cut at the first and
+// last midnight.
+func WorkingTime(cal Calendar, from Date, days int) []Range {
+	out := []Range{}
+	if cal.Location == nil || days <= 0 {
+		return out
+	}
+	first, _ := wallOf(from, 0).resolve(cal.Location)
+	last, _ := wallOf(from.AddDays(days), 0).resolve(cal.Location)
+	for _, iv := range WorkingIntervals(cal, from, days) {
+		for _, r := range subtract([]Range{iv.UTC}, cal.TimeOff) {
+			if r.Start.Before(first) {
+				r.Start = first
+			}
+			if r.End.After(last) {
+				r.End = last
+			}
+			if r.Start.Before(r.End) {
+				out = append(out, r)
+			}
+		}
+	}
+	return out
+}
+
 // Covers reports whether blocked lies inside one working interval of cal and
 // overlaps no time off. Booking (S06) uses it to validate a requested range.
 func Covers(cal Calendar, blocked Range) bool {

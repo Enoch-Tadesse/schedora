@@ -111,16 +111,9 @@ type bookingTarget struct {
 // approval cutoff are applied on every request because they move with the
 // clock.
 func (s *AvailabilityService) GetAvailability(ctx context.Context, q AvailabilityQuery) (AvailabilityView, error) {
-	days := q.Days
-	if days == 0 {
-		days = DefaultAvailabilityDays
-	}
-	if days < 1 || days > MaxAvailabilityDays {
-		return AvailabilityView{}, fieldError("days", fmt.Sprintf("must be between 1 and %d", MaxAvailabilityDays))
-	}
-	from, err := availability.ParseDate(q.FromDate)
+	from, days, err := availabilityRange(q.FromDate, q.Days)
 	if err != nil {
-		return AvailabilityView{}, fieldError("from_date", "must be a date like 2026-06-01")
+		return AvailabilityView{}, err
 	}
 	optionIDs := slices.Clone(q.OptionIDs)
 	slices.Sort(optionIDs)
@@ -141,29 +134,46 @@ func (s *AvailabilityService) GetAvailability(ctx context.Context, q Availabilit
 	if err != nil {
 		return AvailabilityView{}, err
 	}
-	out := AvailabilityView{TimeZone: target.loc.String(), Days: make([]AvailabilityDayView, days)}
-	for i := range out.Days {
-		out.Days[i] = AvailabilityDayView{LocalDate: from.AddDays(i).String(), Slots: []SlotView{}}
-	}
 	if !target.bookable || len(target.staffIDs) == 0 {
-		return out, nil
+		return combineSlots(target.loc, from, days, nil, nil, availability.Window{}), nil
 	}
-
 	perStaff, err := s.staffSlots(ctx, target, from, days)
 	if err != nil {
 		return AvailabilityView{}, err
 	}
-	w := target.window(s.d.Clock.Now())
+	return combineSlots(target.loc, from, days, target.staffIDs, perStaff, target.window(s.d.Clock.Now())), nil
+}
+
+// availabilityRange checks the dates of a query for free times.
+func availabilityRange(fromDate string, days int) (availability.Date, int, error) {
+	if days == 0 {
+		days = DefaultAvailabilityDays
+	}
+	if days < 1 || days > MaxAvailabilityDays {
+		return availability.Date{}, 0, fieldError("days", fmt.Sprintf("must be between 1 and %d", MaxAvailabilityDays))
+	}
+	from, err := availability.ParseDate(fromDate)
+	if err != nil {
+		return availability.Date{}, 0, fieldError("from_date", "must be a date like 2026-06-01")
+	}
+	return from, days, nil
+}
+
+// combineSlots merges the slots of each staff member that pass w into one list
+// per local date.
+func combineSlots(loc *time.Location, from availability.Date, days int, staffIDs []string, perStaff map[string][]availability.Day, w availability.Window) AvailabilityView {
+	out := AvailabilityView{TimeZone: loc.String(), Days: make([]AvailabilityDayView, days)}
 	for i := range out.Days {
+		out.Days[i] = AvailabilityDayView{LocalDate: from.AddDays(i).String(), Slots: []SlotView{}}
 		filtered := make(map[string][]availability.Slot, len(perStaff))
 		for sid, dayList := range perStaff {
 			filtered[sid] = w.Filter(dayList[i].Slots)
 		}
-		for _, o := range availability.Combine(target.staffIDs, filtered) {
+		for _, o := range availability.Combine(staffIDs, filtered) {
 			out.Days[i].Slots = append(out.Days[i].Slots, SlotView{Start: o.Start.UTC(), End: o.End.UTC(), StaffIDs: o.StaffIDs})
 		}
 	}
-	return out, nil
+	return out
 }
 
 // staffSlots returns each staff member's unfiltered slots per day, from the
@@ -242,7 +252,7 @@ func (s *AvailabilityService) computeFromDB(ctx context.Context, t bookingTarget
 	var out map[string][]availability.Day
 	err := s.d.DB.InTx(ctx, repository.Scope{Kind: s.d.Scope}, func(ctx context.Context, tx pgx.Tx) error {
 		var err error
-		out, err = computeSlots(ctx, repository.Queries(tx), t, staffIDs, from, days)
+		out, err = computeSlots(ctx, tx, t, staffIDs, from, days, s.d.Clock.Now(), nil)
 		return err
 	})
 	return out, err
@@ -374,21 +384,34 @@ func loadBookingTarget(ctx context.Context, q *sqlcgen.Queries, providerID, serv
 	}, nil
 }
 
-// computeSlots loads schedules for staffIDs and returns their unfiltered slots.
-func computeSlots(ctx context.Context, q *sqlcgen.Queries, t bookingTarget, staffIDs []string, from availability.Date, days int) (map[string][]availability.Day, error) {
-	cals, err := loadCalendars(ctx, q, t.providerID, t.loc, staffIDs, from.AddDays(-1), from.AddDays(days))
+// computeSlots loads schedules and active bookings for staffIDs and returns
+// their unfiltered slots. ignore names bookings that do not count as busy.
+func computeSlots(ctx context.Context, tx pgx.Tx, t bookingTarget, staffIDs []string, from availability.Date, days int, now time.Time, ignore func(staffID string, r availability.Range) bool) (map[string][]availability.Day, error) {
+	first, last := from.AddDays(-1), from.AddDays(days)
+	cals, err := loadCalendars(ctx, repository.Queries(tx), t.providerID, t.loc, staffIDs, first, last)
+	if err != nil {
+		return nil, err
+	}
+	busy, err := activeBookingRanges(ctx, tx, t.providerID, staffIDs,
+		localMidnight(first, t.loc), localMidnight(last.AddDays(2), t.loc), now)
 	if err != nil {
 		return nil, err
 	}
 	out := make(map[string][]availability.Day, len(staffIDs))
 	for _, sid := range staffIDs {
-		out[sid] = availability.Slots(cals[sid], t.svc, from, days)
+		cal := cals[sid]
+		cal.Busy = busy[sid]
+		if ignore != nil {
+			cal.Busy = slices.DeleteFunc(cal.Busy, func(r availability.Range) bool { return ignore(sid, r) })
+		}
+		out[sid] = availability.Slots(cal, t.svc, from, days)
 	}
 	return out, nil
 }
 
 // loadCalendars builds each staff member's calendar for the local dates
-// [first, last]: opening hours, rules, breaks, time off and busy ranges.
+// [first, last]: opening hours, rules, breaks and time off. Bookings are left
+// out: a booking request relies on the exclusion constraint for those.
 func loadCalendars(ctx context.Context, q *sqlcgen.Queries, providerID string, loc *time.Location, staffIDs []string, first, last availability.Date) (map[string]availability.Calendar, error) {
 	rules, err := q.ListScheduleRules(ctx, sqlcgen.ListScheduleRulesParams{
 		ProviderID: providerID, StaffIds: staffIDs, FromDate: pgDate(first), ToDate: pgDate(last),
@@ -412,10 +435,6 @@ func loadCalendars(ctx context.Context, q *sqlcgen.Queries, providerID string, l
 		ProviderID: providerID, StaffIds: staffIDs,
 		RangeStart: repository.Timestamptz(rangeStart), RangeEnd: repository.Timestamptz(rangeEnd),
 	})
-	if err != nil {
-		return nil, err
-	}
-	busy, err := activeBookingRanges(ctx, q, providerID, staffIDs, rangeStart, rangeEnd)
 	if err != nil {
 		return nil, err
 	}
@@ -443,7 +462,6 @@ func loadCalendars(ctx context.Context, q *sqlcgen.Queries, providerID string, l
 			Opening:  opening,
 			Rules:    staffRules[sid],
 			Breaks:   staffBreaks[sid],
-			Busy:     busy[sid],
 		}
 		for _, to := range timeOff {
 			if !to.StaffID.Valid || to.StaffID.String == sid {
@@ -456,10 +474,17 @@ func loadCalendars(ctx context.Context, q *sqlcgen.Queries, providerID string, l
 }
 
 // activeBookingRanges returns the staff blocked ranges of active bookings per
-// staff member, leaving out pending bookings past expires_at (TSP §5.3). The
-// bookings table arrives with S06; until then no booking blocks time.
-func activeBookingRanges(_ context.Context, _ *sqlcgen.Queries, _ string, _ []string, _, _ time.Time) (map[string][]availability.Range, error) {
-	return map[string][]availability.Range{}, nil
+// staff member, leaving out pending bookings past expires_at (TSP §5.3).
+func activeBookingRanges(ctx context.Context, tx pgx.Tx, providerID string, staffIDs []string, from, to, now time.Time) (map[string][]availability.Range, error) {
+	rows, err := repository.ActiveBookingRanges(ctx, tx, providerID, staffIDs, from, to, now)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]availability.Range{}
+	for _, r := range rows {
+		out[r.StaffID] = append(out[r.StaffID], availability.Range{Start: r.Start.UTC(), End: r.End.UTC()})
+	}
+	return out, nil
 }
 
 func ruleOf(r sqlcgen.ListScheduleRulesRow) availability.Rule {

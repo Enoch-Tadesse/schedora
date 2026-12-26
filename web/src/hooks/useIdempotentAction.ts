@@ -6,7 +6,7 @@ import { describeWriteError, type WriteFailure } from "../lib/outcomes";
 import { useRetryCountdown } from "./useRetryCountdown";
 
 export interface IdempotentAction<A extends unknown[], T> {
-  /** Runs the action; a retry after a failure reuses the same Idempotency-Key. */
+  /** Runs the action; a retry with the same arguments reuses the Idempotency-Key. */
   run: (...args: A) => Promise<T | undefined>;
   pending: boolean;
   failure: WriteFailure | null;
@@ -20,7 +20,8 @@ export interface IdempotentAction<A extends unknown[], T> {
 /**
  * One user action that writes through an Idempotency-Key route (UFS §2.4).
  * The key is created on the first attempt, kept across retries after a lost
- * response, and discarded once the server gives a final answer.
+ * response, and discarded once the server gives a final answer or the
+ * arguments change.
  */
 export function useIdempotentAction<A extends unknown[], T>(
   action: (idempotencyKey: string, ...args: A) => Promise<T>,
@@ -37,7 +38,7 @@ export function useIdempotentAction<A extends unknown[], T>(
       setPending(true);
       setFailure(null);
       try {
-        return await runWithKey(key.current, (idempotencyKey) => action(idempotencyKey, ...args));
+        return await runWithKey(key.current, (idempotencyKey) => action(idempotencyKey, ...args), JSON.stringify(args));
       } catch (error) {
         setFailure(describeWriteError(error));
         setFailedAt(Date.now());

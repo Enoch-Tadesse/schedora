@@ -94,6 +94,13 @@ export function formatMoney(minor: number, currency = "ETB"): string {
   return `${negative ? "-" : ""}${currency} ${amount}`;
 }
 
+/** How long to wait, in the largest unit that reads well: "28 seconds", "5 minutes", "8 hours". */
+export function formatWait(seconds: number): string {
+  const [n, unit] =
+    seconds < 90 ? [seconds, "second"] : seconds < 90 * 60 ? [Math.ceil(seconds / 60), "minute"] : [Math.ceil(seconds / 3600), "hour"];
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
 /** "3 minutes ago"-style text for the offline banner's last load time. */
 export function formatRelativeMinutes(from: DateInput, now: DateInput = new Date()): string {
   const minutes = Math.max(0, Math.round((toDate(now).getTime() - toDate(from).getTime()) / 60_000));

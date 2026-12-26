@@ -397,6 +397,8 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "409":
           $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /v1/providers/{provider_id}:
     get:
       operationId: getProvider
@@ -449,6 +451,148 @@ paths:
                 $ref: "#/components/schemas/ProviderSuccessEnvelope"
         "400":
           $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/photo:
+    put:
+      operationId: setProviderPhoto
+      summary: Show or remove the business photo
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetProviderPhotoRequest"
+      responses:
+        "200":
+          description: Updated business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/application:
+    post:
+      operationId: submitApplication
+      summary: Ask to be verified
+      description: |
+        Allowed while no application is under review and the business is not yet
+        verified. A rejected business applies again the same way.
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitApplicationRequest"
+      responses:
+        "202":
+          description: Under review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    get:
+      operationId: getApplication
+      summary: Get the latest application
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/setup-checklist:
+    get:
+      operationId: getSetupChecklist
+      summary: List what is left to set up
+      tags:
+      - providers
+      x-schedora-access: owner
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Steps in the order to take them
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SetupChecklistSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/booking-link:
+    get:
+      operationId: getBookingLink
+      summary: Get the public address and its QR code
+      tags:
+      - providers
+      x-schedora-access: desk
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingLinkSuccessEnvelope"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "404":
@@ -575,6 +719,8 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
   /v1/member-invites/{token}:
     get:
       operationId: getMemberInvite
@@ -845,44 +991,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EmptySuccessEnvelope"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "404":
-          $ref: "#/components/responses/NotFound"
-  /v1/providers/{provider_id}/services/{service_id}/eligible-staff:
-    put:
-      operationId: setServiceStaff
-      summary: Replace the staff who perform a service (temporary until S13 set_service_eligibility)
-      tags:
-      - providers
-      x-schedora-access: owner
-      parameters:
-      - $ref: "#/components/parameters/SchedoraClient"
-      - name: provider_id
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: service_id
-        in: path
-        required: true
-        schema:
-          type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SetServiceStaffRequest"
-      responses:
-        "200":
-          description: Updated service
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ServiceSuccessEnvelope"
-        "400":
-          $ref: "#/components/responses/ValidationFailed"
         "401":
           $ref: "#/components/responses/Unauthenticated"
         "404":
@@ -1184,6 +1292,84 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/schedule-changes/preview:
+    post:
+      operationId: previewScheduleChanges
+      summary: Bookings that schedule changes would affect
+      description: |
+        Nothing is stored. Receptionists may only add and remove manual blocks;
+        every other change is 404 for them.
+      tags:
+      - schedules
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScheduleChangesRequest"
+      responses:
+        "200":
+          description: Bookings that schedule changes would affect
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchedulePreviewSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/schedule-changes:
+    post:
+      operationId: applyScheduleChanges
+      summary: Apply schedule changes and resolve the affected bookings
+      description: |
+        All or nothing. 409 SCHEDULE_PREVIEW_STALE when the affected bookings are
+        no longer those of the preview; other refusals name their booking in
+        details.booking_id, and 422 UNRESOLVED_BOOKINGS lists details.booking_ids.
+      tags:
+      - schedules
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyScheduleChangesRequest"
+      responses:
+        "200":
+          description: Apply schedule changes and resolve the affected bookings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduleAppliedSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /v1/public-holidays:
     get:
       operationId: listPublicHolidays
@@ -1207,6 +1393,2134 @@ paths:
                 $ref: "#/components/schemas/PublicHolidaysSuccessEnvelope"
         "400":
           $ref: "#/components/responses/ValidationFailed"
+  /v1/categories:
+    get:
+      operationId: listCategories
+      summary: Kinds of businesses
+      tags:
+      - public
+      responses:
+        "200":
+          description: Categories in display order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoriesSuccessEnvelope"
+  /v1/search/providers:
+    get:
+      operationId: searchProviders
+      summary: Businesses around a place
+      description: |
+        Public. Verified businesses with a bookable service, ordered by distance band
+        (up to 2 km, 5 km, further), earliest free time, reliability and rating.
+        The price and the time are those of the services that match the filters.
+        An empty first page brings alternatives within twice the radius.
+      tags:
+      - public
+      parameters:
+      - name: lat
+        in: query
+        required: true
+        schema:
+          type: number
+          format: double
+      - name: lng
+        in: query
+        required: true
+        schema:
+          type: number
+          format: double
+      - name: radius_km
+        in: query
+        schema:
+          type: number
+          format: double
+          minimum: 1
+          maximum: 50
+          default: 5
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        description: Business name, at least 2 characters.
+        schema:
+          type: string
+      - name: service_q
+        in: query
+        description: Service name, at least 2 characters.
+        schema:
+          type: string
+      - name: price_max_minor
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: rating_min
+        in: query
+        schema:
+          type: number
+          format: double
+          minimum: 1
+          maximum: 5
+      - name: low_bandwidth
+        in: query
+        description: Leaves out photos.
+        schema:
+          type: boolean
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of businesses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /media/{attachment_id}:
+    get:
+      operationId: getMedia
+      summary: Photo that a business shows
+      tags:
+      - public
+      parameters:
+      - name: attachment_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: The picture
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /qr/{file}:
+    get:
+      operationId: getQrCode
+      summary: QR code of a business's booking link
+      tags:
+      - public
+      parameters:
+      - name: file
+        in: path
+        required: true
+        description: The link name with the ending .png.
+        schema:
+          type: string
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 128
+          maximum: 1024
+          default: 512
+      responses:
+        "200":
+          description: The code
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/public/providers/{slug}:
+    get:
+      operationId: getPublicProvider
+      summary: Public page of a business
+      description: |
+        Public. Suspended businesses keep their page with accepting_bookings false.
+        Services that cannot be booked are left out.
+      tags:
+      - public
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Provider page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderPageSuccessEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/public/providers/{slug}/reviews:
+    get:
+      operationId: listPublicReviews
+      summary: Published reviews of a business, newest first
+      tags:
+      - public
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicReviewsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/me/attendees:
+    get:
+      operationId: listAttendees
+      summary: People the signed-in user can book for
+      tags:
+      - attendees
+      responses:
+        "200":
+          description: Attendees, self first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendeesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/quotes:
+    post:
+      operationId: createQuote
+      summary: Price a booking and run every check except the insert
+      description: |
+        Holds nothing. The booking request echoes policy_version_id and the total.
+      tags:
+      - bookings
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequest"
+      responses:
+        "200":
+          description: Quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/bookings:
+    get:
+      operationId: listBookings
+      summary: Bookings of the signed-in customer
+      tags:
+      - bookings
+      parameters:
+      - name: scope
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - upcoming
+          - past
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of bookings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+    post:
+      operationId: createBooking
+      summary: Book a slot
+      tags:
+      - bookings
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+      responses:
+        "201":
+          description: Booking created; confirmed or pending
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/bookings/{booking_id}:
+    get:
+      operationId: getBooking
+      summary: One booking of the signed-in customer
+      tags:
+      - bookings
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/bookings/{booking_id}/history:
+    get:
+      operationId: listBookingHistory
+      summary: What happened to a booking, newest first
+      tags:
+      - bookings
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of history entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/bookings/{booking_id}/cancellation-preview:
+    get:
+      operationId: previewCancellation
+      summary: What cancelling now would cost the customer
+      tags:
+      - bookings
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CancellationPreviewSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /v1/bookings/{booking_id}/cancel:
+    post:
+      operationId: cancelBooking
+      summary: Cancel the customer's own booking
+      tags:
+      - bookings
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelBookingRequest"
+      responses:
+        "200":
+          description: Cancelled booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/bookings/{booking_id}/availability:
+    get:
+      operationId: getRescheduleTimes
+      summary: Times the booking could move to
+      description: >-
+        Follows the terms the booking was made on: its length and buffers as booked,
+        and its own time counted as free.
+      tags:
+      - bookings
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from_date
+        in: query
+        required: true
+        description: First local date in the provider's zone, YYYY-MM-DD.
+        schema:
+          type: string
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 14
+      - name: staff_id
+        in: query
+        required: false
+        description: Omit for anyone who does the service.
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Times by local date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilitySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/bookings/{booking_id}/disputes:
+    get:
+      operationId: listDisputes
+      summary: The dispute of the customer's own booking, if any
+      tags:
+      - cases
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: None or one
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createDispute
+      summary: Contest a no-show or a late-cancellation penalty
+      description: |
+        Within 48 hours of the penalty, once per booking. The penalty does not
+        settle while the dispute is open.
+      tags:
+      - cases
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDisputeRequest"
+      responses:
+        "201":
+          description: Opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/bookings/{booking_id}/provider-failure-reports:
+    get:
+      operationId: listProviderFailureReports
+      summary: The report about the customer's own booking, if any
+      tags:
+      - cases
+      parameters:
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: None or one
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFailureReportsSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      operationId: createProviderFailureReport
+      summary: Report that the business did not serve the customer
+      description: |
+        From the start until 24 hours after the end, once per booking. While the
+        report is open the business cannot mark the booking as missed.
+      tags:
+      - cases
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProviderFailureReportRequest"
+      responses:
+        "201":
+          description: Opened
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFailureReportSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/attachments:
+    post:
+      operationId: uploadAttachment
+      summary: Upload a file
+      description: |
+        JPEG, PNG or PDF up to 5 MB, recognised by its content. Image metadata
+        is removed. 20 per hour per account.
+      tags:
+      - cases
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadAttachmentRequest"
+      responses:
+        "201":
+          description: Stored file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttachmentSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/attachments/{attachment_id}:
+    get:
+      operationId: getAttachment
+      summary: Open a file
+      description: |
+        Redirects to a link that works for 5 minutes. For the uploader, admins,
+        and owners of the business a piece of evidence concerns; owners and
+        admins need a recent two-step check.
+      tags:
+      - cases
+      parameters:
+      - name: attachment_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "302":
+          description: Download link
+          headers:
+            Location:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+  /v1/me/strikes:
+    get:
+      operationId: listStrikes
+      summary: Strikes of the signed-in customer, newest first
+      tags:
+      - cases
+      responses:
+        "200":
+          description: Strikes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StrikesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me/notifications:
+    get:
+      operationId: listNotifications
+      summary: Inbox of the signed-in person, newest first
+      tags:
+      - notifications
+      parameters:
+      - name: unread_only
+        in: query
+        schema:
+          type: boolean
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me/notifications/{notification_id}/read:
+    post:
+      operationId: readNotification
+      summary: Mark a notification as read
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: notification_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/me/notifications/read-all:
+    post:
+      operationId: readAllNotifications
+      summary: Mark every notification as read
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      responses:
+        "200":
+          description: How many were unread
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadAllSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/push/vapid-public-key:
+    get:
+      operationId: getVapidPublicKey
+      summary: Key that browsers subscribe with
+      tags:
+      - notifications
+      responses:
+        "200":
+          description: Public key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VapidPublicKeySuccessEnvelope"
+  /v1/me/push-subscriptions:
+    post:
+      operationId: createPushSubscription
+      summary: Send pushes to this browser
+      description: |
+        The endpoint must be an address of a known push service. A browser that
+        another account used before moves to the signed-in one.
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePushSubscriptionRequest"
+      responses:
+        "200":
+          description: This browser was known; its ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushSubscriptionSuccessEnvelope"
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushSubscriptionSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+  /v1/me/push-subscriptions/{subscription_id}:
+    delete:
+      operationId: deletePushSubscription
+      summary: Stop pushes to a browser
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: subscription_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/push-receipts:
+    post:
+      operationId: createPushReceipt
+      summary: A device showed a push
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushReceiptRequest"
+      responses:
+        "202":
+          description: Accepted, whether or not the token is known
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/notification-actions/{token}:
+    post:
+      operationId: runNotificationAction
+      summary: Answer a booking request from its notification
+      description: |
+        The token works once, for 15 minutes. The person's membership is checked
+        again; owners need a two-step check within the last 12 hours.
+      tags:
+      - notifications
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationActionRequest"
+      responses:
+        "200":
+          description: The booking after the answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationActionSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/providers/{provider_id}/notification-failures:
+    get:
+      operationId: listNotificationFailures
+      summary: Customers whose latest message did not arrive
+      tags:
+      - notifications
+      x-schedora-access: desk
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of failures
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationFailuresPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/bookings/{booking_id}/reschedule:
+    post:
+      operationId: rescheduleBooking
+      summary: Move the customer's own confirmed booking
+      description: |
+        Before the cancellation cutoff and within the policy's limit. On any
+        refusal the old time stays booked.
+      tags:
+      - bookings
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleBookingRequest"
+      responses:
+        "200":
+          description: Moved booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/providers/{provider_id}/booking-requests:
+    get:
+      operationId: listBookingRequests
+      summary: Requests waiting for approval, oldest deadline first
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of bookings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/bookings/{booking_id}/approve:
+    post:
+      operationId: approveBooking
+      summary: Accept a booking request
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingVersionRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/decline:
+    post:
+      operationId: declineBooking
+      summary: Refuse a booking request with a reason
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingReasonRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/cancel:
+    post:
+      operationId: cancelProviderBooking
+      summary: Cancel a confirmed booking before it starts
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingReasonRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/arrival:
+    post:
+      operationId: recordArrival
+      summary: Record that the customer is here
+      description: |
+        Once, from 60 minutes before the start until the end.
+        The staff role reaches its own bookings only.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingVersionRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/late-outcome:
+    post:
+      operationId: recordLateOutcome
+      summary: Shorten the service of a late customer or mark the booking as missed
+      description: |
+        After the arrival is recorded, from the end of the grace period until the end.
+        The staff role reaches its own bookings only.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LateOutcomeRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/complete:
+    post:
+      operationId: completeBooking
+      summary: Record that the service was given
+      description: |
+        From the start until 48 hours after the end.
+        The staff role reaches its own bookings only.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingVersionRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/no-show:
+    post:
+      operationId: markNoShow
+      summary: Record that the customer did not come
+      description: |
+        From the end of the grace period until 24 hours after the end, unless the
+        customer has an open report. The customer has 48 hours to dispute it.
+        The staff role reaches its own bookings only.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingReasonRequest"
+      responses:
+        "200":
+          description: Changed booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/bookings/{booking_id}/reschedule:
+    post:
+      operationId: rescheduleProviderBooking
+      summary: Move a confirmed booking for the business
+      description: |
+        Does not use the customer's reschedules, and lets them cancel for free
+        until the new start.
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleProviderBookingRequest"
+      responses:
+        "200":
+          description: Moved booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /v1/providers/{provider_id}/calendar:
+    get:
+      operationId: getProviderCalendar
+      summary: Bookings and working time of the business, at most 31 days
+      description: |
+        The staff role reads its own calendar, without phone numbers. Declined,
+        cancelled and expired bookings are left out.
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: true
+        description: First local date, YYYY-MM-DD, in the provider's zone.
+        schema:
+          type: string
+      - name: to
+        in: query
+        required: true
+        description: Last local date, YYYY-MM-DD, inclusive.
+        schema:
+          type: string
+      - name: staff_id
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Calendar
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/attendees:
+    get:
+      operationId: searchProviderAttendees
+      summary: People this business has booked, by name or phone
+      description: |
+        Walk-ins of the business and anyone it booked in the last 12 months; at
+        most 10, an exact phone match first.
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        required: true
+        description: 2 to 80 characters of a name or phone number.
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Matching people
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeskAttendeesSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/attendees/{attendee_id}/claim-codes:
+    post:
+      operationId: createClaimCode
+      summary: Issue a code that lets a customer claim a walk-in profile
+      description: The code works for 10 minutes and replaces earlier ones.
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: attendee_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          description: Claim code, shown once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimCodeSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/bookings:
+    post:
+      operationId: createProviderBooking
+      summary: Book for a walk-in or a caller
+      description: |
+        Always confirmed, without deposit, minimum notice or customer caps. A
+        time outside working hours needs override_reason.
+      tags:
+      - provider bookings
+      x-schedora-access: desk
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProviderBookingRequest"
+      responses:
+        "201":
+          description: Booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeskBookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/providers/{provider_id}/bookings/{booking_id}:
+    get:
+      operationId: getProviderBooking
+      summary: One booking as the business sees it
+      tags:
+      - provider bookings
+      x-schedora-access: member
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: booking_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Booking with contact and history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderBookingSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/providers/{provider_id}/staff/{staff_id}/ics-key:
+    post:
+      operationId: createStaffFeedLink
+      summary: Make a new calendar feed link and stop the old one
+      tags:
+      - schedules
+      x-schedora-access: owner-or-self
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          description: Feed link, shown once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffFeedLinkSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/staff/{staff_id}/calendar.ics:
+    get:
+      operationId: getStaffFeed
+      summary: Staff calendar feed
+      description: |
+        Opened by the key in the link. Active bookings only, never with phone
+        numbers; sensitive services appear as "Appointment (private)".
+      tags:
+      - schedules
+      parameters:
+      - name: staff_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: key
+        in: query
+        required: false
+        description: Feed key; a missing or wrong key is 404.
+        schema:
+          type: string
+      responses:
+        "200":
+          description: iCalendar file
+          content:
+            text/calendar:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/manage/{token}:
+    get:
+      operationId: getManagedBooking
+      summary: The booking behind a manage link
+      description: |
+        No sign-in; the token is the credential. Looking does not use it up. A
+        used or expired token is 410, an unknown one 404.
+      tags:
+      - manage links
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Limited booking view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingSuccessEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/manage/{token}/availability:
+    get:
+      operationId: getManagedAvailability
+      summary: Times the booking could move to
+      tags:
+      - manage links
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: from_date
+        in: query
+        required: true
+        description: First local date in the provider's zone, YYYY-MM-DD.
+        schema:
+          type: string
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 14
+      - name: staff
+        in: query
+        required: false
+        description: The current staff member, or anyone who does the service.
+        schema:
+          type: string
+          enum:
+          - current
+          - any
+          default: current
+      responses:
+        "200":
+          description: Bookable slots by local date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilitySuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/manage/{token}/cancellation-preview:
+    get:
+      operationId: previewManagedCancellation
+      summary: What cancelling through the link would cost
+      tags:
+      - manage links
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Consequence of cancelling now
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CancellationPreviewSuccessEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/manage/{token}/cancel:
+    post:
+      operationId: cancelManagedBooking
+      summary: Cancel through a manage link
+      tags:
+      - manage links
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelManagedBookingRequest"
+      responses:
+        "200":
+          description: Cancelled booking; the link is used up
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/manage/{token}/reschedule:
+    post:
+      operationId: rescheduleManagedBooking
+      summary: Move the booking through a manage link
+      description: The link is used up; the answer carries the new one.
+      tags:
+      - manage links
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleBookingRequest"
+      responses:
+        "200":
+          description: Moved booking with new_manage_url
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedBookingSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/attendee-claims:
+    post:
+      operationId: claimAttendee
+      summary: Claim a walk-in profile with a code from the front desk
+      tags:
+      - attendees
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClaimAttendeeRequest"
+      responses:
+        "200":
+          description: Claimed attendee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendeeSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/queues:
+    get:
+      operationId: getAdminQueues
+      summary: Count what waits for an admin
+      tags:
+      - admin
+      x-schedora-access: admin
+      responses:
+        "200":
+          description: Counts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminQueuesSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/provider-applications:
+    get:
+      operationId: listProviderApplications
+      summary: List applications, oldest first
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - submitted
+          - approved
+          - rejected
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of applications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuedApplicationsPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/provider-applications/{application_id}:
+    get:
+      operationId: getProviderApplication
+      summary: Get an application with its documents and setup state
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationDetailSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/provider-applications/{application_id}/decision:
+    post:
+      operationId: decideProviderApplication
+      summary: Verify a business or tell it what is missing
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: application_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationDecisionRequest"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/providers/{provider_id}:
+    get:
+      operationId: getAdminProvider
+      summary: Get a business
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+    patch:
+      operationId: correctProvider
+      summary: Correct the category or region of a business
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - name: provider_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CorrectProviderRequest"
+      responses:
+        "200":
+          description: Updated business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/cases:
+    get:
+      operationId: listAdminCases
+      summary: List cases of one type, oldest first
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: type
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - dispute
+          - provider_failure_report
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - resolved
+      - $ref: "#/components/parameters/Cursor"
+      - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: Page of cases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCasesPageSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/cases/{case_type}/{case_id}:
+    get:
+      operationId: getAdminCase
+      summary: Get a case with its booking, history and evidence
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - name: case_type
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: case_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Case
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCaseDetailSuccessEnvelope"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/disputes/{dispute_id}/resolve:
+    post:
+      operationId: resolveDispute
+      summary: Decide a dispute
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: dispute_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveDisputeRequest"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /v1/admin/provider-failure-reports/{report_id}/resolve:
+    post:
+      operationId: resolveProviderFailureReport
+      summary: Decide a provider-failure report
+      tags:
+      - admin
+      x-schedora-access: admin
+      parameters:
+      - $ref: "#/components/parameters/SchedoraClient"
+      - $ref: "#/components/parameters/IdempotencyKey"
+      - name: report_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveReportRequest"
+      responses:
+        "200":
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderFailureReportSuccessEnvelope"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
 components:
   parameters:
     ScheduleFromDate:
@@ -1320,6 +3634,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+    Gone:
+      description: MANAGE_LINK_EXPIRED
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
     Conflict:
       description: Request conflicts with current resource state
       content:
@@ -1328,6 +3648,18 @@ components:
             $ref: "#/components/schemas/ErrorEnvelope"
     Unprocessable:
       description: Business rule validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    PayloadTooLarge:
+      description: File is larger than 5 MB
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    UnsupportedMediaType:
+      description: File is not a JPEG, PNG or PDF
       content:
         application/json:
           schema:
@@ -1956,6 +4288,7 @@ components:
       - default_policy_version_id
       - reliability_score
       - rating_average
+      - photo_url
       - accepting_bookings
       - suspended_at
       - verified_at
@@ -2047,6 +4380,10 @@ components:
         rating_average:
           type:
           - number
+          - "null"
+        photo_url:
+          type:
+          - string
           - "null"
         accepting_bookings:
           type: boolean
@@ -2554,15 +4891,6 @@ components:
           type:
           - string
           - "null"
-    SetServiceStaffRequest:
-      type: object
-      required:
-      - staff_ids
-      properties:
-        staff_ids:
-          type: array
-          items:
-            type: string
     CreateServiceOptionRequest:
       type: object
       required:
@@ -2748,6 +5076,252 @@ components:
           - true
         data:
           $ref: "#/components/schemas/AvailabilityData"
+    LocalInterval:
+      type: object
+      required:
+      - start_local
+      - end_local
+      properties:
+        weekday:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 is Monday. Weekly hours only.
+        start_local:
+          type: string
+          description: HH:MM local time.
+        end_local:
+          type: string
+          description: HH:MM; earlier than start_local means the interval ends the next day.
+    ScheduleChange:
+      type: object
+      description: |
+        One change. set_weekly_hours uses staff_id, effective_from and rules;
+        set_breaks staff_id, rule_id and breaks; add_time_off staff_id, kind,
+        local_start, local_end and reason; remove_time_off time_off_id;
+        set_service_eligibility staff_id and service_ids; remove_staff staff_id.
+      required:
+      - type
+      properties:
+        type:
+          type: string
+          enum:
+          - set_weekly_hours
+          - set_breaks
+          - add_time_off
+          - remove_time_off
+          - set_service_eligibility
+          - remove_staff
+        staff_id:
+          type:
+          - string
+          - "null"
+          description: null or missing means the whole business (hours and time off).
+        effective_from:
+          type: string
+          description: Local date YYYY-MM-DD, today or later.
+        rules:
+          type: array
+          maxItems: 70
+          items:
+            $ref: "#/components/schemas/LocalInterval"
+        rule_id:
+          type: string
+        breaks:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/LocalInterval"
+        kind:
+          type: string
+          enum:
+          - day_off
+          - leave
+          - manual_block
+        local_start:
+          type: string
+          description: Local date and time, YYYY-MM-DDTHH:MM.
+        local_end:
+          type: string
+          description: Local date and time, YYYY-MM-DDTHH:MM.
+        reason:
+          type: string
+          maxLength: 300
+          description: Shown to owners only.
+        time_off_id:
+          type: string
+        service_ids:
+          type: array
+          items:
+            type: string
+    ScheduleChangesRequest:
+      type: object
+      required:
+      - changes
+      properties:
+        changes:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ScheduleChange"
+    ReplacementCandidate:
+      type: object
+      required:
+      - staff_id
+      - display_name
+      properties:
+        staff_id:
+          type: string
+        display_name:
+          type: string
+    AffectedBooking:
+      type: object
+      required:
+      - booking_id
+      - version
+      - status
+      - staff_id
+      - service_id
+      - appointment
+      - attendee_first_name
+      - service_name
+      - reason
+      - movable
+      - replacement_candidates
+      properties:
+        booking_id:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+        staff_id:
+          type: string
+        service_id:
+          type: string
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        attendee_first_name:
+          type: string
+        service_name:
+          type: string
+        reason:
+          type: string
+          enum:
+          - outside_hours
+          - time_off
+          - not_eligible
+          - staff_removed
+        movable:
+          type: boolean
+          description: False for requests and for appointments that have begun; those can only be cancelled.
+        replacement_candidates:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReplacementCandidate"
+    SchedulePreview:
+      type: object
+      required:
+      - preview_hash
+      - time_zone
+      - affected
+      properties:
+        preview_hash:
+          type: string
+        time_zone:
+          type: string
+        affected:
+          type: array
+          items:
+            $ref: "#/components/schemas/AffectedBooking"
+    SchedulePreviewSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/SchedulePreview"
+    ScheduleResolution:
+      type: object
+      required:
+      - booking_id
+      - expected_version
+      - action
+      properties:
+        booking_id:
+          type: string
+        expected_version:
+          type: integer
+        action:
+          type: string
+          enum:
+          - reassign
+          - reschedule
+          - cancel
+        staff_id:
+          type: string
+          description: Required to reassign; optional to reschedule.
+        start:
+          type: string
+          format: date-time
+          description: Required to reschedule.
+        reason:
+          type: string
+          maxLength: 500
+          description: Shown to the customer; required to cancel.
+    ApplyScheduleChangesRequest:
+      type: object
+      required:
+      - changes
+      - preview_hash
+      - resolutions
+      properties:
+        changes:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ScheduleChange"
+        preview_hash:
+          type: string
+        resolutions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduleResolution"
+    ScheduleApplied:
+      type: object
+      required:
+      - applied
+      - staff_versions
+      - resolved
+      properties:
+        applied:
+          type: boolean
+        staff_versions:
+          type: object
+          additionalProperties:
+            type: integer
+        resolved:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+    ScheduleAppliedSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/ScheduleApplied"
     ScheduleRule:
       type: object
       required:
@@ -2905,3 +5479,2440 @@ components:
           - true
         data:
           $ref: "#/components/schemas/PublicHolidaysData"
+    NamedRef:
+      type: object
+      required:
+      - id
+      - display_name
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+    BookingOption:
+      type: object
+      required:
+      - id
+      - name
+      - extra_minutes
+      - extra_price
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        extra_minutes:
+          type: integer
+        extra_price:
+          $ref: "#/components/schemas/Money"
+    ServiceDeposit:
+      type: object
+      required:
+      - type
+      - value
+      properties:
+        type:
+          type: string
+          enum:
+          - none
+          - fixed
+          - percent
+        value:
+          type: integer
+          format: int64
+    ServiceSummary:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - duration_minutes
+      - price
+      - deposit
+      - options
+      - eligible_staff_ids
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        duration_minutes:
+          type: integer
+        price:
+          $ref: "#/components/schemas/Money"
+        deposit:
+          $ref: "#/components/schemas/ServiceDeposit"
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingOption"
+        eligible_staff_ids:
+          type: array
+          items:
+            type: string
+    Categories:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+            - key
+            - label
+            properties:
+              key:
+                type: string
+              label:
+                type: string
+    CategoriesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Categories"
+    ReliabilityBand:
+      type:
+      - string
+      - "null"
+      description: reliable (90 or more), usually_reliable (70 or more), or null for no badge.
+      enum:
+      - reliable
+      - usually_reliable
+      - null
+    ProviderCard:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - category
+      - time_zone
+      - location
+      - distance_km
+      - rating_average
+      - review_count
+      - price_from
+      - earliest_slot
+      - reliability_band
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        time_zone:
+          type: string
+        location:
+          $ref: "#/components/schemas/LatLng"
+        distance_km:
+          type: number
+        rating_average:
+          type:
+          - number
+          - "null"
+        review_count:
+          type: integer
+        price_from:
+          $ref: "#/components/schemas/Money"
+        earliest_slot:
+          description: Null when the next free time is not known; ask for availability.
+          oneOf:
+          - type: object
+            required:
+            - start
+            - service_id
+            - staff_id
+            properties:
+              start:
+                type: string
+                format: date-time
+              service_id:
+                type: string
+              staff_id:
+                type: string
+          - type: "null"
+        reliability_band:
+          $ref: "#/components/schemas/ReliabilityBand"
+        photo_url:
+          type: string
+          description: Path of the photo; missing with low_bandwidth or without a photo.
+    SearchPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderCard"
+        next_cursor:
+          type:
+          - string
+          - "null"
+        alternatives:
+          type: object
+          description: Only on an empty first page.
+          required:
+          - providers
+          properties:
+            providers:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProviderCard"
+    SearchPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/SearchPage"
+    SetProviderPhotoRequest:
+      type: object
+      required:
+      - attachment_id
+      properties:
+        attachment_id:
+          type:
+          - string
+          - "null"
+          description: An upload with the purpose provider_photo, or null to remove the photo.
+    ProviderPage:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - category
+      - description
+      - business_phone_e164
+      - location
+      - landmark
+      - sub_city
+      - woreda
+      - time_zone
+      - booking_mode
+      - payment_instructions
+      - rating_average
+      - review_count
+      - reliability_band
+      - photo_url
+      - accepting_bookings
+      - services
+      - staff
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        description:
+          type:
+          - string
+          - "null"
+        business_phone_e164:
+          type: string
+        location:
+          $ref: "#/components/schemas/LatLng"
+        landmark:
+          type: string
+        sub_city:
+          type: string
+        woreda:
+          type:
+          - string
+          - "null"
+        time_zone:
+          type: string
+        booking_mode:
+          type: string
+          enum:
+          - instant
+          - approval
+        payment_instructions:
+          type:
+          - string
+          - "null"
+        rating_average:
+          type:
+          - number
+          - "null"
+        review_count:
+          type: integer
+        reliability_band:
+          $ref: "#/components/schemas/ReliabilityBand"
+        photo_url:
+          type:
+          - string
+          - "null"
+        accepting_bookings:
+          type: boolean
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceSummary"
+        staff:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedRef"
+    ProviderPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ProviderPage"
+    ReviewReply:
+      type: object
+      required:
+      - body
+      - created_at
+      properties:
+        body:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    PublicReview:
+      type: object
+      required:
+      - id
+      - kind
+      - rating
+      - body
+      - author_first_name
+      - created_at
+      - reply
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        rating:
+          type:
+          - number
+          - "null"
+        body:
+          type:
+          - string
+          - "null"
+        author_first_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        reply:
+          oneOf:
+          - $ref: "#/components/schemas/ReviewReply"
+          - type: "null"
+    PublicReviewsPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicReview"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    PublicReviewsPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/PublicReviewsPage"
+    Guardian:
+      type: object
+      required:
+      - user_id
+      - display_name
+      properties:
+        user_id:
+          type: string
+        display_name:
+          type: string
+    Attendee:
+      type: object
+      required:
+      - id
+      - kind
+      - display_name
+      - relationship
+      - phone_e164
+      - phone_verified
+      - guardians
+      - created_at
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+          - self
+          - dependent
+          - walk_in
+        display_name:
+          type: string
+        relationship:
+          type:
+          - string
+          - "null"
+        phone_e164:
+          type:
+          - string
+          - "null"
+        phone_verified:
+          type: boolean
+        guardians:
+          type: array
+          items:
+            $ref: "#/components/schemas/Guardian"
+        created_at:
+          type: string
+          format: date-time
+    AttendeesData:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attendee"
+    AttendeesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AttendeesData"
+    QuoteRequest:
+      type: object
+      required:
+      - provider_id
+      - service_id
+      - start
+      - attendee_id
+      properties:
+        provider_id:
+          type: string
+        service_id:
+          type: string
+        option_ids:
+          type: array
+          items:
+            type: string
+        staff_id:
+          type: string
+        start:
+          type: string
+          format: date-time
+        attendee_id:
+          type: string
+    CreateBookingRequest:
+      type: object
+      required:
+      - provider_id
+      - service_id
+      - start
+      - attendee_id
+      - policy_version_id
+      - accepted_total_minor
+      properties:
+        provider_id:
+          type: string
+        service_id:
+          type: string
+        option_ids:
+          type: array
+          items:
+            type: string
+        staff_id:
+          type: string
+        start:
+          type: string
+          format: date-time
+        attendee_id:
+          type: string
+        policy_version_id:
+          type: string
+        accepted_total_minor:
+          type: integer
+          format: int64
+    QuoteCancellation:
+      type: object
+      required:
+      - cutoff_at
+      - late_consequence
+      properties:
+        cutoff_at:
+          type: string
+          format: date-time
+        late_consequence:
+          type: string
+          enum:
+          - none
+          - deposit_forfeited
+          - strike
+    Quote:
+      type: object
+      required:
+      - policy_version_id
+      - price
+      - options_total
+      - total
+      - deposit
+      - balance
+      - appointment
+      - staff_blocked
+      - cancellation
+      - reschedule_limit
+      - booking_mode
+      properties:
+        policy_version_id:
+          type: string
+        price:
+          $ref: "#/components/schemas/Money"
+        options_total:
+          $ref: "#/components/schemas/Money"
+        total:
+          $ref: "#/components/schemas/Money"
+        deposit:
+          $ref: "#/components/schemas/Money"
+        balance:
+          $ref: "#/components/schemas/Money"
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        staff_blocked:
+          $ref: "#/components/schemas/TimeRange"
+        cancellation:
+          $ref: "#/components/schemas/QuoteCancellation"
+        reschedule_limit:
+          type: integer
+        booking_mode:
+          type: string
+          enum:
+          - instant
+          - approval
+        deposit_deadline_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+    QuoteSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Quote"
+    BookingProvider:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - business_phone_e164
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        business_phone_e164:
+          type: string
+    BookingService:
+      type: object
+      required:
+      - id
+      - name
+      - sensitive
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        sensitive:
+          type: boolean
+    BookingLocation:
+      type: object
+      required:
+      - lat
+      - lng
+      - landmark
+      - sub_city
+      - woreda
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+        landmark:
+          type: string
+        sub_city:
+          type: string
+        woreda:
+          type:
+          - string
+          - "null"
+    BookingSnapshot:
+      type: object
+      required:
+      - price
+      - options
+      - total
+      - deposit
+      - duration_minutes
+      properties:
+        price:
+          $ref: "#/components/schemas/Money"
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookingOption"
+        total:
+          $ref: "#/components/schemas/Money"
+        deposit:
+          $ref: "#/components/schemas/Money"
+        duration_minutes:
+          type: integer
+    BookingPolicy:
+      type: object
+      required:
+      - cancellation_cutoff_at
+      - free_cancel_until
+      - late_consequence
+      - reschedule_limit
+      - reschedules_left
+      properties:
+        cancellation_cutoff_at:
+          type: string
+          format: date-time
+        free_cancel_until:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Set after the business moved the booking; cancelling is free until then whatever the cutoff says.
+        late_consequence:
+          type: string
+          enum:
+          - none
+          - deposit_forfeited
+          - strike
+        reschedule_limit:
+          type: integer
+        reschedules_left:
+          type: integer
+    Booking:
+      type: object
+      required:
+      - id
+      - version
+      - status
+      - provider
+      - staff
+      - service
+      - attendee
+      - appointment
+      - time_zone
+      - location
+      - snapshot
+      - policy
+      - payment_status
+      - balance
+      - expires_at
+      - status_reason
+      - awaiting_approval
+      - arrived_at
+      - dispute_until
+      - open_report
+      - open_dispute
+      - arrival_notes
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - completed
+          - no_show
+          - provider_no_show
+          - declined
+          - cancelled
+          - expired
+        provider:
+          $ref: "#/components/schemas/BookingProvider"
+        staff:
+          $ref: "#/components/schemas/NamedRef"
+        service:
+          $ref: "#/components/schemas/BookingService"
+        attendee:
+          $ref: "#/components/schemas/NamedRef"
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        time_zone:
+          type: string
+        location:
+          $ref: "#/components/schemas/BookingLocation"
+        snapshot:
+          $ref: "#/components/schemas/BookingSnapshot"
+        policy:
+          $ref: "#/components/schemas/BookingPolicy"
+        payment_status:
+          type: string
+          enum:
+          - not_required
+          - awaiting
+          - paid
+          - waived
+          - released
+          - forfeited
+          - refund_due
+          - refunded
+          - partly_refunded
+        balance:
+          $ref: "#/components/schemas/Money"
+        expires_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+        status_reason:
+          type:
+          - string
+          - "null"
+        awaiting_approval:
+          type: boolean
+          description: The business still has to answer this request; false when it only waits for its deposit.
+        arrived_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+        dispute_until:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Set while the booking carries a penalty. Until then it can be disputed.
+        open_report:
+          type: boolean
+        open_dispute:
+          type: boolean
+        arrival_notes:
+          type:
+          - string
+          - "null"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    BookingSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Booking"
+    CancellationPreview:
+      type: object
+      required:
+      - late
+      - consequence
+      - deposit_effect
+      - cutoff_at
+      properties:
+        late:
+          type: boolean
+        consequence:
+          type: string
+          enum:
+          - none
+          - deposit_forfeited
+          - strike
+        deposit_effect:
+          description: The paid deposit. Kept by the business when the consequence is deposit_forfeited, due back otherwise.
+          allOf:
+          - $ref: "#/components/schemas/Money"
+        cutoff_at:
+          type: string
+          format: date-time
+          description: Last instant of free cancellation.
+    CancellationPreviewSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/CancellationPreview"
+    CancelBookingRequest:
+      type: object
+      required:
+      - expected_version
+      - acknowledge_consequence
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        acknowledge_consequence:
+          type: boolean
+          description: Must be true when the cancellation is late.
+    CancelManagedBookingRequest:
+      type: object
+      required:
+      - expected_version
+      - acknowledge_consequence
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        acknowledge_consequence:
+          type: boolean
+          description: Must be true when the cancellation is late.
+    RescheduleBookingRequest:
+      type: object
+      required:
+      - expected_version
+      - start
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        start:
+          type: string
+          format: date-time
+        staff_id:
+          type: string
+          description: Omit to keep the current staff member.
+    RescheduleProviderBookingRequest:
+      type: object
+      required:
+      - expected_version
+      - start
+      - reason
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        start:
+          type: string
+          format: date-time
+        staff_id:
+          type: string
+          description: Omit to keep the current staff member.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Shown to the customer.
+        override_reason:
+          type: string
+          maxLength: 300
+          description: Why the booking may be outside working hours. Not shown to the customer.
+    ManagedBooking:
+      type: object
+      required:
+      - version
+      - status
+      - attendee_first_name
+      - service_name
+      - appointment
+      - time_zone
+      - provider_name
+      - landmark
+      - location
+      - cancellation_cutoff_at
+      - free_cancel_until
+      - reschedules_left
+      properties:
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - completed
+          - no_show
+          - provider_no_show
+          - declined
+          - cancelled
+          - expired
+        attendee_first_name:
+          type: string
+        service_name:
+          type: string
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        time_zone:
+          type: string
+        provider_name:
+          type: string
+        landmark:
+          type: string
+        location:
+          type: object
+          required:
+          - lat
+          - lng
+          properties:
+            lat:
+              type: number
+              format: double
+            lng:
+              type: number
+              format: double
+        cancellation_cutoff_at:
+          type: string
+          format: date-time
+        free_cancel_until:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Set after the business moved the booking.
+        reschedules_left:
+          type: integer
+        new_manage_url:
+          type: string
+          description: After a reschedule, the link that replaces this one.
+    ManagedBookingSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ManagedBooking"
+    BookingVersionRequest:
+      type: object
+      required:
+      - expected_version
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+    BookingReasonRequest:
+      type: object
+      required:
+      - expected_version
+      - reason
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Shown to the customer.
+    LateOutcomeRequest:
+      type: object
+      required:
+      - expected_version
+      - outcome
+      - reason
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        outcome:
+          type: string
+          enum:
+          - shortened
+          - no_show
+        new_end:
+          type: string
+          format: date-time
+          description: Required to shorten. At least 5 minutes from now and not after the booked end.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Shown to the customer.
+    CreateDisputeRequest:
+      type: object
+      required:
+      - claim_type
+      - reason
+      properties:
+        claim_type:
+          type: string
+          enum:
+          - attended_served
+          - attended_provider_absent
+          - penalty_incorrect
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        attachment_ids:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+    Dispute:
+      type: object
+      required:
+      - id
+      - booking_id
+      - claim_type
+      - reason
+      - attachment_ids
+      - status
+      - outcome
+      - resolution_note
+      - created_at
+      - resolved_at
+      properties:
+        id:
+          type: string
+        booking_id:
+          type: string
+        claim_type:
+          type: string
+          enum:
+          - attended_served
+          - attended_provider_absent
+          - penalty_incorrect
+        reason:
+          type: string
+        attachment_ids:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+          - open
+          - resolved
+        outcome:
+          type:
+          - string
+          - "null"
+        resolution_note:
+          type:
+          - string
+          - "null"
+        created_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+    DisputeSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Dispute"
+    DisputesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          type: object
+          required:
+          - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Dispute"
+    CreateProviderFailureReportRequest:
+      type: object
+      required:
+      - description
+      properties:
+        description:
+          type: string
+          minLength: 10
+          maxLength: 2000
+        attachment_ids:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+    ProviderFailureReport:
+      type: object
+      required:
+      - id
+      - booking_id
+      - description
+      - attachment_ids
+      - status
+      - resolution_note
+      - created_at
+      - resolved_at
+      properties:
+        id:
+          type: string
+        booking_id:
+          type: string
+        description:
+          type: string
+        attachment_ids:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+        resolution_note:
+          type:
+          - string
+          - "null"
+        created_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+    ProviderFailureReportsSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          type: object
+          required:
+          - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProviderFailureReport"
+    ProviderFailureReportSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ProviderFailureReport"
+    UploadAttachmentRequest:
+      type: object
+      required:
+      - file
+      - purpose
+      properties:
+        file:
+          type: string
+          format: binary
+        purpose:
+          type: string
+          enum:
+          - evidence
+          - payment_proof
+          - verification_document
+          - provider_photo
+    Attachment:
+      type: object
+      required:
+      - id
+      - content_type
+      - size_bytes
+      properties:
+        id:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+    AttachmentSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Attachment"
+    Strike:
+      type: object
+      required:
+      - id
+      - booking_id
+      - status
+      - activates_at
+      - expires_at
+      - voided_reason
+      properties:
+        id:
+          type: string
+        booking_id:
+          type:
+          - string
+          - "null"
+        status:
+          type: string
+          enum:
+          - pending
+          - active
+          - voided
+          - expired
+        activates_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        voided_reason:
+          type:
+          - string
+          - "null"
+    Strikes:
+      type: object
+      required:
+      - active_count
+      - items
+      properties:
+        active_count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Strike"
+    StrikesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Strikes"
+    Notification:
+      type: object
+      required:
+      - id
+      - type
+      - title
+      - body
+      - deep_link
+      - booking_id
+      - urgent
+      - read_at
+      - created_at
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        deep_link:
+          description: Path inside the app.
+          type: string
+        booking_id:
+          type:
+          - string
+          - "null"
+        urgent:
+          type: boolean
+        read_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    NotificationsPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      - unread_count
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        next_cursor:
+          type:
+          - string
+          - "null"
+        unread_count:
+          type: integer
+    NotificationsPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/NotificationsPage"
+    ReadAllResult:
+      type: object
+      required:
+      - updated
+      properties:
+        updated:
+          type: integer
+    ReadAllSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ReadAllResult"
+    VapidPublicKey:
+      type: object
+      required:
+      - key
+      properties:
+        key:
+          description: Uncompressed P-256 point, base64url.
+          type: string
+    VapidPublicKeySuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/VapidPublicKey"
+    CreatePushSubscriptionRequest:
+      type: object
+      required:
+      - endpoint
+      - keys
+      - platform
+      properties:
+        endpoint:
+          type: string
+          maxLength: 2048
+        keys:
+          type: object
+          required:
+          - p256dh
+          - auth
+          properties:
+            p256dh:
+              type: string
+            auth:
+              type: string
+        platform:
+          type: string
+          enum:
+          - android
+          - ios
+          - desktop
+    PushSubscriptionRef:
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          type: string
+    PushSubscriptionSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/PushSubscriptionRef"
+    PushReceiptRequest:
+      type: object
+      required:
+      - receipt_token
+      properties:
+        receipt_token:
+          type: string
+          maxLength: 512
+    NotificationActionRequest:
+      type: object
+      required:
+      - action
+      properties:
+        action:
+          type: string
+          enum:
+          - approve
+          - decline
+    NotificationActionResult:
+      type: object
+      required:
+      - booking_id
+      - status
+      properties:
+        booking_id:
+          type: string
+        status:
+          type: string
+    NotificationActionSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/NotificationActionResult"
+    NotificationFailure:
+      type: object
+      required:
+      - notification_id
+      - booking_id
+      - customer_first_name
+      - customer_phone_e164
+      - type
+      - service_name
+      - appointment_start
+      - failed_at
+      properties:
+        notification_id:
+          type: string
+        booking_id:
+          type: string
+        customer_first_name:
+          type: string
+        customer_phone_e164:
+          type:
+          - string
+          - "null"
+        type:
+          type: string
+        service_name:
+          type: string
+        appointment_start:
+          type: string
+          format: date-time
+        failed_at:
+          type: string
+          format: date-time
+    NotificationFailuresPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      - time_zone
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationFailure"
+        next_cursor:
+          type:
+          - string
+          - "null"
+        time_zone:
+          type: string
+    NotificationFailuresPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/NotificationFailuresPage"
+    BookingsPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Booking"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    BookingsPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/BookingsPage"
+    HistoryEntry:
+      type: object
+      required:
+      - id
+      - action
+      - actor_role
+      - actor_display_name
+      - reason
+      - before
+      - after
+      - created_at
+      properties:
+        id:
+          type: string
+        action:
+          type: string
+        actor_role:
+          type: string
+        actor_display_name:
+          type: string
+        reason:
+          type:
+          - string
+          - "null"
+        before:
+          type:
+          - object
+          - "null"
+          additionalProperties: true
+        after:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+    HistoryPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryEntry"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    HistoryPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/HistoryPage"
+    CalendarAttendee:
+      type: object
+      required:
+      - display_name
+      - phone_e164
+      - phone_verified
+      properties:
+        display_name:
+          type: string
+        phone_e164:
+          description: Null for the staff role.
+          type:
+          - string
+          - "null"
+        phone_verified:
+          type: boolean
+    CalendarBooking:
+      type: object
+      required:
+      - id
+      - version
+      - status
+      - staff_id
+      - appointment
+      - staff_blocked
+      - service_name
+      - attendee
+      - payment_status
+      - open_report
+      - reminder_undelivered
+      - customer_unreachable
+      - created_by_role
+      - override_reason
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - completed
+          - no_show
+          - provider_no_show
+          - declined
+          - cancelled
+          - expired
+        staff_id:
+          type: string
+        appointment:
+          $ref: "#/components/schemas/TimeRange"
+        staff_blocked:
+          $ref: "#/components/schemas/TimeRange"
+        service_name:
+          type: string
+        attendee:
+          $ref: "#/components/schemas/CalendarAttendee"
+        payment_status:
+          type: string
+          enum:
+          - not_required
+          - awaiting
+          - paid
+          - waived
+          - released
+          - forfeited
+          - refund_due
+          - refunded
+          - partly_refunded
+        open_report:
+          type: boolean
+        reminder_undelivered:
+          type: boolean
+        customer_unreachable:
+          type: boolean
+        created_by_role:
+          type: string
+          enum:
+          - customer
+          - owner
+          - receptionist
+        override_reason:
+          type:
+          - string
+          - "null"
+    StaffTime:
+      type: object
+      required:
+      - staff_id
+      - during
+      properties:
+        staff_id:
+          type: string
+        during:
+          $ref: "#/components/schemas/TimeRange"
+    Calendar:
+      type: object
+      required:
+      - time_zone
+      - staff
+      - items
+      - time_off
+      - working
+      - generated_at
+      properties:
+        time_zone:
+          type: string
+        staff:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedRef"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CalendarBooking"
+        time_off:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeOff"
+        working:
+          description: When each staff member works; everything else is unavailable.
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffTime"
+        generated_at:
+          type: string
+          format: date-time
+    CalendarSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Calendar"
+    DeskAttendee:
+      type: object
+      required:
+      - id
+      - kind
+      - display_name
+      - phone_e164
+      - phone_verified
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+          - self
+          - dependent
+          - walk_in
+        display_name:
+          type: string
+        phone_e164:
+          type:
+          - string
+          - "null"
+        phone_verified:
+          type: boolean
+    DeskAttendeesData:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeskAttendee"
+    DeskAttendeesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/DeskAttendeesData"
+    ClaimCode:
+      type: object
+      required:
+      - code
+      - expires_at
+      properties:
+        code:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    ClaimCodeSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ClaimCode"
+    DeskAttendeeChoice:
+      type: object
+      properties:
+        attendee_id:
+          description: Someone the business knows; leave out for a new walk-in.
+          type: string
+        display_name:
+          type: string
+        phone_e164:
+          type: string
+    CreateProviderBookingRequest:
+      type: object
+      required:
+      - attendee
+      - service_id
+      - start
+      properties:
+        attendee:
+          $ref: "#/components/schemas/DeskAttendeeChoice"
+        service_id:
+          type: string
+        option_ids:
+          type: array
+          items:
+            type: string
+        staff_id:
+          description: Leave out for any available staff.
+          type: string
+        start:
+          type: string
+          format: date-time
+        override_reason:
+          description: Books outside working hours; recorded in the audit log.
+          type: string
+    DeskBooking:
+      type: object
+      required:
+      - booking
+      - duplicate_warning
+      properties:
+        booking:
+          $ref: "#/components/schemas/Booking"
+        duplicate_warning:
+          description: The new walk-in's phone was already known to this business.
+          type: boolean
+    DeskBookingSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/DeskBooking"
+    ProviderBooking:
+      type: object
+      required:
+      - booking
+      - attendee
+      - attendee_kind
+      - claimable
+      - has_account
+      - created_by_role
+      - override_reason
+      - grace_minutes
+      - history
+      properties:
+        booking:
+          $ref: "#/components/schemas/Booking"
+        attendee:
+          $ref: "#/components/schemas/CalendarAttendee"
+        attendee_kind:
+          type: string
+          enum:
+          - self
+          - dependent
+          - walk_in
+        claimable:
+          description: A claim code can be issued for the attendee. Always false for the staff role.
+          type: boolean
+        has_account:
+          description: The booking belongs to an account, which a no-show gives a strike.
+          type: boolean
+        created_by_role:
+          type: string
+          enum:
+          - customer
+          - owner
+          - receptionist
+        override_reason:
+          type:
+          - string
+          - "null"
+        grace_minutes:
+          description: How long after the start a customer counts as late.
+          type: integer
+        history:
+          description: The latest 20 entries, newest first.
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryEntry"
+    ProviderBookingSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ProviderBooking"
+    StaffFeedLink:
+      type: object
+      required:
+      - feed_url
+      properties:
+        feed_url:
+          type: string
+    StaffFeedLinkSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/StaffFeedLink"
+    ClaimAttendeeRequest:
+      type: object
+      required:
+      - code
+      properties:
+        code:
+          description: 6 digits.
+          type: string
+    AttendeeSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Attendee"
+    SubmitApplicationRequest:
+      type: object
+      required:
+      - document_attachment_ids
+      properties:
+        document_attachment_ids:
+          type: array
+          items:
+            type: string
+          description: One to five uploads with purpose verification_document.
+        baseline_no_show_rate:
+          type:
+          - number
+          - "null"
+          description: Missed appointments in the last four weeks, in percent.
+    Application:
+      type: object
+      required:
+      - id
+      - status
+      - reason
+      - missing_items
+      - submitted_at
+      - decided_at
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum:
+          - submitted
+          - approved
+          - rejected
+        reason:
+          type:
+          - string
+          - "null"
+        missing_items:
+          type: array
+          items:
+            type: string
+        submitted_at:
+          type: string
+          format: date-time
+        decided_at:
+          type:
+          - string
+          - "null"
+          format: date-time
+    ApplicationSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/Application"
+    SetupItem:
+      type: object
+      required:
+      - key
+      - done
+      properties:
+        key:
+          type: string
+          enum:
+          - two_step
+          - hours
+          - services
+          - staff_eligibility
+          - policy
+          - payment_instructions
+          - booking_link
+          - push
+        done:
+          type: boolean
+    SetupChecklist:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SetupItem"
+    SetupChecklistSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/SetupChecklist"
+    BookingLink:
+      type: object
+      required:
+      - url
+      - qr_png_url
+      properties:
+        url:
+          type: string
+        qr_png_url:
+          type: string
+    BookingLinkSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/BookingLink"
+    AdminQueues:
+      type: object
+      required:
+      - applications
+      - disputes
+      - provider_failure_reports
+      properties:
+        applications:
+          type: integer
+        disputes:
+          type: integer
+        provider_failure_reports:
+          type: integer
+    AdminQueuesSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AdminQueues"
+    Applicant:
+      type: object
+      required:
+      - id
+      - slug
+      - name
+      - category
+      - sub_city
+      - region
+      - status
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        sub_city:
+          type: string
+        region:
+          type: string
+        status:
+          type: string
+    QueuedApplication:
+      type: object
+      required:
+      - application
+      - provider
+      properties:
+        application:
+          $ref: "#/components/schemas/Application"
+        provider:
+          $ref: "#/components/schemas/Applicant"
+    QueuedApplicationsPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueuedApplication"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    QueuedApplicationsPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/QueuedApplicationsPage"
+    ApplicationDetail:
+      type: object
+      required:
+      - application
+      - provider
+      - documents
+      - setup
+      properties:
+        application:
+          $ref: "#/components/schemas/Application"
+        provider:
+          $ref: "#/components/schemas/Provider"
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
+        setup:
+          type: array
+          items:
+            $ref: "#/components/schemas/SetupItem"
+    ApplicationDetailSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/ApplicationDetail"
+    ApplicationDecisionRequest:
+      type: object
+      required:
+      - status
+      - reason
+      properties:
+        status:
+          type: string
+          enum:
+          - approved
+          - rejected
+        reason:
+          type: string
+        missing_items:
+          type: array
+          items:
+            type: string
+    CorrectProviderRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        category:
+          type: string
+        region:
+          type: string
+        reason:
+          type: string
+    AdminCaseCustomer:
+      type: object
+      required:
+      - id
+      - display_name
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+    AdminCaseProvider:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    AdminCase:
+      type: object
+      required:
+      - id
+      - type
+      - booking_id
+      - provider
+      - customer
+      - opened_at
+      - age_hours
+      - status
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+          - dispute
+          - provider_failure_report
+        booking_id:
+          type: string
+        provider:
+          $ref: "#/components/schemas/AdminCaseProvider"
+        customer:
+          $ref: "#/components/schemas/AdminCaseCustomer"
+        opened_at:
+          type: string
+          format: date-time
+        age_hours:
+          type: integer
+        status:
+          type: string
+    AdminCasesPage:
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminCase"
+        next_cursor:
+          type:
+          - string
+          - "null"
+    AdminCasesPageSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AdminCasesPage"
+    AdminCaseDetail:
+      type: object
+      required:
+      - case
+      - booking
+      - history
+      - dispute
+      - report
+      - evidence
+      - outcomes
+      properties:
+        case:
+          $ref: "#/components/schemas/AdminCase"
+        booking:
+          $ref: "#/components/schemas/Booking"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryEntry"
+        dispute:
+          oneOf:
+          - $ref: "#/components/schemas/Dispute"
+          - type: "null"
+        report:
+          oneOf:
+          - $ref: "#/components/schemas/ProviderFailureReport"
+          - type: "null"
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
+        outcomes:
+          type: array
+          items:
+            type: string
+          description: The decisions that fit this case; none once it is resolved.
+    AdminCaseDetailSuccessEnvelope:
+      type: object
+      required:
+      - success
+      - data
+      properties:
+        success:
+          type: boolean
+          enum:
+          - true
+        data:
+          $ref: "#/components/schemas/AdminCaseDetail"
+    ResolveDisputeRequest:
+      type: object
+      required:
+      - outcome
+      - note
+      properties:
+        outcome:
+          type: string
+          enum:
+          - completed
+          - provider_no_show
+          - upheld_no_show
+          - penalty_removed
+        note:
+          type: string
+    ResolveReportRequest:
+      type: object
+      required:
+      - outcome
+      - note
+      properties:
+        outcome:
+          type: string
+          enum:
+          - upheld
+          - rejected
+        note:
+          type: string

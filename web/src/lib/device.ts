@@ -7,6 +7,13 @@ export const deviceKeys = {
   lowBandwidth: "low-bandwidth",
   selectedProvider: "selected-provider",
   dismissedIncidents: "dismissed-incidents",
+  /** ID of this browser's push subscription, to remove it on sign-out. */
+  pushSubscription: "push-subscription",
+  /** Set once the reminder explanation has been offered (BKG-07). */
+  remindersOffered: "reminders-offered",
+  /** Where the person last searched (PUB-01). */
+  searchArea: "search-area",
+  searchCategory: "search-category",
 } as const;
 
 type DeviceKey = (typeof deviceKeys)[keyof typeof deviceKeys];

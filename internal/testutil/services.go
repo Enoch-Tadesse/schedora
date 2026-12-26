@@ -24,6 +24,10 @@ const (
 	MinIOSecretKey = "schedora-test-secret" // #nosec G101 -- throwaway test container credential
 )
 
+// poolSize lets a test have this many requests in the database at once on any
+// machine: by default a pool has one connection per processor.
+const poolSize = "&pool_max_conns=12"
+
 // PoolAs opens a pool on the test database that switches to role with SET
 // ROLE, so grants and RLS apply as they do for the API (schedora_app) or the
 // worker (schedora_worker).
@@ -31,7 +35,7 @@ func (db *TestDB) PoolAs(t *testing.T, role string) *pgxpool.Pool {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	pool, err := repository.NewPool(ctx, db.DSN, role)
+	pool, err := repository.NewPool(ctx, db.DSN+poolSize, role, repository.StatementTimeout)
 	if err != nil {
 		t.Fatalf("pool as %s: %v", role, err)
 	}

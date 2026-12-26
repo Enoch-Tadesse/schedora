@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -27,8 +28,46 @@ const (
 	BookingModeApproval = "approval"
 )
 
+// Late cancellation consequences.
+const (
+	ConsequenceNone             = "none"
+	ConsequenceDepositForfeited = "deposit_forfeited"
+	ConsequenceStrike           = "strike"
+)
+
 // Late-cancellation consequences.
-var LateConsequences = []string{"none", "deposit_forfeited", "strike"}
+var LateConsequences = []string{ConsequenceNone, ConsequenceDepositForfeited, ConsequenceStrike}
+
+// What counts against a business, and by how much (TSP §3.2 reliability_events).
+const (
+	ReliabilityNoShow       = "provider_no_show"
+	ReliabilityCancellation = "provider_cancellation"
+	ReliabilityStaleRefund  = "stale_refund"
+)
+
+// ReliabilityWeights are the points each event costs.
+var ReliabilityWeights = map[string]int32{ReliabilityNoShow: 10, ReliabilityCancellation: 3, ReliabilityStaleRefund: 2}
+
+// ReliabilityWindow is how long an event counts.
+const ReliabilityWindow = 90 * 24 * time.Hour
+
+// Reliability bands shown to customers (TSP §5.11).
+const (
+	BandReliable        = "reliable"
+	BandUsuallyReliable = "usually_reliable"
+)
+
+// ReliabilityBand names the badge of a score; empty means no badge.
+func ReliabilityBand(score float64) string {
+	switch {
+	case score >= 90:
+		return BandReliable
+	case score >= 70:
+		return BandUsuallyReliable
+	default:
+		return ""
+	}
+}
 
 // Deposit types.
 const (
@@ -226,7 +265,7 @@ func ValidatePolicy(pol Policy, l Limits, p *Problems) {
 	default:
 		p.Add("deposit_type", "must be none, fixed or percent")
 	}
-	if pol.LateCancelConsequence == "deposit_forfeited" && pol.DepositType == DepositNone {
+	if pol.LateCancelConsequence == ConsequenceDepositForfeited && pol.DepositType == DepositNone {
 		p.Add("late_cancel_consequence", "needs a deposit to forfeit")
 	}
 }

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Membership, User } from "../../lib/api";
 import type { PolicyVersion, Provider, Service } from "../../lib/providerApi";
 import { apiError, json, ok, renderApp, stubFetch } from "../../test/harness";
+import "../../test/pages";
 import { birrToMinor, minorToBirr, suggestSlug } from "./business";
 
 vi.mock("../../sw/register", () => ({
@@ -168,7 +169,7 @@ describe("PRV-22 Services", () => {
     renderApp("/business/services");
     const row = (await screen.findByText("Braids")).closest("li") as HTMLElement;
     expect(within(row).getByText("No staff")).toBeInTheDocument();
-    expect(within(row).getByText("Not bookable", { selector: ".chip" })).toBeInTheDocument();
+    expect(within(row).getByText("Not bookable", { selector: "[data-slot='badge']" })).toBeInTheDocument();
   });
 
   it("invites owners to add the first service", async () => {
@@ -262,6 +263,19 @@ describe("PRV-26 to PRV-28 Team", () => {
     expect(link).toHaveValue("https://schedora.et/invites/member/tok");
     const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith("/member-invites"));
     expect(bodyOf(call?.[1])).toEqual({ role: "staff", staff_id: "stf_1" });
+  });
+
+  it("says how long to wait when the day's invites are used up", async () => {
+    signedIn("owner", {
+      "/v1/providers/prv_1/staff": () => ok({ items: [] }),
+      "/v1/providers/prv_1/members": () => ok({ items: [] }),
+      "/v1/providers/prv_1/member-invites": () => apiError(429, "RATE_LIMITED", "Too many requests.", { "Retry-After": "8640" }),
+    });
+    renderApp("/business/team");
+    fireEvent.click(await screen.findByRole("button", { name: "Invite a member" }));
+    const dialog = await screen.findByRole("dialog", { name: "Invite a member" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Create link" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Too many attempts. Try again in 3 hours.");
   });
 
   it("explains LAST_OWNER when removing the only owner", async () => {

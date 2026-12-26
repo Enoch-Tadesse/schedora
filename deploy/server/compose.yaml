@@ -1,0 +1,143 @@
+# One server with automatic HTTPS. Setup, updates, backups: deploy/server/README.md
+name: schedora-server
+
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: deploy/local/api.Dockerfile
+  image: schedora-api
+  restart: unless-stopped
+  env_file: .env
+  environment: &app-env
+    APP_ENV: production
+    DATABASE_URL: postgres://schedora:${POSTGRES_PASSWORD}@postgres:5432/schedora?sslmode=disable
+    REDIS_ADDR: redis:6379
+    S3_ENDPOINT: http://minio:9000
+    S3_PUBLIC_URL: https://files.${DOMAIN}
+    S3_ACCESS_KEY: schedora
+    S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+    API_BASE_URL: https://${DOMAIN}
+    WEB_BASE_URL: https://${DOMAIN}
+    CORS_ORIGINS: https://${DOMAIN}
+    # Only Caddy reaches the API, so the visitor's address it passes on is real.
+    TRUST_PROXY: "true"
+
+services:
+  # The only service with public ports.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # IPv4 only: over IPv6 Docker would show every visitor under one address,
+    # and they would share one rate limit.
+    ports: ["${HTTP_PORT:-0.0.0.0:80}:80", "${HTTPS_PORT:-0.0.0.0:443}:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_started }
+
+  web:
+    build:
+      context: ../../web
+      dockerfile: ../deploy/local/web.Dockerfile
+    image: schedora-web-app
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["sh", "-c", "goose -dir /migrations postgres \"$$DATABASE_URL\" up"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    command: ["api"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on: &app-needs
+      migrate: { condition: service_completed_successfully }
+      bucket: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    depends_on: *app-needs
+
+  postgres:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: schedora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: schedora
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../../internal/testutil/postgres-init.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "schedora", "-d", "schedora", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    restart: unless-stopped
+    command: server /data
+    environment: &minio-env
+      MINIO_ROOT_USER: schedora
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # The private bucket for photos and evidence.
+  bucket:
+    image: cgr.dev/chainguard/minio:latest
+    restart: "no"
+    environment:
+      MC_HOST_store: http://schedora:${MINIO_ROOT_PASSWORD}@minio:9000
+    entrypoint: ["mc", "mb", "--ignore-existing", "store/schedora"]
+    depends_on:
+      minio: { condition: service_healthy }
+
+  # A dump every night, kept for 14 days in ./backups.
+  backup:
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: schedora
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: schedora
+    volumes:
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["bash", "/backup.sh", "nightly"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  caddy_data:
+  postgres_data:
+  minio_data:

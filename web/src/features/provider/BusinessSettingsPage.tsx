@@ -9,10 +9,12 @@ import { Modal } from "../../components/Modal";
 import { QueryView } from "../../components/QueryView";
 import { useFocusFirstError } from "../../hooks/useFocusFirstError";
 import { useLeaveConfirmation } from "../../hooks/useLeaveConfirmation";
+import { categoryLabels } from "../../lib/categories";
 import { messages } from "../../lib/messages";
 import { providerApi, type Provider, type UpdateProviderRequest } from "../../lib/providerApi";
 import { BusinessGate } from "./BusinessGate";
-import { categoryLabels, providerKeys, toInt, useProvider } from "./business";
+import { providerKeys, toInt, useProvider } from "./business";
+import { PhotoSection } from "./PhotoSection";
 import { useWrite } from "./useWrite";
 
 interface Draft {
@@ -162,7 +164,7 @@ function SettingsForm({ provider }: { provider: Provider }) {
   );
 
   return (
-    <form ref={form} className="stack" noValidate onSubmit={onSubmit}>
+    <form ref={form} className="stack gap-5" noValidate onSubmit={onSubmit}>
       <section className="card stack" aria-labelledby="profile-heading">
         <h2 id="profile-heading">Profile</h2>
         <Field label="Business name" value={draft.name} maxLength={100} error={err("name")} onChange={(e) => set({ name: e.target.value })} />
@@ -188,14 +190,16 @@ function SettingsForm({ provider }: { provider: Provider }) {
           error={err("business_phone_e164")}
           onChange={(e) => set({ phone: e.target.value })}
         />
-        <div className="cluster">
+        <div className="field-pair">
           <Field label="Latitude" inputMode="decimal" className="tabular" value={draft.lat} onChange={(e) => set({ lat: e.target.value })} />
           <Field label="Longitude" inputMode="decimal" className="tabular" value={draft.lng} onChange={(e) => set({ lng: e.target.value })} />
         </div>
         {err("location") ? <p className="field__error">{err("location")}</p> : null}
         <Field label="Landmark directions" value={draft.landmark} maxLength={200} error={err("landmark")} onChange={(e) => set({ landmark: e.target.value })} />
-        <Field label="Sub-city" value={draft.subCity} maxLength={80} error={err("sub_city")} onChange={(e) => set({ subCity: e.target.value })} />
-        <Field label="Woreda (optional)" value={draft.woreda} maxLength={40} error={err("woreda")} onChange={(e) => set({ woreda: e.target.value })} />
+        <div className="field-pair">
+          <Field label="Sub-city" value={draft.subCity} maxLength={80} error={err("sub_city")} onChange={(e) => set({ subCity: e.target.value })} />
+          <Field label="Woreda (optional)" value={draft.woreda} maxLength={40} error={err("woreda")} onChange={(e) => set({ woreda: e.target.value })} />
+        </div>
         <Field label="Region" value={provider.region} readOnly hint={messages.regionReadOnly} />
       </section>
 
@@ -217,13 +221,15 @@ function SettingsForm({ provider }: { provider: Provider }) {
           <option value="instant">Instant: bookings are confirmed right away</option>
           <option value="approval">Approval: you accept each request</option>
         </SelectField>
-        {num("Response window (minutes)", "responseWindow", "response_window_minutes", "Time to answer a request, 15 to 1440")}
-        {num("Approval cutoff (minutes before the start)", "approvalCutoff", "approval_cutoff_minutes", "15 to 720")}
-        {num("Deposit window (minutes)", "depositWindow", "deposit_window_minutes", "Time a customer has to pay, 30 to 1440")}
-        {num("Minimum notice (minutes)", "minNotice", "min_notice_minutes")}
-        {num("Maximum advance (days)", "maxAdvance", "max_advance_days", "1 to 365")}
-        {num("Grace period (minutes)", "grace", "grace_minutes", "How late a customer may arrive, 5 to 60")}
-        {num("Upcoming bookings per customer", "maxFuture", "max_future_bookings_per_customer")}
+        <div className="field-pair items-end gap-y-4">
+          {num("Response window (minutes)", "responseWindow", "response_window_minutes", "Time to answer a request, 15 to 1440")}
+          {num("Approval cutoff (minutes before the start)", "approvalCutoff", "approval_cutoff_minutes", "15 to 720")}
+          {num("Deposit window (minutes)", "depositWindow", "deposit_window_minutes", "Time a customer has to pay, 30 to 1440")}
+          {num("Minimum notice (minutes)", "minNotice", "min_notice_minutes")}
+          {num("Maximum advance (days)", "maxAdvance", "max_advance_days", "1 to 365")}
+          {num("Grace period (minutes)", "grace", "grace_minutes", "How late a customer may arrive, 5 to 60")}
+          {num("Upcoming bookings per customer", "maxFuture", "max_future_bookings_per_customer")}
+        </div>
       </section>
 
       <ActionError failure={write.failure} />
@@ -251,18 +257,24 @@ function SettingsForm({ provider }: { provider: Provider }) {
 function Settings({ providerId }: { providerId: string }) {
   const provider = useProvider(providerId);
   return (
-    <section className="page page--narrow">
+    <section className="page settings">
       <header className="page__header">
         <h1>Business settings</h1>
       </header>
       <QueryView query={provider} home="/business/calendar">
-        {(p) => <SettingsForm key={p.updated_at} provider={p} />}
+        {(p) => (
+          <>
+            <PhotoSection provider={p} />
+            {/* A new photo must not throw away what was typed below. */}
+            <SettingsForm key={JSON.stringify(draftOf(p))} provider={p} />
+          </>
+        )}
       </QueryView>
     </section>
   );
 }
 
-/** PRV-38 Business settings (owner). Photo and holiday closures arrive with S15 and S06. */
+/** PRV-38 Business settings (owner). Holiday closures arrive with S19. */
 export default function BusinessSettingsPage() {
   return <BusinessGate ownerOnly>{(b) => <Settings providerId={b.provider.id} />}</BusinessGate>;
 }

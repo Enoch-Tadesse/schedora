@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="{{.Left}}">
+<title>Two-step code of the demo accounts</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="split">
+<header class="intro">
+<div class="brand"><svg viewBox="0 0 44 48" aria-hidden="true"><g fill="#C3D15C"><path d="M22 13C15 11 11 6 12 0c6 2 10 6 10 13Z" /><path d="M22 13c0-7 4-11 11-12 0 6-4 11-11 12Z" /><path d="M12 20C6 19 2 15 2 9c6 1 10 5 10 11Z" /><path d="M32 20c0-6 4-10 10-11 0 6-4 10-10 11Z" /></g><path d="M22 9c10 0 17 8.5 17 19.5S32 48 22 48 5 39.5 5 28.5 12 9 22 9Z" fill="#8C0A3A" /><path d="M22 13c7.6 0 13 6.8 13 15.5S29.6 44 22 44 9 37.2 9 28.5 14.4 13 22 13Z" fill="#fff" /><g fill="#201619"><circle cx="17" cy="21" r="1.7" /><circle cx="25.5" cy="19.5" r="1.7" /><circle cx="29.5" cy="27" r="1.7" /><circle cx="21.5" cy="27.5" r="1.7" /><circle cx="14" cy="30" r="1.7" /><circle cx="26" cy="35" r="1.7" /><circle cx="18.5" cy="37" r="1.7" /></g></svg> Schedora</div>
+<h1>Two-step code</h1>
+<p>For the demo's owner and admin. With a real account this code comes from an authenticator app.</p>
+</header>
+<main class="main">
+<div>
+<p class="code">{{.Code}}</p>
+<p class="note" style="margin-top:1rem">A new code follows in {{.Left}} seconds.</p>
+</div>
+</main>
+</div>
+</body>
+</html>

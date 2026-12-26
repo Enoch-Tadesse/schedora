@@ -20,7 +20,9 @@ import (
 	"github.com/schedora/schedora/internal/platform/availcache"
 	"github.com/schedora/schedora/internal/platform/clock"
 	"github.com/schedora/schedora/internal/platform/metrics"
+	"github.com/schedora/schedora/internal/platform/push"
 	"github.com/schedora/schedora/internal/repository"
+	"github.com/schedora/schedora/internal/usecase"
 	"github.com/schedora/schedora/internal/worker"
 )
 
@@ -45,7 +47,7 @@ func run() error {
 	defer stop()
 
 	m := metrics.NewApp()
-	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBWorkerRole)
+	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBWorkerRole, repository.JobTimeout)
 	if err != nil {
 		return err
 	}
@@ -63,9 +65,56 @@ func run() error {
 
 	dispatcher := worker.NewOutboxDispatcher(db, logger, m)
 	worker.RegisterAvailabilityHandlers(dispatcher, availcache.New(rdb, ""), clock.System{})
+	worker.RegisterReliabilityHandler(dispatcher, clock.System{})
+	worker.RegisterNotificationHandlers(dispatcher, usecase.NewNotifier(clock.System{}))
+	pushClient, err := push.NewClient(cfg.Push)
+	if err != nil {
+		return err
+	}
+	signer, err := push.NewSigner(cfg.NotificationKey)
+	if err != nil {
+		return err
+	}
+	go worker.NewPushSender(usecase.NewPusher(usecase.PusherDeps{
+		DB: db, Client: pushClient, Signer: signer, Logger: logger, APIBaseURL: cfg.APIBaseURL,
+	}), logger).Run(ctx)
+	go worker.Every(ctx, time.Minute, "reminder_sender", logger, func(ctx context.Context) error {
+		_, err := worker.SendReminders(ctx, db)
+		return err
+	})
+	go worker.Every(ctx, 5*time.Minute, "receipt_checker", logger, func(ctx context.Context) error {
+		_, err := worker.CheckReceipts(ctx, db)
+		return err
+	})
 	sweep := worker.NewNextOpenSlotSweep(db, logger)
 	go worker.Every(ctx, time.Hour, "next_open_slot_sweep", logger, func(ctx context.Context) error {
 		_, err := sweep.RunOnce(ctx)
+		return err
+	})
+
+	expiry := worker.NewPendingExpiry(db)
+	go worker.Every(ctx, time.Minute, "pending_expiry", logger, func(ctx context.Context) error {
+		_, err := expiry.RunOnce(ctx)
+		return err
+	})
+
+	finished := worker.NewAutoCompletion(db)
+	go worker.Every(ctx, 15*time.Minute, "auto_completion", logger, func(ctx context.Context) error {
+		_, err := finished.RunOnce(ctx)
+		return err
+	})
+	penalties := worker.NewPenaltySettlement(db, repository.NewSettingsReader(db), logger)
+	go worker.Every(ctx, 15*time.Minute, "penalty_settlement", logger, func(ctx context.Context) error {
+		_, err := penalties.RunOnce(ctx)
+		return err
+	})
+	go worker.Daily(ctx, clock.System{}, 2*time.Hour, "strike_expiry", logger, func(ctx context.Context) error {
+		_, err := worker.ExpireStrikes(ctx, db)
+		return err
+	})
+
+	go worker.Daily(ctx, clock.System{}, time.Hour, "reliability_scores", logger, func(ctx context.Context) error {
+		_, err := worker.RecomputeReliability(ctx, db)
 		return err
 	})
 

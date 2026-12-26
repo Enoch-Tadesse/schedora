@@ -72,8 +72,8 @@ const slotSearchChunk = 14
 // NextOpenSlot finds the earliest offered slot of a service within the
 // provider's maximum advance, or ok = false when there is none or the service
 // is not bookable.
-func NextOpenSlot(ctx context.Context, q *sqlcgen.Queries, providerID, serviceID string, now time.Time) (start time.Time, staffID string, ok bool, err error) {
-	t, err := loadBookingTarget(ctx, q, providerID, serviceID, nil, "")
+func NextOpenSlot(ctx context.Context, tx pgx.Tx, providerID, serviceID string, now time.Time) (start time.Time, staffID string, ok bool, err error) {
+	t, err := loadBookingTarget(ctx, repository.Queries(tx), providerID, serviceID, nil, "")
 	if err != nil || !t.bookable || len(t.staffIDs) == 0 {
 		return time.Time{}, "", false, err
 	}
@@ -82,7 +82,7 @@ func NextOpenSlot(ctx context.Context, q *sqlcgen.Queries, providerID, serviceID
 	last := availability.DateOf(now.Add(w.MaxAdvance).In(t.loc))
 	for from := first; !from.After(last); from = from.AddDays(slotSearchChunk) {
 		days := min(slotSearchChunk, from.DaysUntil(last)+1)
-		perStaff, err := computeSlots(ctx, q, t, t.staffIDs, from, days)
+		perStaff, err := computeSlots(ctx, tx, t, t.staffIDs, from, days, now, nil)
 		if err != nil {
 			return time.Time{}, "", false, err
 		}
@@ -113,7 +113,7 @@ func RefreshNextOpenSlots(ctx context.Context, tx pgx.Tx, providerID string, ser
 		return fmt.Errorf("list services for slot refresh: %w", err)
 	}
 	for _, sid := range ids {
-		start, staffID, ok, err := NextOpenSlot(ctx, q, providerID, sid, now)
+		start, staffID, ok, err := NextOpenSlot(ctx, tx, providerID, sid, now)
 		if err != nil {
 			if e, isApp := errs.As(err); isApp && e.Code == errs.NotFound {
 				// An unverified or deleted provider has no open slot.

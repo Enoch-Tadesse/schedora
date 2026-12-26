@@ -10,7 +10,6 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
-	"html"
 	"math/big"
 	"net/http"
 	"net/url"
@@ -127,6 +126,9 @@ func (p *Provider) Handler() http.Handler {
 	mux.HandleFunc("GET /authorize", p.handleAuthorize)
 	mux.HandleFunc("POST /authorize", p.handleAuthorizeApprove)
 	mux.HandleFunc("POST /token", p.handleToken)
+	mux.HandleFunc("GET /code", handleDemoCode)
+	mux.Handle("GET /style.css", http.FileServerFS(assets))
+	mux.Handle("GET /onest-latin.woff2", http.FileServerFS(assets))
 	return mux
 }
 
@@ -142,6 +144,26 @@ func (p *Provider) issuerFor(r *http.Request) string {
 		scheme = "https"
 	}
 	return scheme + "://" + r.Host
+}
+
+// mayReturnTo keeps a public demo from sending people to other sites: with an
+// issuer set, only its own host and this machine are allowed.
+func (p *Provider) mayReturnTo(redirectURI string) bool {
+	p.mu.Lock()
+	issuer, err := url.Parse(p.cfg.Issuer)
+	p.mu.Unlock()
+	if err != nil || issuer.Host == "" {
+		return err == nil
+	}
+	to, err := url.Parse(redirectURI)
+	if err != nil || (to.Scheme != "http" && to.Scheme != "https") {
+		return false
+	}
+	switch to.Hostname() {
+	case issuer.Hostname(), "localhost", "127.0.0.1":
+		return true
+	}
+	return false
 }
 
 func (p *Provider) handleDiscovery(w http.ResponseWriter, r *http.Request) {
@@ -188,6 +210,10 @@ func (p *Provider) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "missing required authorize parameters", http.StatusBadRequest)
 		return
 	}
+	if !p.mayReturnTo(redirectURI) {
+		http.Error(w, "redirect_uri is not on this host", http.StatusBadRequest)
+		return
+	}
 
 	persona := p.personaForScope(scope)
 	if sub := q.Get("sub"); sub != "" {
@@ -220,24 +246,15 @@ func (p *Provider) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
 	cancelHref := buildRedirect(redirectURI, url.Values{"error": {"access_denied"}, "state": {state}})
-	_, _ = w.Write([]byte(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Fake OIDC</title></head><body>` +
-		`<h1>Sign in with ` + html.EscapeString(providerLabel(scope)) + `</h1>` +
-		`<p>Account: ` + html.EscapeString(persona.Name) + ` (` + html.EscapeString(persona.Subject) + `)</p>` +
-		`<form method="post" action="/authorize">` +
-		`<input type="hidden" name="client_id" value="` + html.EscapeString(clientID) + `">` +
-		`<input type="hidden" name="redirect_uri" value="` + html.EscapeString(redirectURI) + `">` +
-		`<input type="hidden" name="state" value="` + html.EscapeString(state) + `">` +
-		`<input type="hidden" name="nonce" value="` + html.EscapeString(nonce) + `">` +
-		`<input type="hidden" name="code_challenge" value="` + html.EscapeString(challenge) + `">` +
-		`<input type="hidden" name="scope" value="` + html.EscapeString(scope) + `">` +
-		`<p><label>Subject <input name="sub" value="` + html.EscapeString(persona.Subject) + `"></label></p>` +
-		`<p><label>Name <input name="name" value="` + html.EscapeString(persona.Name) + `"></label></p>` +
-		`<button type="submit">Continue</button>` +
-		`</form>` +
-		`<p><a href="` + html.EscapeString(cancelHref) + `">Cancel</a></p>` +
-		`</body></html>`))
+	if err := signInPage.Execute(w, map[string]any{
+		"Provider": providerLabel(scope), "Persona": persona, "Demo": demoFor(scope), "Cancel": cancelHref,
+		"Fields": map[string]string{
+			"client_id": clientID, "redirect_uri": redirectURI, "state": state, "nonce": nonce, "code_challenge": challenge, "scope": scope,
+		},
+	}); err != nil {
+		http.Error(w, "render: "+err.Error(), http.StatusInternalServerError)
+	}
 }
 
 func (p *Provider) handleAuthorizeApprove(w http.ResponseWriter, r *http.Request) {
@@ -252,11 +269,17 @@ func (p *Provider) handleAuthorizeApprove(w http.ResponseWriter, r *http.Request
 		return
 	}
 	// The form lets a tester sign in as another account (several users in one E2E run).
+	if !p.mayReturnTo(redirectURI) {
+		http.Error(w, "redirect_uri is not on this host", http.StatusBadRequest)
+		return
+	}
 	persona := p.personaForScope(r.FormValue("scope"))
-	if sub := strings.TrimSpace(r.FormValue("sub")); sub != "" {
+	if demo, ok := demoPersona(r.FormValue("account")); ok {
+		persona = demo
+	} else if sub := strings.TrimSpace(r.FormValue("sub")); sub != "" {
 		persona.Subject = sub
 	}
-	if name := strings.TrimSpace(r.FormValue("name")); name != "" {
+	if name := strings.TrimSpace(r.FormValue("name")); name != "" && r.FormValue("account") == "" {
 		persona.Name = name
 	}
 	code := p.issueCode(authCode{

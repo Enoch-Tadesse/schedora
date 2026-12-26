@@ -114,3 +114,27 @@ func TestSwagger_ServesUIAndContract(t *testing.T) {
 		t.Fatalf("redirect: %d %s", rec.Code, rec.Header().Get("Location"))
 	}
 }
+
+func TestSecurityHeaders_OnEveryAnswer(t *testing.T) {
+	t.Parallel()
+	router := deliveryhttp.NewRouter(deliveryhttp.NewServer(deliveryhttp.ServerDeps{}), deliveryhttp.RouterOptions{Swagger: true})
+	for path, policy := range map[string]string{
+		"/healthz":            "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+		"/v1/bookings":        "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+		"/unknown":            "default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+		"/swagger/index.html": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'",
+	} {
+		h := serve(router, httptest.NewRequest(http.MethodGet, path, nil)).Header()
+		for name, want := range map[string]string{
+			"Content-Security-Policy":   policy,
+			"Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+			"X-Content-Type-Options":    "nosniff",
+			"Referrer-Policy":           "strict-origin-when-cross-origin",
+			"Permissions-Policy":        "camera=(), microphone=(), payment=()",
+		} {
+			if got := h.Get(name); got != want {
+				t.Errorf("%s: %s = %q, want %q", path, name, got, want)
+			}
+		}
+	}
+}

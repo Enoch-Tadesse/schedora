@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"cmp"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -29,6 +30,7 @@ import (
 	"github.com/schedora/schedora/internal/platform/cursor"
 	"github.com/schedora/schedora/internal/platform/id"
 	"github.com/schedora/schedora/internal/platform/metrics"
+	"github.com/schedora/schedora/internal/platform/push"
 	"github.com/schedora/schedora/internal/repository"
 	"github.com/schedora/schedora/internal/testutil"
 	"github.com/schedora/schedora/internal/usecase"
@@ -42,6 +44,8 @@ type providerHarness struct {
 	ownerPool *pgxpool.Pool
 	db        *repository.DB
 	providers *usecase.ProviderService
+	bookings  *usecase.BookingService
+	files     *memStore
 	logger    *slog.Logger
 	metrics   *metrics.App
 	jwt       *auth.JWTManager
@@ -53,6 +57,8 @@ type providerHarness struct {
 type caller struct {
 	userID string
 	mfa    bool
+	// session is the session in the token; a made-up one when empty.
+	session string
 }
 
 var anonymous = caller{}
@@ -95,11 +101,25 @@ func newProviderHarness(t *testing.T) *providerHarness {
 		Cursors:    cursorSigner,
 		WebBaseURL: "https://schedora.test",
 	})
+	bookings := usecase.NewBookingService(usecase.BookingDeps{
+		DB: db, Clock: clk, Logger: logger, Settings: repository.NewSettingsReader(db), Cursors: cursorSigner,
+		APIBaseURL: "https://api.schedora.test", WebBaseURL: "https://schedora.test", VerifiedPhoneAvailable: true,
+	})
+	files := newMemStore()
 	srv := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
-		Logger:       logger,
+		Logger:      logger,
+		Attachments: usecase.NewAttachmentService(db, clk, files),
+		Search:      usecase.NewSearchService(db, clk, cursorSigner),
+		Admin:       usecase.NewAdminService(usecase.AdminDeps{DB: db, Clock: clk, Cursors: cursorSigner}),
+		Notifications: usecase.NewNotificationService(usecase.NotificationDeps{
+			DB: db, Clock: clk, Cursors: cursorSigner, Signer: pushSigner(t), PublicKey: "test-key",
+			Endpoints: push.Endpoints{AllowFake: true}, Bookings: bookings,
+		}),
 		Postgres:     deliveryhttp.PingFunc(appPool.Ping),
 		Providers:    providers,
 		Availability: usecase.NewAvailabilityService(usecase.AvailabilityDeps{DB: db, Clock: clk, Logger: logger}),
+		Bookings:     bookings,
+		Idempotency:  deliveryhttp.NewIdempotencyRunner(repository.NewIdempotencyStore(db), logger),
 	})
 	router := deliveryhttp.NewRouter(srv, deliveryhttp.RouterOptions{
 		Logger:  logger,
@@ -111,7 +131,7 @@ func newProviderHarness(t *testing.T) *providerHarness {
 	t.Cleanup(apiSrv.Close)
 
 	return &providerHarness{
-		tdb: tdb, ownerPool: ownerPool, db: db, providers: providers, logger: logger, metrics: m,
+		tdb: tdb, ownerPool: ownerPool, db: db, providers: providers, bookings: bookings, files: files, logger: logger, metrics: m,
 		jwt: jwtMgr, clock: clk, apiSrv: apiSrv,
 	}
 }
@@ -130,10 +150,21 @@ func (h *providerHarness) newUser(t *testing.T, name string, enrolled bool) stri
 		userID, name, enrolledAt); err != nil {
 		t.Fatalf("insert user: %v", err)
 	}
+	if _, err := h.ownerPool.Exec(context.Background(),
+		`INSERT INTO attendee_profiles (id, kind, display_name, owner_user_id) VALUES ($1, 'self', $2, $3)`,
+		id.New(id.AttendeeProfile), name, userID); err != nil {
+		t.Fatalf("insert self attendee: %v", err)
+	}
 	return userID
 }
 
 func (h *providerHarness) do(t *testing.T, c caller, method, path string, body any) (int, envelope) {
+	t.Helper()
+	return h.doKey(t, c, method, path, "", body)
+}
+
+// doKey is do with an Idempotency-Key header.
+func (h *providerHarness) doKey(t *testing.T, c caller, method, path, key string, body any) (int, envelope) {
 	t.Helper()
 	var reader io.Reader
 	if body != nil {
@@ -152,6 +183,9 @@ func (h *providerHarness) do(t *testing.T, c caller, method, path string, body a
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
+	}
 	if c.userID != "" {
 		now := h.clock.Now()
 		var mfaAt *time.Time
@@ -159,7 +193,7 @@ func (h *providerHarness) do(t *testing.T, c caller, method, path string, body a
 			at := now.Add(-time.Minute)
 			mfaAt = &at
 		}
-		token, err := h.jwt.SignAccess(c.userID, id.NewUUID(), "customer", mfaAt, now)
+		token, err := h.jwt.SignAccess(c.userID, cmp.Or(c.session, id.NewUUID()), "customer", mfaAt, now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -286,8 +320,7 @@ func (h *providerHarness) setupTenant(t *testing.T, slug string) tenant {
 	}, &opt)
 	tn.optionID = opt.ID
 
-	h.must(t, tn.owner, http.MethodPut, base+"/services/"+svc.ID+"/eligible-staff",
-		map[string]any{"staff_ids": []string{s.ID}}, nil)
+	h.setEligible(t, tn, svc.ID, s.ID)
 
 	var pol idOnly
 	h.must(t, tn.owner, http.MethodPost, base+"/policies", map[string]any{
@@ -622,9 +655,7 @@ func TestStaffServices_CompositeKeyRejectsCrossTenantStaff(t *testing.T) {
 		t.Fatalf("cross-tenant staff_services insert err = %v, want 23503", err)
 	}
 
-	status, env := h.do(t, a.owner, http.MethodPut,
-		"/v1/providers/"+a.providerID+"/services/"+a.serviceID+"/eligible-staff",
-		map[string]any{"staff_ids": []string{b.staffID}})
+	status, env := h.preview(t, a.owner, a, change("set_service_eligibility", b.staffID, map[string]any{"service_ids": []string{a.serviceID}}), nil)
 	expectError(t, "eligible staff from another tenant", status, env, http.StatusBadRequest, "VALIDATION_FAILED")
 }
 
@@ -680,7 +711,7 @@ func TestProviderRLS_IsolatesEveryS04Table(t *testing.T) {
 // x-schedora-access marks in api/openapi.yaml.
 func TestProviderAuthorizationMatrix(t *testing.T) {
 	h := newProviderHarness(t)
-	a := h.setupTenant(t, "matrix-a")
+	a := h.bookableTenant(t, "matrix-a")
 	b := h.setupTenant(t, "matrix-b")
 	receptionist, _ := h.addMember(t, a, "receptionist")
 	staff, _ := h.addMember(t, a, "staff")
@@ -691,13 +722,19 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 	var membersPage items[memberRow]
 	h.must(t, a.owner, http.MethodGet, "/v1/providers/"+a.providerID+"/members", nil, &membersPage)
 	members := membersPage.Items
+	customer, attendee := h.newCustomer(t, "Customer")
+	walkIn := h.mustDeskBook(t, receptionist, a, deskBody(a, nextTue(t, "11:00"), map[string]any{"attendee": map[string]any{"display_name": "Walk-in"}}))
 	params := map[string]string{
+		"attendee_id":   walkIn.Booking.Attendee.ID,
+		"booking_id":    h.mustBook(t, customer, bookBody(a, attendee, nextTue(t, "10:00"), nil)).ID,
 		"provider_id":   a.providerID,
 		"staff_id":      a.staffID,
 		"service_id":    a.serviceID,
 		"option_id":     a.optionID,
 		"membership_id": members[len(members)-1].MembershipID,
 	}
+
+	query := map[string]string{"from": tuesday, "to": tuesday, "q": "walk"}
 
 	_, file, _, _ := runtime.Caller(0)
 	spec, err := openapi3.NewLoader().LoadFromFile(filepath.Join(filepath.Dir(file), "..", "..", "..", "api", "openapi.yaml"))
@@ -709,7 +746,7 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 	for path, item := range spec.Paths.Map() {
 		for method, op := range item.Operations() {
 			access, _ := op.Extensions["x-schedora-access"].(string)
-			if access != "member" && access != "owner" {
+			if access != "member" && access != "owner" && access != "desk" && access != "owner-or-self" {
 				continue
 			}
 			routes++
@@ -720,6 +757,19 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 			if strings.Contains(url, "{") {
 				t.Fatalf("%s %s: no fixture for a path parameter", method, path)
 			}
+			// Without its required query a request is a 400 for everyone.
+			sep := "?"
+			for _, p := range op.Parameters {
+				if p.Value.In != "query" || !p.Value.Required {
+					continue
+				}
+				v, ok := query[p.Value.Name]
+				if !ok {
+					t.Fatalf("%s %s: no fixture for query parameter %s", method, path, p.Value.Name)
+				}
+				url += sep + p.Value.Name + "=" + v
+				sep = "&"
+			}
 			var body any
 			if method != http.MethodGet && method != http.MethodDelete {
 				body = map[string]any{}
@@ -727,7 +777,7 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 			t.Run(method+" "+path, func(t *testing.T) {
 				check := func(who string, c caller, want int) {
 					t.Helper()
-					status, env := h.do(t, c, method, url, body)
+					status, env := h.doKey(t, c, method, url, id.NewUUID(), body)
 					if status != want {
 						t.Errorf("%s: %d %+v, want %d", who, status, env.Error, want)
 					}
@@ -736,13 +786,23 @@ func TestProviderAuthorizationMatrix(t *testing.T) {
 				check("customer outside the business", outsider, http.StatusNotFound)
 				check("owner of another business", b.owner, http.StatusNotFound)
 				check("removed member", removed, http.StatusNotFound)
+				check("customer of the business", customer, http.StatusNotFound)
 				if access == "owner" {
 					check("receptionist", receptionist, http.StatusNotFound)
 					check("staff", staff, http.StatusNotFound)
 					return
 				}
-				for who, c := range map[string]caller{"receptionist": receptionist, "staff": staff} {
-					if status, env := h.do(t, c, method, url, body); status == http.StatusNotFound || status == http.StatusUnauthorized {
+				allowed := map[string]caller{"receptionist": receptionist, "staff": staff}
+				if access == "desk" {
+					check("staff", staff, http.StatusNotFound)
+					delete(allowed, "staff")
+				}
+				if access == "owner-or-self" {
+					check("receptionist", receptionist, http.StatusNotFound)
+					delete(allowed, "receptionist")
+				}
+				for who, c := range allowed {
+					if status, env := h.doKey(t, c, method, url, id.NewUUID(), body); status == http.StatusNotFound || status == http.StatusUnauthorized {
 						t.Errorf("%s on a member route: %d %+v", who, status, env.Error)
 					}
 				}

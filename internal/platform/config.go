@@ -4,6 +4,7 @@ package platform
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -11,6 +12,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/schedora/schedora/internal/platform/push"
 )
 
 // Environments.
@@ -29,12 +32,14 @@ type Config struct {
 	WorkerMetricsAddr string
 	LogLevel          slog.Level
 
-	DatabaseURL          string
-	DBAppRole            string // role the API switches to with SET ROLE; empty keeps the login role
-	DBWorkerRole         string // role the worker switches to with SET ROLE
-	RedisAddr            string
-	RedisPassword        string
-	CORSOrigins          []string
+	DatabaseURL   string
+	DBAppRole     string // role the API switches to with SET ROLE; empty keeps the login role
+	DBWorkerRole  string // role the worker switches to with SET ROLE
+	RedisAddr     string
+	RedisPassword string
+	CORSOrigins   []string
+	// TrustProxy: only a reverse proxy can reach the API (X-Forwarded-For).
+	TrustProxy           bool
 	CookieSecure         bool
 	CursorKey            []byte
 	JWTSigningKey        ed25519.PrivateKey
@@ -43,9 +48,8 @@ type Config struct {
 	TombstoneHMACKey     []byte
 	APIBaseURL           string
 	WebBaseURL           string
-	VAPIDPublicKey       string
-	VAPIDPrivate         string
-	VAPIDSubject         string
+	Push                 push.Config
+	NotificationKey      []byte // signs what travels inside pushes; the API and the worker share it
 
 	// SigninRateLimitPerMinute is the per-IP sign-in limit (TSP §6.3: 10).
 	// Only development and test may raise it, for end-to-end runs that sign
@@ -103,8 +107,8 @@ type loader struct {
 
 // LoadConfig reads configuration from environment variables. Outside
 // development and test it fails on any missing required value; in development
-// and test, secrets that are not set are generated for the process lifetime
-// and listed in Config.Warnings.
+// and test, secrets that are not set get a development value and are listed
+// in Config.Warnings.
 func LoadConfig() (Config, error) {
 	l := &loader{env: getEnvOrDefault("APP_ENV", EnvDevelopment)}
 	local := l.env == EnvDevelopment || l.env == EnvTest
@@ -121,10 +125,10 @@ func LoadConfig() (Config, error) {
 		RedisAddr:                l.required("REDIS_ADDR"),
 		RedisPassword:            os.Getenv("REDIS_PASSWORD"),
 		CORSOrigins:              splitList(l.withLocalDefault("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")),
+		TrustProxy:               l.boolean("TRUST_PROXY", false),
 		CookieSecure:             l.boolean("COOKIE_SECURE", !local),
 		APIBaseURL:               strings.TrimRight(l.withLocalDefault("API_BASE_URL", "http://localhost:8080"), "/"),
 		WebBaseURL:               strings.TrimRight(l.withLocalDefault("WEB_BASE_URL", "http://localhost:5173"), "/"),
-		VAPIDSubject:             l.withLocalDefault("VAPID_SUBJECT", "mailto:dev@localhost"),
 		SigninRateLimitPerMinute: l.localInteger("SIGNIN_RATE_LIMIT_PER_MINUTE", 10),
 		Features: FeatureFlags{
 			VerifiedPhoneRequirement: l.boolean("FEATURE_VERIFIED_PHONE_REQUIREMENT", false),
@@ -166,10 +170,9 @@ func LoadConfig() (Config, error) {
 			cfg.JWTPreviousPublicKey = ed25519.PublicKey(b)
 		}
 	}
-	cfg.TOTPEncryptionKey = l.key("TOTP_ENCRYPTION_KEY", 32)
-	cfg.TombstoneHMACKey = l.key("TOMBSTONE_HMAC_KEY", 32)
-	cfg.VAPIDPublicKey = l.withLocalDefault("VAPID_PUBLIC_KEY", "")
-	cfg.VAPIDPrivate = l.withLocalDefault("VAPID_PRIVATE_KEY", "")
+	cfg.TOTPEncryptionKey = l.storedKey("TOTP_ENCRYPTION_KEY")
+	cfg.TombstoneHMACKey = l.storedKey("TOMBSTONE_HMAC_KEY")
+	l.push(&cfg)
 	cfg.Warnings = l.warnings
 
 	if len(l.invalid) > 0 {
@@ -201,6 +204,51 @@ func (l *loader) withLocalDefault(key, devDefault string) string {
 	}
 	l.missing = append(l.missing, key)
 	return ""
+}
+
+// developmentPushSeed is public on purpose: it only lets the API and the
+// worker of a development machine agree on push keys that nobody set.
+const developmentPushSeed = "schedora development push keys, not a secret"
+
+// push reads the Web Push settings. The API and the worker are separate
+// processes that need the same keys, so development derives fixed ones instead
+// of generating them.
+func (l *loader) push(cfg *Config) {
+	cfg.Push = push.Config{
+		Keys: push.Keys{
+			Public:  l.withLocalDefault("VAPID_PUBLIC_KEY", ""),
+			Private: l.withLocalDefault("VAPID_PRIVATE_KEY", ""),
+		},
+		Subject: l.withLocalDefault("VAPID_SUBJECT", "mailto:dev@localhost"),
+	}
+	if l.local() {
+		cfg.Push.FakeURL = getEnvOrDefault("FAKEPUSH_URL", "http://localhost:8091")
+	}
+	if l.local() && cfg.Push.Keys == (push.Keys{}) {
+		keys, err := push.DeriveKeys([]byte(developmentPushSeed))
+		if err != nil {
+			l.invalid = append(l.invalid, "VAPID_PRIVATE_KEY: "+err.Error())
+		}
+		cfg.Push.Keys = keys
+		l.warnings = append(l.warnings, "VAPID keys not set; using the development keys")
+	} else if cfg.Push.Keys.Public != "" && cfg.Push.Keys.Private != "" {
+		if err := cfg.Push.Keys.Check(); err != nil {
+			l.invalid = append(l.invalid, err.Error())
+		}
+	}
+	cfg.NotificationKey = l.storedKey("NOTIFICATION_KEY")
+}
+
+// storedKey reads a secret that protects stored data or is shared between
+// processes. In development and test a missing one is fixed, not random, so
+// that a restart can still read what it wrote.
+func (l *loader) storedKey(name string) []byte {
+	if l.local() && os.Getenv(name) == "" {
+		sum := sha256.Sum256([]byte("schedora development " + name + ", not a secret"))
+		l.warnings = append(l.warnings, name+" not set; using the development key")
+		return sum[:]
+	}
+	return l.key(name, 32)
 }
 
 func (l *loader) boolean(key string, def bool) bool {

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Mark } from "./Mark";
+
 export interface EmptyStateProps {
   /** Why the list is empty. */
   title: string;
@@ -11,6 +13,7 @@ export interface EmptyStateProps {
 export function EmptyState({ title, children, action }: EmptyStateProps) {
   return (
     <div className="empty-state">
+      <Mark className="status-page__mark" />
       <h2>{title}</h2>
       {children ? <div className="muted">{children}</div> : null}
       {action}

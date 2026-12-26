@@ -2,7 +2,7 @@
 // staff calendars, services, options and policy versions.
 
 import type { components } from "../api/schema";
-import { apiRequest } from "./api";
+import { ApiError, apiRequest } from "./api";
 
 type Schemas = components["schemas"];
 export type Provider = Schemas["Provider"];
@@ -23,6 +23,9 @@ export type PolicyVersion = Schemas["PolicyVersion"];
 export type PoliciesPage = Schemas["PoliciesPageData"];
 export type CreatePolicyRequest = Schemas["CreatePolicyRequest"];
 export type Membership = Schemas["Membership"];
+export type Application = Schemas["Application"];
+export type SetupItem = Schemas["SetupItem"];
+export type BookingLink = Schemas["BookingLink"];
 
 const enc = encodeURIComponent;
 const base = (providerId: string) => `/v1/providers/${enc(providerId)}`;
@@ -39,6 +42,22 @@ export const providerApi = {
       method: "PUT",
       body: { policy_version_id: policyVersionId },
     }),
+
+  /** The latest application, or null before the first one. */
+  application: async (providerId: string) => {
+    try {
+      return await apiRequest<Application>(`${base(providerId)}/application`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  },
+  apply: (providerId: string, body: Schemas["SubmitApplicationRequest"]) =>
+    apiRequest<Application>(`${base(providerId)}/application`, { method: "POST", body }),
+  setup: (providerId: string) => apiRequest<Schemas["SetupChecklist"]>(`${base(providerId)}/setup-checklist`),
+  bookingLink: (providerId: string) => apiRequest<BookingLink>(`${base(providerId)}/booking-link`),
 
   listMembers: (providerId: string) => apiRequest<{ items: Member[] }>(`${base(providerId)}/members`),
   removeMember: (providerId: string, membershipId: string) =>
@@ -58,6 +77,9 @@ export const providerApi = {
       body: { display_name: displayName },
     }),
 
+  setPhoto: (providerId: string, attachmentId: string | null) =>
+    apiRequest<Provider>(`${base(providerId)}/photo`, { method: "PUT", body: { attachment_id: attachmentId } }),
+
   listServices: (providerId: string, includeDeleted = false) =>
     apiRequest<{ items: Service[] }>(
       `${base(providerId)}/services${includeDeleted ? "?include_deleted=true" : ""}`,
@@ -68,11 +90,6 @@ export const providerApi = {
     apiRequest<Service>(`${base(providerId)}/services/${enc(serviceId)}`, { method: "PATCH", body }),
   deleteService: (providerId: string, serviceId: string) =>
     apiRequest<Empty>(`${base(providerId)}/services/${enc(serviceId)}`, { method: "DELETE" }),
-  setServiceStaff: (providerId: string, serviceId: string, staffIds: string[]) =>
-    apiRequest<Service>(`${base(providerId)}/services/${enc(serviceId)}/eligible-staff`, {
-      method: "PUT",
-      body: { staff_ids: staffIds },
-    }),
   createOption: (providerId: string, serviceId: string, body: ServiceOptionRequest) =>
     apiRequest<ServiceOption>(`${base(providerId)}/services/${enc(serviceId)}/options`, { method: "POST", body }),
   updateOption: (providerId: string, serviceId: string, optionId: string, body: Partial<ServiceOptionRequest>) =>

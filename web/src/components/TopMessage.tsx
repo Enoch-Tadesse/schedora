@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 
 import type { TopMessageAction } from "../app/contexts";
 import { messages } from "../lib/messages";
+import { Icon } from "./Icon";
 
 export interface TopMessageProps {
   message: { id: number; text: string; action?: TopMessageAction } | null;
@@ -17,7 +18,7 @@ export function TopMessage({ message, onDone }: TopMessageProps) {
     <div role="status" aria-live="polite" aria-atomic="true">
       {message ? (
         <div className="top-message" key={message.id}>
-          <span className="top-message__sun" aria-hidden="true" />
+          <Icon name="tick" className="top-message__sun" />
           <span className="top-message__text">{message.text}</span>
           {message.action ? (
             <Link className="top-message__action" to={message.action.to} onClick={onDone}>

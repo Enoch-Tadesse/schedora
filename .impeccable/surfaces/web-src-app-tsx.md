@@ -5,24 +5,23 @@ primary_target: "web/src/App.tsx"
 related_targets: ["web/src/styles/tokens.css"]
 ---
 
-# App shell and global surfaces (S03)
+# Schedora web app: full redesign, desktop first
 
-- Scope: web/src app shell, GLB-01 to GLB-07, design tokens, shared components.
-- Mode: Operate.
-- Audience: customers on Android phones outdoors; front desks indoors all day; admins on desktop.
-- Job: every global rule (errors, retries, offline, update, time, money) implemented once, so feature stages only build screens.
-- Constraints: UI_FLOW_SPEC §2, TSP Appendix C (rewritten from this direction), PRODUCT.md, WCAG 2.2 AA, 44px targets, low-bandwidth mode.
+- Scope: every screen of web/src, the design tokens, shared components, demo photos.
+- Mode: Operate for the app; Persuade for the home page.
+- Audience: customers comparing and booking; front desks with the calendar open all day; administrators.
+- Constraints: PRODUCT.md, WCAG 2.2 AA, 44px targets, low-bandwidth mode, strict content security policy, shadcn/ui.
 
 ## Direction contract
 
-THESIS: Schedora is the calm moment before an appointment: a navy-to-blue dusk with one orange sun that only ever marks "now" or "chosen". It refuses the grey SaaS sidebar shell where colour is an afterthought.
+THESIS: Schedora is a cut dragon fruit on stone: one loud skin colour that always means "go", olive for the people doing the work, and calm white space where the times are. It refuses the phone column stranded on a wide screen.
 
-OWN-WORLD: Midnight navy #0E1836 owns the header band and the dark theme ground; dark blue #2F5FA7 carries primary actions and links; sunset orange #FF6B35 is reserved for the current time, the selected day or slot, and the one thing to look at. Light content surfaces are a cool blue-tinted white. Onest throughout, tight 1.2 scale, rank by weight. Pills for small controls, 16px cards, borders not shadows.
+OWN-WORLD: Pitaya #BD1150, leaf #3B441A with bright leaf #C3D15C, white flesh, seed #201619, warm stone #FAF7F4. Onest, large and tight for titles. Real photos of hands, tools and rooms. One long curve on the home photo.
 
-STORY: The visitor sees where they are (area, business, page), what the app is doing (loading, offline, updating), and the one action to take next, then gets on with booking or running the day.
+STORY: Say what you need, compare places beside a map, pick a time beside a running summary; the desk sees the same bookings as blocks of time.
 
-FIRST VIEWPORT: A navy dusk band across the top holding the Schedora wordmark, the area label and the menu control (44px), with a soft blue glow low in the band and a small orange sun dot in the wordmark. Below it the content region on the light surface, max 720px for customers and 1280px for provider and admin. Global banners slot between band and content. The top message drops from under the band.
+FIRST VIEWPORT: Full pitaya with the header merged in, the headline at left, a photo entering behind a long curve, and a white search card at right with six round category buttons, the area, a name field and Search.
 
-FORM: Addis at dusk, impeccable's pick, list position 1 of 7; seed:417cc9c54a378ce1. Raises kept from declined challengers: split-flap board (columns never move), character catalogue (finished items go grey), timetable rack (rank by weight, not size).
+FORM: seed: none (pinned). The owner's words: "take inspiration color from the nature of here", "make sure it is super smooth, clear, no AI slop", "make desktop size your priority!" Structure inspired by a ski booking design the owner linked: photo hero with a search card, results beside a map.
 
 FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"

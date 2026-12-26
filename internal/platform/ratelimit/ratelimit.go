@@ -128,6 +128,25 @@ func (l *Limiter) Allow(ctx context.Context, limit Limit, subject string) (Decis
 	return Decision{Allowed: true, Limit: limit.Capacity, Remaining: limit.Capacity}, nil
 }
 
+// giveBack returns one token to a bucket that still exists, up to its capacity.
+var giveBack = redis.NewScript(`
+local tokens = tonumber(redis.call('HGET', KEYS[1], 't'))
+if tokens ~= nil then
+  redis.call('HSET', KEYS[1], 't', tostring(math.min(tonumber(ARGV[1]), tokens + 1)))
+end
+return 0
+`)
+
+// GiveBack undoes one Allow, for limits that count only what succeeded. While
+// Redis is down there is nothing to undo.
+func (l *Limiter) GiveBack(ctx context.Context, limit Limit, subject string) {
+	ctx, cancel := context.WithTimeout(ctx, RedisTimeout)
+	defer cancel()
+	if err := giveBack.Run(ctx, l.redis, []string{l.prefix + limit.Name + ":" + subject}, limit.Capacity).Err(); err != nil {
+		l.logger.WarnContext(ctx, "rate limit not given back", "limit", limit.Name, "error", err)
+	}
+}
+
 type bucket struct {
 	tokens float64
 	ts     int64

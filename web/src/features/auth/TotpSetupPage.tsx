@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { Input } from "@/components/ui/input";
+import { Notice } from "../../components/Notice";
+import { Button } from "../../components/Button";
 import { ApiError, authApi, sanitizeReturnTo, type TOTPEnrollData } from "../../lib/api";
 import { encodeQrMatrix, qrMatrixToSvgPath } from "./qr";
 import { RecoveryCodesModal } from "./RecoveryCodesModal";
@@ -116,9 +119,9 @@ export function TotpSetupPage({ showNotice }: TotpSetupPageProps) {
       </header>
 
       {enrollError ? (
-        <p role="alert" className="notice notice--danger">
+        <Notice tone="danger" role="alert">
           {enrollError}
-        </p>
+        </Notice>
       ) : null}
 
       {enrollData ? (
@@ -150,9 +153,9 @@ export function TotpSetupPage({ showNotice }: TotpSetupPageProps) {
           <label className="field__label" htmlFor="totp-setup-code">
             6-digit code
           </label>
-          <input
+          <Input
             id="totp-setup-code"
-            className="field__input tabular"
+            className="tabular"
             aria-invalid={fieldError ? true : undefined}
             aria-describedby={fieldError ? "totp-setup-error" : undefined}
             inputMode="numeric"
@@ -167,14 +170,14 @@ export function TotpSetupPage({ showNotice }: TotpSetupPageProps) {
             </p>
           ) : null}
         </div>
-        <button
-          className="button button--primary button--block"
+        <Button
+          block
           type="submit"
           disabled={submitting || !enrollData}
           aria-busy={submitting || undefined}
         >
           Verify
-        </button>
+        </Button>
       </form>
 
       {recoveryCodes ? (

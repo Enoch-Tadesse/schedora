@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/netip"
 	"time"
@@ -65,8 +66,8 @@ type TokenPair struct {
 	ExpiresAt    time.Time
 }
 
-// TombstoneDetection records carried strikes detected on first sign-in (S02-AC5;
-// strike row insertion is wired in S06-T03).
+// TombstoneDetection records carried strikes detected on first sign-in
+// (S02-AC5); restoreStrikes writes them to the new account.
 type TombstoneDetection struct {
 	Matched        bool
 	ActiveStrikes  int
@@ -342,6 +343,11 @@ func (s *AuthService) linkIdentity(ctx context.Context, userID string, p domaina
 			}); err != nil {
 				return err
 			}
+			if err := q.SyncSelfAttendee(ctx, sqlcgen.SyncSelfAttendeeParams{
+				UserID: userID, Now: repository.Timestamptz(now),
+			}); err != nil {
+				return err
+			}
 		}
 		if p == domainauth.ProviderGoogle && claims.EmailVerified && claims.Email != "" {
 			if err := q.UpdateUserLinkedGoogle(ctx, sqlcgen.UpdateUserLinkedGoogleParams{
@@ -440,7 +446,20 @@ func (s *AuthService) signInWithClaims(
 			}); err != nil {
 				return err
 			}
+			if err := q.CreateSelfAttendee(ctx, sqlcgen.CreateSelfAttendeeParams{
+				ID:            id.New(id.AttendeeProfile),
+				DisplayName:   displayName,
+				PhoneE164:     repository.OptionalText(claims.PhoneE164),
+				PhoneVerified: claims.PhoneVerified,
+				OwnerUserID:   pgtype.Text{String: userID, Valid: true},
+				Now:           repository.Timestamptz(now),
+			}); err != nil {
+				return err
+			}
 			if tombstone.Matched {
+				if err := restoreStrikes(ctx, q, userID, tombstone, now); err != nil {
+					return err
+				}
 				s.d.Logger.InfoContext(ctx, "identity tombstone matched on first sign-in",
 					"user_id", userID, "active_strikes", tombstone.ActiveStrikes,
 					"was_under_review", tombstone.WasUnderReview)
@@ -489,7 +508,7 @@ func (s *AuthService) signInWithClaims(
 				}
 				if !seenDevice {
 					newDeviceAlert = true
-					if _, err := s.d.Outbox.Write(ctx, tx, "user", userID, nil, "account.new_device", map[string]any{
+					if _, err := s.d.Outbox.Write(ctx, tx, "user", userID, nil, EventNewDevice, map[string]any{
 						"user_id":      userID,
 						"device_label": deviceLabel,
 						"ip_prefix":    ipPrefix.String(),
@@ -529,6 +548,25 @@ func (s *AuthService) signInWithClaims(
 			ExpiresAt:    now.Add(domainauth.AccessTokenTTL),
 		},
 	}, nil
+}
+
+// restoreStrikes recreates the active strikes a deleted account carried, with
+// their original expiry, so deleting an account cannot clear penalties.
+func restoreStrikes(ctx context.Context, q *sqlcgen.Queries, userID string, t TombstoneDetection, now time.Time) error {
+	if t.LatestExpiry == nil {
+		return nil
+	}
+	for range t.ActiveStrikes {
+		if err := q.InsertCarriedOverStrike(ctx, sqlcgen.InsertCarriedOverStrikeParams{
+			ID:        id.New(id.Strike),
+			UserID:    userID,
+			ExpiresAt: repository.Timestamptz(*t.LatestExpiry),
+			Now:       repository.Timestamptz(now),
+		}); err != nil {
+			return fmt.Errorf("restore carried-over strike: %w", err)
+		}
+	}
+	return nil
 }
 
 func (s *AuthService) detectTombstone(ctx context.Context, p domainauth.Provider, claims oidc.Claims, now time.Time) (TombstoneDetection, error) {
@@ -1037,6 +1075,11 @@ func (s *AuthService) UpdateMe(ctx context.Context, userID string, in UpdateMeIn
 			UpdatedAt:        repository.Timestamptz(now),
 		})
 		if err != nil {
+			return err
+		}
+		if err := q.SyncSelfAttendee(ctx, sqlcgen.SyncSelfAttendeeParams{
+			UserID: userID, Now: repository.Timestamptz(now),
+		}); err != nil {
 			return err
 		}
 		ids, err := q.ListIdentitiesByUser(ctx, userID)

@@ -11,7 +11,7 @@ Schedora is a mobile-first booking marketplace for Ethiopia. Customers find salo
 
 - Backend: Go 1.25+, `chi`, `pgx` v5, `sqlc`, `goose`, `oapi-codegen`, `log/slog`.
 - Database: PostgreSQL 17 with PostGIS, `btree_gist`, `pg_trgm`. Redis 7 for availability cache and rate limits only. MinIO (S3-compatible) for uploads.
-- Frontend: React 19, TypeScript 5, Vite, TanStack Query, React Router, Workbox, Leaflet. Package manager: **npm** (lockfile committed).
+- Frontend: React 19, TypeScript 5, Vite, TanStack Query, React Router, Workbox, Leaflet, Tailwind CSS 4 and shadcn/ui (components in `web/src/components/ui`, themed by the design tokens). Package manager: **npm** (lockfile committed).
 - Auth: Telegram and Google OIDC (`coreos/go-oidc`), TOTP (`pquerna/otp`). Push: `webpush-go`.
 - Tests: Go `testing`, `testcontainers-go`, k6, Vitest, Testing Library, Playwright, axe-core, Lighthouse CI.
 
@@ -19,7 +19,7 @@ Schedora is a mobile-first booking marketplace for Ethiopia. Customers find salo
 - ORMs (GORM, ent, Bun) or query builders. Write SQL in `sqlc` query files.
 - SMS, email or Telegram messaging, passwords or OTP. Notifications are inbox plus Web Push only; sign-in is Telegram or Google only.
 - Third-party analytics, SaaS error trackers, Firebase, Google Maps SDK, or any service that sends personal data abroad (data residency is an open legal decision).
-- Redux, moment.js, axios, or a heavy UI kit. Use the generated API client (fetch) and CSS variables from the design tokens.
+- Redux, moment.js, axios, or a second UI kit. Use the generated API client (fetch), shadcn/ui and CSS variables from the design tokens. Radix Dialog and Sheet inject style tags that the content security policy blocks: use `Modal` and `AppMenu`.
 - New dependencies without asking first.
 
 ## Repository map

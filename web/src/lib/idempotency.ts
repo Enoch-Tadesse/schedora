@@ -30,11 +30,17 @@ export function isRetryable(error: unknown): boolean {
 
 export class ActionKey {
   private key: string | null = null;
+  private content = "";
 
-  /** The key for the current attempt; the same value until settled. */
-  current(): string {
-    if (!this.key) {
+  /**
+   * The key for the current attempt; the same value until settled. The server
+   * refuses a key that comes back with another body, so an unanswered attempt
+   * whose content has been edited since is a new action.
+   */
+  current(content = ""): string {
+    if (!this.key || this.content !== content) {
       this.key = newKey();
+      this.content = content;
     }
     return this.key;
   }
@@ -52,9 +58,13 @@ export class ActionKey {
 }
 
 /** Runs one attempt of an action with its key, settling the key from the outcome. */
-export async function runWithKey<T>(key: ActionKey, attempt: (idempotencyKey: string) => Promise<T>): Promise<T> {
+export async function runWithKey<T>(
+  key: ActionKey,
+  attempt: (idempotencyKey: string) => Promise<T>,
+  content?: string,
+): Promise<T> {
   try {
-    const result = await attempt(key.current());
+    const result = await attempt(key.current(content));
     key.settle();
     return result;
   } catch (error) {

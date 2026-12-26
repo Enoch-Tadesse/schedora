@@ -1,0 +1,58 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 03:00 in Addis Ababa
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # NFR-009: exactly one success in 100 of 100 runs.
+  concurrency:
+    name: Concurrency suite, 100 iterations
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          check-latest: true
+      - run: go test -race -run Concurrency -count=100 -timeout 80m ./internal/...
+
+  # NFR-001: booking write p95 <= 300 ms on the seed dataset.
+  load:
+    name: Booking latency (k6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          check-latest: true
+      - name: Start the stack
+        run: |
+          go install github.com/pressly/goose/v3/cmd/goose@latest
+          cp .env.example .env
+          docker compose up -d --wait postgres redis minio fakeoidc
+          set -a && . ./.env.example && set +a
+          goose -dir migrations postgres "$DATABASE_URL" up
+          go run ./cmd/seed
+          go build -o "$RUNNER_TEMP/api" ./cmd/api
+          SIGNIN_RATE_LIMIT_PER_MINUTE=1000 nohup "$RUNNER_TEMP/api" > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 60); do
+            curl -sf http://127.0.0.1:8080/readyz > /dev/null && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/api.log"
+          exit 1
+      - name: k6
+        run: |
+          docker run --rm --network host -v "$PWD/tests/load:/load:ro" \
+            grafana/k6:2.4.0 run /load/booking.js
+      - name: API log
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log" || true

@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 
+import { Notice } from "../../components/Notice";
 import { roleLabels } from "../../app/areas";
 import { useTopMessage } from "../../app/contexts";
 import { ActionError } from "../../components/ActionError";
@@ -173,7 +174,7 @@ function RemoveMemberModal({
       </p>
       {member.staff_id ? <p className="muted">{messages.staffCalendarStays}</p> : null}
       {conflict ? (
-        <p className="notice notice--danger" role="alert">
+        <Notice tone="danger" role="alert">
           {conflict}
           {member.staff_id && conflict === messages.futureBookingsExist ? (
             <>
@@ -181,7 +182,7 @@ function RemoveMemberModal({
               <Link to={`/business/team/staff/${encodeURIComponent(member.staff_id)}`}>Open their calendar</Link>
             </>
           ) : null}
-        </p>
+        </Notice>
       ) : (
         <ActionError failure={write.failure} />
       )}
@@ -254,62 +255,64 @@ function Team({ providerId }: { providerId: string }) {
         <h1>Team</h1>
       </header>
 
-      <section className="card stack" aria-labelledby="staff-heading">
-        <h2 id="staff-heading">Staff calendars</h2>
-        <QueryView query={staff} home="/business/calendar">
-          {(items) =>
-            items.length === 0 ? (
-              <p className="muted">Add a calendar for each person who serves customers.</p>
-            ) : (
+      <div className="columns columns--wide">
+        <section className="card stack" aria-labelledby="staff-heading">
+          <h2 id="staff-heading">Staff calendars</h2>
+          <QueryView query={staff} home="/business/calendar">
+            {(items) =>
+              items.length === 0 ? (
+                <p className="muted">Add a calendar for each person who serves customers.</p>
+              ) : (
+                <ul className="list">
+                  {items.map((s) => (
+                    <li key={s.id} className="list__row">
+                      <div className="list__main">
+                        <Link to={`/business/team/staff/${encodeURIComponent(s.id)}`}>
+                          <strong>{s.display_name}</strong>
+                        </Link>
+                        <span className="small muted">
+                          {s.membership_id ? `Linked to ${memberName(s.membership_id) ?? "a member"}` : "Not linked"},{" "}
+                          {s.service_ids.length} {s.service_ids.length === 1 ? "service" : "services"}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )
+            }
+          </QueryView>
+          <AddStaffForm providerId={providerId} />
+        </section>
+
+        <section className="card stack" aria-labelledby="members-heading">
+          <h2 id="members-heading">Members</h2>
+          <QueryView query={members} home="/business/calendar">
+            {(items) => (
               <ul className="list">
-                {items.map((s) => (
-                  <li key={s.id} className="list__row">
+                {items.map((m) => (
+                  <li key={m.membership_id} className="list__row">
                     <div className="list__main">
-                      <Link to={`/business/team/staff/${encodeURIComponent(s.id)}`}>
-                        <strong>{s.display_name}</strong>
-                      </Link>
-                      <span className="small muted">
-                        {s.membership_id ? `Linked to ${memberName(s.membership_id) ?? "a member"}` : "Not linked"},{" "}
-                        {s.service_ids.length} {s.service_ids.length === 1 ? "service" : "services"}
-                      </span>
+                      <strong>
+                        {m.user.display_name}
+                        {m.user.id === me.data?.id ? " (you)" : ""}
+                      </strong>
+                      <span className="small muted">{roleLabels[m.role]}</span>
                     </div>
+                    <Button variant="quiet" onClick={() => setRemoving(m)}>
+                      Remove
+                    </Button>
                   </li>
                 ))}
               </ul>
-            )
-          }
-        </QueryView>
-        <AddStaffForm providerId={providerId} />
-      </section>
-
-      <section className="card stack" aria-labelledby="members-heading">
-        <h2 id="members-heading">Members</h2>
-        <QueryView query={members} home="/business/calendar">
-          {(items) => (
-            <ul className="list">
-              {items.map((m) => (
-                <li key={m.membership_id} className="list__row">
-                  <div className="list__main">
-                    <strong>
-                      {m.user.display_name}
-                      {m.user.id === me.data?.id ? " (you)" : ""}
-                    </strong>
-                    <span className="small muted">{roleLabels[m.role]}</span>
-                  </div>
-                  <Button variant="quiet" onClick={() => setRemoving(m)}>
-                    Remove
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </QueryView>
-        <div className="cluster">
-          <Button onClick={() => setInviting(true)} disabled={!staff.data}>
-            Invite a member
-          </Button>
-        </div>
-      </section>
+            )}
+          </QueryView>
+          <div className="cluster">
+            <Button onClick={() => setInviting(true)} disabled={!staff.data}>
+              Invite a member
+            </Button>
+          </div>
+        </section>
+      </div>
 
       {inviting && staff.data ? (
         <InviteModal providerId={providerId} staff={staff.data} onClose={() => setInviting(false)} />

@@ -1,0 +1,54 @@
+# On top of compose.yaml: a public demo with sample data and one-click accounts.
+# Anyone can sign in as anyone, so never use it next to real data.
+x-demo: &demo-env
+  # Sample data and the stand-in for sign-in exist only in development mode.
+  APP_ENV: development
+  COOKIE_SECURE: "true"
+  GOOGLE_OIDC_ISSUER: https://${DOMAIN}/demo-sign-in
+  TELEGRAM_OIDC_ISSUER: https://${DOMAIN}/demo-sign-in
+  FAKEPUSH_URL: http://fakepush:8091
+
+services:
+  caddy:
+    networks:
+      default:
+        # The API finds the sign-in service under its public address.
+        aliases: ["${DOMAIN}"]
+
+  api:
+    environment: *demo-env
+
+  worker:
+    environment: *demo-env
+    depends_on:
+      # Its month of old bookings must not reach the inboxes as news.
+      demo: { condition: service_completed_successfully }
+
+  fakeoidc:
+    build:
+      context: ../..
+      dockerfile: internal/testutil/fakeoidc/Dockerfile
+    image: schedora-demo-sign-in
+    restart: unless-stopped
+    environment:
+      FAKEOIDC_ADDR: ":8090"
+      FAKEOIDC_ISSUER: https://${DOMAIN}/demo-sign-in
+
+  fakepush:
+    build:
+      context: ../..
+      dockerfile: internal/testutil/fakepush/Dockerfile
+    image: schedora-demo-push
+    restart: unless-stopped
+    environment:
+      FAKEPUSH_ADDR: ":8091"
+
+  demo:
+    extends:
+      file: compose.yaml
+      service: migrate
+    environment: *demo-env
+    command: ["sh", "-c", "seed && seed demo"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      bucket: { condition: service_completed_successfully }

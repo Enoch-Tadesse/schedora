@@ -1,2 +1,6 @@
 # Synthetic token in the S01-AC9 log redaction test, not a real secret.
 47bb03c899bc9cbecbe560654fc2fc6944cf9f03:internal/delivery/http/middleware_test.go:generic-api-key:278
+# Two-step secret of the made-up demo accounts, public on purpose.
+319898496347a1d37090daeaa89587f65e1f1ebd:internal/testutil/fakeoidc/server/demo.go:generic-api-key:32
+# Made-up browser push key in the booking load test.
+9299da0cae68974ac39474f206ec5900d5d57570:tests/load/booking.js:generic-api-key:25

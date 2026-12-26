@@ -98,10 +98,17 @@ export function ConnectivityProvider({ children }: { children: ReactNode }) {
     wasOnline.current = online;
   }, [online, queryClient]);
 
-  // The browser says it is online but the API is down: probe until it answers.
+  // The browser says it is online but the API is down: probe until it answers,
+  // and at once when the network has just returned.
+  const networkWasUp = useRef(networkUp);
   useEffect(() => {
+    const returned = networkUp && !networkWasUp.current;
+    networkWasUp.current = networkUp;
     if (apiUp || !networkUp) {
       return;
+    }
+    if (returned) {
+      void queryClient.refetchQueries({ type: "active" });
     }
     const timer = window.setInterval(() => {
       void queryClient.refetchQueries({ type: "active" });

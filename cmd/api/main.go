@@ -25,7 +25,9 @@ import (
 	"github.com/schedora/schedora/internal/platform/cursor"
 	"github.com/schedora/schedora/internal/platform/metrics"
 	"github.com/schedora/schedora/internal/platform/oidc"
+	"github.com/schedora/schedora/internal/platform/push"
 	"github.com/schedora/schedora/internal/platform/ratelimit"
+	"github.com/schedora/schedora/internal/platform/storage"
 	"github.com/schedora/schedora/internal/repository"
 	"github.com/schedora/schedora/internal/usecase"
 )
@@ -53,7 +55,7 @@ func run() error {
 	m := metrics.NewApp()
 	clk := clock.System{}
 
-	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole)
+	pool, err := repository.NewPool(ctx, cfg.DatabaseURL, cfg.DBAppRole, repository.StatementTimeout)
 	if err != nil {
 		return err
 	}
@@ -110,13 +112,49 @@ func run() error {
 		Cache:  availcache.New(rdb, ""),
 	})
 
+	bookingSvc := usecase.NewBookingService(usecase.BookingDeps{
+		DB:                     db,
+		Clock:                  clk,
+		Logger:                 logger,
+		Settings:               settings,
+		Cursors:                cursorSigner,
+		APIBaseURL:             cfg.APIBaseURL,
+		WebBaseURL:             cfg.WebBaseURL,
+		VerifiedPhoneAvailable: cfg.Features.VerifiedPhoneRequirement,
+	})
+
+	files, err := storage.Open(cfg.Storage, clk)
+	if err != nil {
+		return err
+	}
+
+	if cfg.AppEnv == platform.EnvDevelopment {
+		if err := files.CreateBucket(ctx); err != nil {
+			logger.Warn("uploads will fail until the bucket exists", "bucket", cfg.Storage.Bucket, "error", err)
+		}
+	}
+
+	pushSigner, err := push.NewSigner(cfg.NotificationKey)
+	if err != nil {
+		return err
+	}
 	server := deliveryhttp.NewServer(deliveryhttp.ServerDeps{
+		Notifications: usecase.NewNotificationService(usecase.NotificationDeps{
+			DB: db, Clock: clk, Cursors: cursorSigner, Signer: pushSigner, PublicKey: cfg.Push.Keys.Public,
+			Endpoints: push.Endpoints{AllowFake: cfg.Push.FakeURL != ""}, Bookings: bookingSvc,
+		}),
+		Attachments:  usecase.NewAttachmentService(db, clk, files),
+		Search:       usecase.NewSearchService(db, clk, cursorSigner),
+		Admin:        usecase.NewAdminService(usecase.AdminDeps{DB: db, Clock: clk, Cursors: cursorSigner}),
 		Logger:       logger,
 		Postgres:     deliveryhttp.PingFunc(pool.Ping),
 		Redis:        deliveryhttp.PingFunc(func(ctx context.Context) error { return rdb.Ping(ctx).Err() }),
 		Auth:         authSvc,
 		Providers:    providerSvc,
 		Availability: availabilitySvc,
+		Bookings:     bookingSvc,
+		Idempotency:  deliveryhttp.NewIdempotencyRunner(repository.NewIdempotencyStore(db), logger),
+		Limiter:      limiter,
 		CookieSecure: cfg.CookieSecure,
 		WebBaseURL:   cfg.WebBaseURL,
 	})
@@ -124,13 +162,13 @@ func run() error {
 		Logger:      logger,
 		Metrics:     m,
 		CORSOrigins: cfg.CORSOrigins,
+		TrustProxy:  cfg.TrustProxy,
 		MinVersion: func(ctx context.Context) (string, error) {
 			s, err := settings.Get(ctx)
 			return s.MinSupportedAppVersion, err
 		},
-		Limiter: limiter,
-		RouteLimits: deliveryhttp.AuthRateLimitsWithSignin(cfg.SigninRateLimitPerMinute).
-			Merge(deliveryhttp.AvailabilityRateLimits()),
+		Limiter:     limiter,
+		RouteLimits: deliveryhttp.DefaultRouteLimits(cfg.SigninRateLimitPerMinute),
 		JWT:         jwtMgr,
 		Clock:       clk,
 		TouchActive: authSvc.TouchLastActive,

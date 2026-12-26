@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 
+import { Mark } from "../../components/Mark";
+import { Notice } from "../../components/Notice";
+import { ButtonAnchor } from "../../components/Button";
 import { sanitizeReturnTo } from "../../lib/api";
 import { useMe } from "./useAuth";
 
@@ -28,29 +31,30 @@ export function SignInPage({ sessionRevoked = false, onClearSessionRevoked }: Si
   const encodedReturn = encodeURIComponent(returnTo);
 
   return (
-    <div className="page page--narrow">
+    <div className="mx-auto grid w-full max-w-md gap-6 rounded-2xl sm:border sm:bg-card sm:p-10 lg:my-10">
       <header className="page__header">
+        <Mark className="mb-3 h-16 justify-self-start" />
         <h1>Sign in</h1>
         <p className="page__lede">Continue with your Telegram or Google account to sign in to Schedora.</p>
       </header>
 
       {showRevokedNotice ? (
-        <p role="alert" className="notice notice--warning">
+        <Notice tone="warning" role="alert">
           You were signed out. Sign in again.
-        </p>
+        </Notice>
       ) : null}
 
       <div className="stack">
-        <a className="button button--primary button--block" href={`/v1/auth/telegram/start?return_to=${encodedReturn}`}>
+        <ButtonAnchor variant="primary" block href={`/v1/auth/telegram/start?return_to=${encodedReturn}`}>
           Continue with Telegram
-        </a>
+        </ButtonAnchor>
         <p className="small muted">
           Signing in with Telegram also verifies your phone number.
         </p>
 
-        <a className="button button--secondary button--block" href={`/v1/auth/google/start?return_to=${encodedReturn}`}>
+        <ButtonAnchor block href={`/v1/auth/google/start?return_to=${encodedReturn}`}>
           Continue with Google
-        </a>
+        </ButtonAnchor>
       </div>
 
       <p className="small muted">

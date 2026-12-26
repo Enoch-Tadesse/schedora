@@ -3,8 +3,10 @@ package http
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -29,24 +31,39 @@ func (f PingFunc) Ping(ctx context.Context) error { return f(ctx) }
 
 // Server implements the generated OpenAPI ServerInterface.
 type Server struct {
-	logger       *slog.Logger
-	postgres     Pinger
-	redis        Pinger
-	auth         *usecase.AuthService
-	providers    *usecase.ProviderService
-	availability *usecase.AvailabilityService
-	cookieSecure bool
-	webBaseURL   string
+	logger        *slog.Logger
+	postgres      Pinger
+	redis         Pinger
+	auth          *usecase.AuthService
+	providers     *usecase.ProviderService
+	availability  *usecase.AvailabilityService
+	bookings      *usecase.BookingService
+	attachments   *usecase.AttachmentService
+	search        *usecase.SearchService
+	notifications *usecase.NotificationService
+	admin         *usecase.AdminService
+	idempotency   *IdempotencyRunner
+	limiter       Limiter
+	cookieSecure  bool
+	webBaseURL    string
 }
 
 // ServerDeps are the dependencies of the API handlers.
 type ServerDeps struct {
-	Logger       *slog.Logger
-	Postgres     Pinger
-	Redis        Pinger
-	Auth         *usecase.AuthService
-	Providers    *usecase.ProviderService
-	Availability *usecase.AvailabilityService
+	Logger        *slog.Logger
+	Postgres      Pinger
+	Redis         Pinger
+	Auth          *usecase.AuthService
+	Providers     *usecase.ProviderService
+	Availability  *usecase.AvailabilityService
+	Bookings      *usecase.BookingService
+	Attachments   *usecase.AttachmentService
+	Search        *usecase.SearchService
+	Notifications *usecase.NotificationService
+	Admin         *usecase.AdminService
+	Idempotency   *IdempotencyRunner
+	// Limiter counts what only a handler can attribute; nil means no limit.
+	Limiter      Limiter
 	CookieSecure bool
 	WebBaseURL   string
 }
@@ -58,14 +75,21 @@ func NewServer(d ServerDeps) *Server {
 		logger = slog.New(slog.DiscardHandler)
 	}
 	return &Server{
-		logger:       logger,
-		postgres:     d.Postgres,
-		redis:        d.Redis,
-		auth:         d.Auth,
-		providers:    d.Providers,
-		availability: d.Availability,
-		cookieSecure: d.CookieSecure,
-		webBaseURL:   d.WebBaseURL,
+		logger:        logger,
+		postgres:      d.Postgres,
+		redis:         d.Redis,
+		auth:          d.Auth,
+		providers:     d.Providers,
+		availability:  d.Availability,
+		bookings:      d.Bookings,
+		attachments:   d.Attachments,
+		search:        d.Search,
+		notifications: d.Notifications,
+		admin:         d.Admin,
+		idempotency:   d.Idempotency,
+		limiter:       d.Limiter,
+		cookieSecure:  d.CookieSecure,
+		webBaseURL:    d.WebBaseURL,
 	}
 }
 
@@ -96,6 +120,8 @@ func (s *Server) GetReadyz(w http.ResponseWriter, r *http.Request) {
 
 // RouterOptions configure the middleware stack.
 type RouterOptions struct {
+	// TrustProxy is set when only a reverse proxy can reach the API.
+	TrustProxy  bool
 	Logger      *slog.Logger
 	Metrics     *metrics.App
 	CORSOrigins []string
@@ -120,12 +146,16 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 		logger = slog.New(slog.DiscardHandler)
 	}
 	r := chi.NewRouter()
+	if o.TrustProxy {
+		r.Use(TrustProxy)
+	}
 	r.Use(
 		WithRequestID,
 		AccessLog(logger, o.Metrics),
 		Recover(logger),
+		SecurityHeaders,
 		CORS(o.CORSOrigins),
-		BodyLimit(MaxBodyBytes, logger),
+		bodyLimits(logger),
 		Compress,
 	)
 	if o.MinVersion != nil {
@@ -139,6 +169,8 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 		WriteError(w, req, logger, errs.New(errs.NotFound))
 	})
 
+	// In the order they run: the limiter counts per account or session, so it
+	// needs the caller that authentication finds.
 	var routeMW []MiddlewareFunc
 	if o.JWT != nil {
 		routeMW = append(routeMW, MiddlewareFunc(OptionalAuthenticate(o.JWT, o.Clock, o.TouchActive)))
@@ -146,10 +178,18 @@ func NewRouter(server ServerInterface, o RouterOptions) chi.Router {
 	if o.Limiter != nil && len(o.RouteLimits) > 0 {
 		routeMW = append(routeMW, MiddlewareFunc(RateLimit(o.Limiter, o.RouteLimits, logger)))
 	}
+	// The generated router wraps in list order, which runs the last one first.
+	generatedMW := slices.Clone(routeMW)
+	slices.Reverse(generatedMW)
 	HandlerWithOptions(server, ChiServerOptions{
 		BaseRouter:  r,
-		Middlewares: routeMW,
+		Middlewares: generatedMW,
 		ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, err error) {
+			var missing *RequiredHeaderError
+			if errors.As(err, &missing) && missing.ParamName == "Idempotency-Key" {
+				WriteError(w, req, logger, errs.New(errs.IdempotencyKeyRequired))
+				return
+			}
 			WriteError(w, req, logger, errs.New(errs.ValidationFailed).Wrap(err))
 		},
 	})

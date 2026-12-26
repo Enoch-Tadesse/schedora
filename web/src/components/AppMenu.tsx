@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef } from "react";
 import { useIsMutating } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { areaHome, areaLabels, menuModel, roleLabels, type Area } from "../app/areas";
+import { areaHome, areaLabels, businessHome, menuModel, roleLabels, type Area } from "../app/areas";
 import { useLowBandwidth } from "../app/contexts";
 import { useLogout, useMe, useMemberships } from "../features/auth/useAuth";
+import { useUnread } from "../features/notifications/useUnread";
 import type { Membership } from "../lib/api";
-import { messages } from "../lib/messages";
-import { Button } from "./Button";
+import { fillMessage, messages } from "../lib/messages";
+import { Button, ButtonLink } from "./Button";
 import { Icon } from "./Icon";
 import { Skeleton } from "./Skeleton";
 
@@ -37,6 +38,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
   const location = useLocation();
   const { data: user } = useMe();
   const memberships = useMemberships(Boolean(user) && (open || area === "provider"));
+  const unread = useUnread(Boolean(user) && open);
   const logout = useLogout(showNotice);
   const writesInFlight = useIsMutating() > 0;
   const { enabled: lowBandwidth, setEnabled: setLowBandwidth } = useLowBandwidth();
@@ -87,9 +89,9 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
   const go = useCallback(
     (to: string) => {
       onOpenChange(false);
-      navigate(to, { replace: menuEntryIsCurrent() });
+      navigate(to, { replace: menuEntryIsCurrent(), state: { area } });
     },
-    [navigate, onOpenChange],
+    [area, navigate, onOpenChange],
   );
 
   const signInTarget = location.pathname.startsWith("/sign-in")
@@ -145,7 +147,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
                   type="button"
                   className="segmented__option"
                   aria-pressed={candidate === area}
-                  onClick={() => go(areaHome[candidate])}
+                  onClick={() => go(candidate === "provider" ? businessHome(selected) : areaHome[candidate])}
                 >
                   {areaLabels[candidate]}
                 </button>
@@ -176,7 +178,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
                       aria-current={m.provider.id === selected?.provider.id ? "true" : undefined}
                       onClick={() => {
                         onSelectProvider(m.provider.id);
-                        go(areaHome.provider);
+                        go(businessHome(m));
                       }}
                     >
                       <Icon name="store" />
@@ -207,6 +209,9 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
                 >
                   <Icon name={destination.icon} />
                   {destination.label}
+                  {destination.to === "/inbox" && unread > 0 ? (
+                    <span className="count">{fillMessage(messages.unreadCount, { count: unread })}</span>
+                  ) : null}
                 </Link>
               </li>
             ))}
@@ -262,8 +267,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
             {messages.signOut}
           </Button>
         ) : (
-          <Link
-            className="button button--primary button--block"
+          <ButtonLink block
             to={signInTarget}
             onClick={(event) => {
               event.preventDefault();
@@ -272,7 +276,7 @@ export function AppMenu({ open, onOpenChange, area, selected, onSelectProvider, 
           >
             <Icon name="signIn" />
             {messages.signIn}
-          </Link>
+          </ButtonLink>
         )}
       </div>
     </dialog>

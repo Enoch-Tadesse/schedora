@@ -75,6 +75,8 @@ const (
 	AnyMember Access = iota + 1
 	// OwnerOnly lets owners in; everyone else gets 404.
 	OwnerOnly
+	// DeskOnly lets owners and receptionists in.
+	DeskOnly
 )
 
 // Member is the caller's live membership, resolved on every provider request.
@@ -89,65 +91,75 @@ type Member struct {
 // IsOwner reports whether the member is an owner.
 func (m Member) IsOwner() bool { return m.Role == provider.RoleOwner }
 
-// errMFANeeded marks an owner without a recent TOTP check; inProvider turns it
+// errMFANeeded marks an owner without a recent TOTP check; inProviderTx turns it
 // into 401 MFA_REQUIRED with details.enrolled once the transaction is closed.
 var errMFANeeded = errors.New("usecase: owner needs a recent two-step verification")
 
-// inProvider is the membership resolver (S04-T03). It opens a provider-scoped
-// transaction, reads the caller's live membership for providerID, applies the
-// role rule and the owner MFA rule, narrows staff-role callers to their own
-// calendar, then runs fn. Callers outside the rule get 404 NOT_FOUND.
-func (s *ProviderService) inProvider(ctx context.Context, c Caller, providerID string, access Access, fn func(ctx context.Context, tx pgx.Tx, m Member) error) error {
+// resolveMember is the membership resolver (S04-T03). Inside a provider-scoped
+// transaction it reads the caller's live membership for providerID, applies
+// the role rule and the owner MFA rule, and narrows staff-role callers to
+// their own calendar. Callers outside the rule get 404 NOT_FOUND.
+func resolveMember(ctx context.Context, tx pgx.Tx, c Caller, providerID string, access Access, now time.Time) (Member, error) {
+	row, err := repository.Queries(tx).GetLiveMembership(ctx, sqlcgen.GetLiveMembershipParams{
+		ProviderID: providerID,
+		UserID:     c.UserID,
+	})
+	if err != nil {
+		return Member{}, notFoundOr(err)
+	}
+	m := Member{
+		ID:         row.ID,
+		ProviderID: row.ProviderID,
+		UserID:     row.UserID,
+		Role:       row.Role,
+		StaffID:    row.StaffID.String,
+	}
+	if (access == OwnerOnly && !m.IsOwner()) || (access == DeskOnly && m.Role == provider.RoleStaff) {
+		return Member{}, errs.New(errs.NotFound)
+	}
+	if m.IsOwner() && !domainauth.IsMFAFresh(c.MFAVerifiedAt, now) {
+		return Member{}, errMFANeeded
+	}
+	if m.Role == provider.RoleStaff {
+		if err := repository.NarrowToStaff(ctx, tx, m.StaffID); err != nil {
+			return Member{}, err
+		}
+	}
+	return m, nil
+}
+
+// inProviderTx opens a provider-scoped transaction, resolves the caller's
+// membership and runs fn.
+func inProviderTx(ctx context.Context, db *repository.DB, c Caller, providerID string, access Access, now time.Time, fn func(ctx context.Context, tx pgx.Tx, m Member) error) error {
 	if c.UserID == "" {
 		return errs.New(errs.Unauthenticated)
 	}
 	if providerID == "" {
 		return errs.New(errs.NotFound)
 	}
-	now := s.d.Clock.Now()
 	scope := repository.Scope{Kind: repository.ScopeProvider, UserID: c.UserID, ProviderID: providerID}
-	err := s.d.DB.InTx(ctx, scope, func(ctx context.Context, tx pgx.Tx) error {
-		row, err := repository.Queries(tx).GetLiveMembership(ctx, sqlcgen.GetLiveMembershipParams{
-			ProviderID: providerID,
-			UserID:     c.UserID,
-		})
+	err := db.InTx(ctx, scope, func(ctx context.Context, tx pgx.Tx) error {
+		m, err := resolveMember(ctx, tx, c, providerID, access, now)
 		if err != nil {
-			if isNotFound(err) {
-				return errs.New(errs.NotFound)
-			}
 			return err
-		}
-		m := Member{
-			ID:         row.ID,
-			ProviderID: row.ProviderID,
-			UserID:     row.UserID,
-			Role:       row.Role,
-			StaffID:    row.StaffID.String,
-		}
-		if access == OwnerOnly && !m.IsOwner() {
-			return errs.New(errs.NotFound)
-		}
-		if m.IsOwner() && !domainauth.IsMFAFresh(c.MFAVerifiedAt, now) {
-			return errMFANeeded
-		}
-		if m.Role == provider.RoleStaff {
-			if err := repository.NarrowToStaff(ctx, tx, m.StaffID); err != nil {
-				return err
-			}
 		}
 		return fn(ctx, tx, m)
 	})
 	if errors.Is(err, errMFANeeded) {
-		return s.mfaRequired(ctx, c.UserID)
+		return mfaRequired(ctx, db, c.UserID)
 	}
 	return err
 }
 
+func (s *ProviderService) inProvider(ctx context.Context, c Caller, providerID string, access Access, fn func(ctx context.Context, tx pgx.Tx, m Member) error) error {
+	return inProviderTx(ctx, s.d.DB, c, providerID, access, s.d.Clock.Now(), fn)
+}
+
 // mfaRequired builds 401 MFA_REQUIRED with details.enrolled, so the app opens
 // AUTH-03 (set up) or AUTH-04 (enter a code).
-func (s *ProviderService) mfaRequired(ctx context.Context, userID string) error {
+func mfaRequired(ctx context.Context, db *repository.DB, userID string) error {
 	var enrolled bool
-	err := s.d.DB.InTx(ctx, repository.Scope{Kind: repository.ScopeCustomer, UserID: userID}, func(ctx context.Context, tx pgx.Tx) error {
+	err := db.InTx(ctx, repository.Scope{Kind: repository.ScopeCustomer, UserID: userID}, func(ctx context.Context, tx pgx.Tx) error {
 		u, err := repository.Queries(tx).GetUserByID(ctx, userID)
 		if err != nil {
 			return err

@@ -7,6 +7,10 @@ const PROPER_WORDS = new Set([
   "Telegram",
   "Google",
   "ETB",
+  "JPEG",
+  "PNG",
+  "PDF",
+  "MB",
   "AM",
   "PM",
   "EAT",
@@ -19,7 +23,13 @@ const PROPER_WORDS = new Set([
   "Birr",
   "Ethiopia",
   "I",
+  "Safari",
+  "Addis",
+  "Ababa",
 ]);
+
+/** Screen names that messages quote exactly. */
+const PROPER_PHRASES = ["My bookings", "Add to Home Screen", "Home Screen", "Google Calendar"];
 
 function stringValue(node) {
   if (node.type === "Literal" && typeof node.value === "string") {
@@ -56,7 +66,8 @@ export function sentenceCaseProblem(text) {
   if (text.includes("!")) {
     return "exclamation";
   }
-  const sentences = text
+  const plain = PROPER_PHRASES.reduce((t, phrase) => t.replaceAll(phrase, "Schedora"), text);
+  const sentences = plain
     .split(/(?<=[.?])\s+/)
     .map((sentence) => sentence.replace(/[.?]$/, "").trim())
     .filter(Boolean);

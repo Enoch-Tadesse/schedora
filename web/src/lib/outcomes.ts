@@ -3,6 +3,7 @@
 // describeReadError, writes through describeWriteError.
 
 import { ApiError, NetworkError } from "./api";
+import { formatWait } from "./format";
 import { fillMessage, messages } from "./messages";
 
 export type Outcome =
@@ -89,7 +90,7 @@ export function describeReadError(error: unknown): ReadView {
     case "rate-limited":
       return {
         view: "inline",
-        message: fillMessage(messages.rateLimited, { seconds: outcome.retryAfterSeconds }),
+        message: fillMessage(messages.rateLimited, { wait: formatWait(outcome.retryAfterSeconds) }),
         retryAfterSeconds: outcome.retryAfterSeconds,
       };
     case "conflict":
@@ -114,6 +115,19 @@ export interface WriteFailure {
   redirecting?: boolean;
 }
 
+/** Replaces the server's general text for the given error codes. */
+export function rewordError(error: unknown, texts: Partial<Record<string, string>>): unknown {
+  const message = error instanceof ApiError ? texts[error.code] : undefined;
+  return error instanceof ApiError && message !== undefined
+    ? new ApiError(error.status, error.code, message, error.details, error.retryAfterSeconds, error.requestId)
+    : error;
+}
+
+/** The same when a booking has already moved on. */
+export function rewordTransition(error: unknown, message: string): unknown {
+  return rewordError(error, { INVALID_TRANSITION: message });
+}
+
 export function describeWriteError(error: unknown): WriteFailure {
   const outcome = classifyError(error);
   switch (outcome.kind) {
@@ -125,7 +139,7 @@ export function describeWriteError(error: unknown): WriteFailure {
       return { message: messages.updateRequired, updateRequired: true };
     case "rate-limited":
       return {
-        message: fillMessage(messages.rateLimited, { seconds: outcome.retryAfterSeconds }),
+        message: fillMessage(messages.rateLimited, { wait: formatWait(outcome.retryAfterSeconds) }),
         retryAfterSeconds: outcome.retryAfterSeconds,
       };
     case "server":
@@ -135,8 +149,11 @@ export function describeWriteError(error: unknown): WriteFailure {
     case "timeout":
       return { message: messages.timedOut };
     case "conflict":
-      return outcome.code === "BOOKING_CHANGED"
-        ? { message: messages.bookingChanged, refresh: true }
+      if (outcome.code === "BOOKING_CHANGED") {
+        return { message: messages.bookingChanged, refresh: true };
+      }
+      return outcome.code === "INVALID_TRANSITION"
+        ? { message: outcome.message, refresh: true }
         : { message: outcome.message };
     case "invalid":
       return { message: outcome.message, fields: outcome.fields };

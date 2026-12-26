@@ -9,6 +9,7 @@ import { useLeaveConfirmation } from "../hooks/useLeaveConfirmation";
 import type { Membership, User } from "../lib/api";
 import { applyServiceWorkerUpdate, registerServiceWorker, type ServiceWorkerHooks } from "../sw/register";
 import { apiError, ok, renderApp, renderScreen, stubFetch } from "../test/harness";
+import "../test/pages";
 import { useTopMessage } from "./contexts";
 import { TOP_MESSAGE_MS } from "./providers";
 
@@ -208,7 +209,7 @@ describe("GLB-01 app menu", () => {
     stubFetch({ "/v1/me": () => ok(user()), "/v1/me/memberships": () => ok({ items: [] }) });
     renderApp("/");
     const menu = await openMenu();
-    for (const name of ["Home", "My bookings", "Inbox", "Account", "Family", "Register your business"]) {
+    for (const name of ["Home", "My bookings", "Inbox", "Account", "Register your business"]) {
       expect(await within(menu).findByRole("link", { name })).toBeInTheDocument();
     }
     expect(within(menu).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
@@ -237,6 +238,19 @@ describe("GLB-01 app menu", () => {
       "Inbox",
     ]);
     expect(within(menu).getByRole("group", { name: "Area" })).toBeInTheDocument();
+  });
+
+  it("keeps the business around the inbox opened from it", async () => {
+    stubFetch({
+      "/v1/me": () => ok(user()),
+      "/v1/me/memberships": () => ok({ items: [membership("receptionist")] }),
+      "/v1/me/notifications": () => ok({ items: [], next_cursor: null }),
+    });
+    renderApp("/business/calendar");
+    await screen.findByRole("heading", { name: "Calendar" });
+    fireEvent.click(within(await openMenu()).getByRole("link", { name: /^Inbox/ }));
+    expect(await screen.findByRole("heading", { name: "Inbox" })).toBeInTheDocument();
+    expect(within(await openMenu()).getByRole("navigation", { name: "Provider" })).toBeInTheDocument();
   });
 
   it("closes on the browser Back button without navigating", async () => {

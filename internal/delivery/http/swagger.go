@@ -17,6 +17,9 @@ import (
 //go:embed swaggerui
 var swaggerFiles embed.FS
 
+// swaggerPolicy allows the inline styles and data: icons that Swagger UI uses.
+const swaggerPolicy = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'"
+
 // mountSwagger serves Swagger UI at /swagger/index.html and the contract,
 // api/openapi.yaml byte for byte, at /swagger/openapi.yaml.
 func mountSwagger(r chi.Router, logger *slog.Logger) {
@@ -25,6 +28,12 @@ func mountSwagger(r chi.Router, logger *slog.Logger) {
 		panic(err) // the embedded directory always exists
 	}
 	files := http.StripPrefix("/swagger/", http.FileServerFS(sub))
+	r = r.With(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			w.Header().Set("Content-Security-Policy", swaggerPolicy)
+			next.ServeHTTP(w, req)
+		})
+	})
 
 	r.Get("/swagger", func(w http.ResponseWriter, req *http.Request) {
 		http.Redirect(w, req, "/swagger/index.html", http.StatusMovedPermanently)

@@ -11,68 +11,244 @@ import (
 )
 
 type Querier interface {
+	ActivateStrike(ctx context.Context, arg ActivateStrikeParams) error
+	BumpProviderScheduleVersion(ctx context.Context, arg BumpProviderScheduleVersionParams) error
+	BumpStaffScheduleVersions(ctx context.Context, arg BumpStaffScheduleVersionsParams) ([]BumpStaffScheduleVersionsRow, error)
+	CancelBookingReminders(ctx context.Context, bookingID string) error
+	// Confirmed bookings whose time to record an outcome has passed.
+	ClaimDueCompletions(ctx context.Context, arg ClaimDueCompletionsParams) ([]string, error)
+	// Takes deliveries that are due and hides them for the lease. A worker that
+	// dies while sending leaves them to be sent again when the lease ends.
+	ClaimDueDeliveries(ctx context.Context, arg ClaimDueDeliveriesParams) ([]string, error)
+	ClaimDueReminders(ctx context.Context, arg ClaimDueRemindersParams) ([]ClaimDueRemindersRow, error)
 	// Inserts the key, or takes over an expired one. A live conflicting row returns
 	// no row; the statement waits until a concurrent first use commits or rolls back.
 	ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyKeyParams) (pgtype.UUID, error)
 	ClaimOutboxEvents(ctx context.Context, arg ClaimOutboxEventsParams) ([]ClaimOutboxEventsRow, error)
+	// A batch for the expiry job. SKIP LOCKED: a booking being approved or
+	// cancelled right now is left to that request.
+	ClaimOverdueBookings(ctx context.Context, arg ClaimOverdueBookingsParams) ([]ClaimOverdueBookingsRow, error)
+	// Reminders sent before the cutoff that no device has shown.
+	ClaimUnconfirmedReminders(ctx context.Context, arg ClaimUnconfirmedRemindersParams) ([]ClaimUnconfirmedRemindersRow, error)
+	ClaimWalkIn(ctx context.Context, arg ClaimWalkInParams) error
+	// The customer sees every booking of the profile; the coming ones join the
+	// attendee exclusion constraint.
+	ClaimWalkInBookings(ctx context.Context, arg ClaimWalkInBookingsParams) error
+	ClearProviderFeedKeys(ctx context.Context, arg ClearProviderFeedKeysParams) error
+	ConsumeManageToken(ctx context.Context, arg ConsumeManageTokenParams) error
 	ConsumeOIDCState(ctx context.Context, arg ConsumeOIDCStateParams) (ConsumeOIDCStateRow, error)
+	CountBookingsAhead(ctx context.Context, arg CountBookingsAheadParams) (int64, error)
+	CountClaimMisses(ctx context.Context, arg CountClaimMissesParams) (int64, error)
+	// Bookings the customer made themselves; pending ones past expires_at are
+	// already expired.
+	CountCustomerBookings(ctx context.Context, arg CountCustomerBookingsParams) (CountCustomerBookingsRow, error)
 	CountIdentitiesByUser(ctx context.Context, userID string) (int32, error)
+	// Verification of businesses and the admin area (TSP §4.12, §4.18, S17).
+	CountOwnDocuments(ctx context.Context, arg CountOwnDocumentsParams) (int64, error)
+	CountOwnEvidence(ctx context.Context, arg CountOwnEvidenceParams) (int64, error)
+	CountQueues(ctx context.Context) (CountQueuesRow, error)
+	CountUnread(ctx context.Context, userID string) (int64, error)
 	CountUnusedRecoveryCodes(ctx context.Context, userID string) (int32, error)
 	CreateIdentity(ctx context.Context, arg CreateIdentityParams) error
+	// Attendees, bookings and the rows written with them (TSP §3.2, §5.4, S06).
+	CreateSelfAttendee(ctx context.Context, arg CreateSelfAttendeeParams) error
 	CreateSession(ctx context.Context, arg CreateSessionParams) error
 	CreateUser(ctx context.Context, arg CreateUserParams) error
+	DecideApplication(ctx context.Context, arg DecideApplicationParams) error
 	DeleteExpiredIdempotencyKeys(ctx context.Context, now pgtype.Timestamptz) (int64, error)
+	DeleteGoneSubscription(ctx context.Context, arg DeleteGoneSubscriptionParams) error
 	DeleteIdentityByID(ctx context.Context, arg DeleteIdentityByIDParams) (string, error)
 	// Drops rows of deleted services and of providers that are no longer bookable.
 	DeleteNextOpenSlotsForDeletedServices(ctx context.Context) (int64, error)
+	DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) (int64, error)
+	DeleteRuleBreaks(ctx context.Context, arg DeleteRuleBreaksParams) error
+	DeleteRulesStartingFrom(ctx context.Context, arg DeleteRulesStartingFromParams) error
 	DeleteStaffServicesForService(ctx context.Context, arg DeleteStaffServicesForServiceParams) error
+	// Services no longer offered keep theirs: they may still have bookings.
+	DeleteStaffServicesForStaff(ctx context.Context, arg DeleteStaffServicesForStaffParams) error
 	DeleteUnusedRecoveryCodes(ctx context.Context, userID string) error
+	// A new code replaces the earlier ones.
+	EndClaimCodes(ctx context.Context, arg EndClaimCodesParams) error
+	// Rules that end earlier keep their end.
+	EndRulesAfter(ctx context.Context, arg EndRulesAfterParams) error
+	// Members of the staff role lose access with their calendar.
+	EndStaffMemberships(ctx context.Context, arg EndStaffMembershipsParams) (int64, error)
+	ExpireStrikes(ctx context.Context, now pgtype.Timestamptz) (int64, error)
+	// The customer's own appointment, under their self or another claimed profile,
+	// at the time of one of the claimed profile's coming bookings.
+	FindClaimConflict(ctx context.Context, arg FindClaimConflictParams) (string, error)
+	// The customer's own booking behind an ATTENDEE_OVERLAP, for its link.
+	FindOverlappingAttendeeBooking(ctx context.Context, arg FindOverlappingAttendeeBookingParams) (string, error)
+	ForfeitDeposit(ctx context.Context, arg ForfeitDepositParams) error
+	GetApplication(ctx context.Context, id string) (GetApplicationRow, error)
 	// Schedules, time off, holidays and next open slots (TSP §3.2, §5.3, S05).
 	GetAvailabilityProvider(ctx context.Context, id string) (GetAvailabilityProviderRow, error)
 	GetAvailabilityService(ctx context.Context, arg GetAvailabilityServiceParams) (GetAvailabilityServiceRow, error)
+	GetBookableAttendee(ctx context.Context, arg GetBookableAttendeeParams) (GetBookableAttendeeRow, error)
+	GetBooking(ctx context.Context, id string) (GetBookingRow, error)
+	// Where a booking is, read before its provider and staff rows are locked.
+	GetBookingPlace(ctx context.Context, id string) (GetBookingPlaceRow, error)
+	GetBookingPolicy(ctx context.Context, arg GetBookingPolicyParams) (GetBookingPolicyRow, error)
+	GetBookingProvider(ctx context.Context, id string) (GetBookingProviderRow, error)
+	GetBookingReport(ctx context.Context, bookingID string) (GetBookingReportRow, error)
+	GetBookingService(ctx context.Context, arg GetBookingServiceParams) (GetBookingServiceRow, error)
+	GetCaseParties(ctx context.Context, bookingID string) (GetCasePartiesRow, error)
+	GetCustomerStanding(ctx context.Context, arg GetCustomerStandingParams) (GetCustomerStandingRow, error)
+	// One claimed delivery with what the push needs.
+	GetDelivery(ctx context.Context, id string) (GetDeliveryRow, error)
+	// Someone the desk may book again, with the account that sees the booking.
+	GetDeskAttendee(ctx context.Context, arg GetDeskAttendeeParams) (GetDeskAttendeeRow, error)
+	// What the business sees of a booking besides the Booking itself.
+	GetDeskBooking(ctx context.Context, arg GetDeskBookingParams) (GetDeskBookingRow, error)
+	GetDispute(ctx context.Context, id string) (GetDisputeRow, error)
 	GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) (GetIdempotencyKeyRow, error)
+	GetLatestApplication(ctx context.Context, providerID string) (GetLatestApplicationRow, error)
 	// The membership resolver (S04-T03): the caller's live row for one provider
 	// whose provider is not deleted.
 	GetLiveMembership(ctx context.Context, arg GetLiveMembershipParams) (GetLiveMembershipRow, error)
+	GetManageToken(ctx context.Context, id pgtype.UUID) (GetManageTokenRow, error)
+	// What a manage link shows. No phone number, payment detail or ID (TSP §4.7).
+	GetManagedBooking(ctx context.Context, id string) (GetManagedBookingRow, error)
 	GetMemberForUpdate(ctx context.Context, arg GetMemberForUpdateParams) (GetMemberForUpdateRow, error)
 	GetMemberInviteForUpdate(ctx context.Context, id pgtype.UUID) (GetMemberInviteForUpdateRow, error)
 	GetMemberInviteView(ctx context.Context, id pgtype.UUID) (GetMemberInviteViewRow, error)
 	GetNextOpenSlot(ctx context.Context, arg GetNextOpenSlotParams) (NextOpenSlot, error)
+	// Notifications: the outbox handler, the push sender, reminders and the inbox
+	// (TSP §4.11, §5.9, S12).
+	// Everything a message says about a booking, as it is now.
+	GetNotifyBooking(ctx context.Context, id string) (GetNotifyBookingRow, error)
+	GetOpenDispute(ctx context.Context, bookingID string) (string, error)
 	GetPolicyDepositType(ctx context.Context, arg GetPolicyDepositTypeParams) (string, error)
 	GetPolicyVersion(ctx context.Context, arg GetPolicyVersionParams) (PolicyVersion, error)
 	GetProvider(ctx context.Context, id string) (GetProviderRow, error)
 	GetProviderTimeZone(ctx context.Context, id string) (string, error)
+	GetPublicProvider(ctx context.Context, slug string) (GetPublicProviderRow, error)
+	GetReport(ctx context.Context, id string) (GetReportRow, error)
 	GetServiceForUpdate(ctx context.Context, arg GetServiceForUpdateParams) (Service, error)
 	GetServiceOptionForUpdate(ctx context.Context, arg GetServiceOptionForUpdateParams) (GetServiceOptionForUpdateRow, error)
 	GetSessionByID(ctx context.Context, id pgtype.UUID) (Session, error)
+	// What a business still needs before customers can book it.
+	GetSetupState(ctx context.Context, arg GetSetupStateParams) (GetSetupStateRow, error)
 	GetStaff(ctx context.Context, arg GetStaffParams) (GetStaffRow, error)
 	GetStaffInProvider(ctx context.Context, arg GetStaffInProviderParams) (string, error)
+	GetStaffRule(ctx context.Context, arg GetStaffRuleParams) (GetStaffRuleRow, error)
+	GetTimeOff(ctx context.Context, arg GetTimeOffParams) (GetTimeOffRow, error)
 	GetUserByID(ctx context.Context, id string) (User, error)
+	HasFinalStrike(ctx context.Context, bookingID string) (bool, error)
+	HasLiveSubscription(ctx context.Context, userID string) (bool, error)
+	HasManageToken(ctx context.Context, tokenHash []byte) (bool, error)
+	// Whether a newer event of these types has overtaken one about the same
+	// booking. Events that failed for good overtake nothing.
+	HasNewerEvent(ctx context.Context, arg HasNewerEventParams) (bool, error)
+	HasOpenReport(ctx context.Context, bookingID string) (bool, error)
 	HasPriorSession(ctx context.Context, userID string) (bool, error)
 	HasRecentDeviceSession(ctx context.Context, arg HasRecentDeviceSessionParams) (bool, error)
+	InsertActionToken(ctx context.Context, arg InsertActionTokenParams) error
+	InsertApplication(ctx context.Context, arg InsertApplicationParams) error
+	// Evidence, disputes, reports, strikes and their settlement (TSP §4.9, §5.8, S10).
+	InsertAttachment(ctx context.Context, arg InsertAttachmentParams) error
 	InsertAuditEntry(ctx context.Context, arg InsertAuditEntryParams) error
+	InsertBooking(ctx context.Context, arg InsertBookingParams) error
+	InsertBookingHistory(ctx context.Context, arg InsertBookingHistoryParams) error
+	InsertCarriedOverStrike(ctx context.Context, arg InsertCarriedOverStrikeParams) error
+	InsertClaimCode(ctx context.Context, arg InsertClaimCodeParams) error
+	InsertClaimMiss(ctx context.Context, arg InsertClaimMissParams) error
+	InsertDispute(ctx context.Context, arg InsertDisputeParams) error
+	InsertLedgerEntry(ctx context.Context, arg InsertLedgerEntryParams) error
+	InsertManageToken(ctx context.Context, arg InsertManageTokenParams) error
 	InsertMemberInvite(ctx context.Context, arg InsertMemberInviteParams) error
 	InsertMembership(ctx context.Context, arg InsertMembershipParams) error
+	InsertNotification(ctx context.Context, arg InsertNotificationParams) (int64, error)
 	InsertOIDCState(ctx context.Context, arg InsertOIDCStateParams) error
 	InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) error
+	InsertPenaltyStrike(ctx context.Context, arg InsertPenaltyStrikeParams) error
 	InsertPolicyVersion(ctx context.Context, arg InsertPolicyVersionParams) error
 	InsertProvider(ctx context.Context, arg InsertProviderParams) error
+	InsertProviderFailureReport(ctx context.Context, arg InsertProviderFailureReportParams) error
+	InsertPushAttempt(ctx context.Context, arg InsertPushAttemptParams) error
+	InsertPushDelivery(ctx context.Context, arg InsertPushDeliveryParams) error
 	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
+	InsertReliabilityEvent(ctx context.Context, arg InsertReliabilityEventParams) error
+	// A booking moved back to an earlier time revives that time's cancelled
+	// reminder; one already sent for the same time is not sent again.
+	InsertReminder(ctx context.Context, arg InsertReminderParams) error
+	InsertScheduleBreak(ctx context.Context, arg InsertScheduleBreakParams) error
+	InsertScheduleRule(ctx context.Context, arg InsertScheduleRuleParams) error
 	InsertService(ctx context.Context, arg InsertServiceParams) error
 	InsertServiceOption(ctx context.Context, arg InsertServiceOptionParams) error
 	InsertStaff(ctx context.Context, arg InsertStaffParams) error
 	InsertStaffService(ctx context.Context, arg InsertStaffServiceParams) error
+	InsertTimeOff(ctx context.Context, arg InsertTimeOffParams) error
+	InsertWalkIn(ctx context.Context, arg InsertWalkInParams) error
+	IsOwnPhoto(ctx context.Context, arg IsOwnPhotoParams) (bool, error)
+	// Read after the staff row is locked: eligibility may have changed while the
+	// request waited for a schedule change.
+	IsStaffEligible(ctx context.Context, arg IsStaffEligibleParams) (bool, error)
+	// Who last did this to the booking, and why.
+	LastBookingAction(ctx context.Context, arg LastBookingActionParams) (LastBookingActionRow, error)
+	// Oldest first: the queue is worked from the front.
+	ListApplications(ctx context.Context, arg ListApplicationsParams) ([]ListApplicationsRow, error)
+	// Requests waiting for the business's answer, oldest deadline first (PRV-08).
+	// The approval test is booking.AwaitingApproval.
+	ListApprovalRequests(ctx context.Context, arg ListApprovalRequestsParams) ([]ListApprovalRequestsRow, error)
+	// Self first, then the walk-in profiles this account claimed.
+	ListBookableAttendees(ctx context.Context, userID string) ([]ListBookableAttendeesRow, error)
+	ListBookingDisputes(ctx context.Context, bookingID string) ([]ListBookingDisputesRow, error)
+	ListBookingHistory(ctx context.Context, arg ListBookingHistoryParams) ([]ListBookingHistoryRow, error)
+	ListBookingOptions(ctx context.Context, arg ListBookingOptionsParams) ([]ListBookingOptionsRow, error)
+	// Active bookings of the calendars that are not over: what a schedule change
+	// may take the time from.
+	ListBookingsAhead(ctx context.Context, arg ListBookingsAheadParams) ([]ListBookingsAheadRow, error)
+	// The front desk: calendar, walk-ins, claim codes and feeds (TSP §4.17, S07).
+	// Bookings that hold or held time in the range. Declined, cancelled and
+	// expired ones, overdue requests included, are left out.
+	ListCalendarBookings(ctx context.Context, arg ListCalendarBookingsParams) ([]ListCalendarBookingsRow, error)
+	// Who has a column in the calendar: everyone who works here, and those who
+	// left on the days they have bookings.
+	ListCalendarStaff(ctx context.Context, arg ListCalendarStaffParams) ([]ListCalendarStaffRow, error)
+	ListCases(ctx context.Context, arg ListCasesParams) ([]ListCasesRow, error)
+	ListDocuments(ctx context.Context, ids []string) ([]ListDocumentsRow, error)
+	// Penalties that may be final. LockPenalty decides, once the customer is locked.
+	ListDuePenalties(ctx context.Context, arg ListDuePenaltiesParams) ([]ListDuePenaltiesRow, error)
+	// Who does what, with every live staff calendar of the business.
+	ListEligibility(ctx context.Context, providerID string) ([]ListEligibilityRow, error)
 	ListEligibleLiveStaff(ctx context.Context, arg ListEligibleLiveStaffParams) ([]string, error)
 	ListEligibleStaffForService(ctx context.Context, arg ListEligibleStaffForServiceParams) ([]string, error)
+	// Active bookings of one staff calendar for its ICS feed.
+	ListFeedBookings(ctx context.Context, arg ListFeedBookingsParams) ([]ListFeedBookingsRow, error)
 	ListIdentitiesByUser(ctx context.Context, userID string) ([]Identity, error)
+	ListInbox(ctx context.Context, arg ListInboxParams) ([]ListInboxRow, error)
+	ListLiveServiceIDs(ctx context.Context, providerID string) ([]string, error)
 	ListLiveStaffIDs(ctx context.Context, providerID string) ([]string, error)
+	ListLiveSubscriptions(ctx context.Context, userID string) ([]string, error)
 	ListMembers(ctx context.Context, providerID string) ([]ListMembersRow, error)
 	ListMyMemberships(ctx context.Context, userID string) ([]ListMyMembershipsRow, error)
+	// The latest message about each booking that did not reach its customer
+	// (PRV-37). A later message that did arrive takes the booking off the list.
+	ListNotificationFailures(ctx context.Context, arg ListNotificationFailuresParams) ([]ListNotificationFailuresRow, error)
+	// Owners and receptionists of a business, and the staff member's own login.
+	ListNotifyMembers(ctx context.Context, arg ListNotifyMembersParams) ([]ListNotifyMembersRow, error)
+	// Businesses whose stored score differs from their events of the last 90 days.
+	ListOutdatedReliability(ctx context.Context, since pgtype.Timestamptz) ([]string, error)
+	// Newest first. Strikes past expires_at no longer count, even before the
+	// expiry job has run.
+	ListOwnStrikes(ctx context.Context, arg ListOwnStrikesParams) ([]ListOwnStrikesRow, error)
+	// Everything else, latest first.
+	ListPastBookings(ctx context.Context, arg ListPastBookingsParams) ([]ListPastBookingsRow, error)
 	ListPlatformSettings(ctx context.Context) ([]ListPlatformSettingsRow, error)
 	ListPolicyOverrides(ctx context.Context, providerID string) ([]ListPolicyOverridesRow, error)
 	ListPolicyVersionsAfter(ctx context.Context, arg ListPolicyVersionsAfterParams) ([]PolicyVersion, error)
 	ListPolicyVersionsFirst(ctx context.Context, arg ListPolicyVersionsFirstParams) ([]PolicyVersion, error)
+	ListProviderOwners(ctx context.Context, providerID string) ([]string, error)
+	ListProvidersWithoutSlotRefresh(ctx context.Context, providerIds []string) ([]string, error)
 	ListPublicHolidays(ctx context.Context, arg ListPublicHolidaysParams) ([]ListPublicHolidaysRow, error)
+	ListPublicOptions(ctx context.Context, providerID string) ([]ListPublicOptionsRow, error)
+	// Non-deleted services with their effective policy's deposit and live staff.
+	ListPublicServices(ctx context.Context, providerID string) ([]ListPublicServicesRow, error)
+	ListPublicStaff(ctx context.Context, providerID string) ([]ListPublicStaffRow, error)
+	// The rules of one calendar (staff_id NULL: opening hours) that apply on or
+	// after a date. New weekly hours replace them from that date.
+	ListRulesInEffectFrom(ctx context.Context, arg ListRulesInEffectFromParams) ([]ListRulesInEffectFromRow, error)
 	ListScheduleBreaks(ctx context.Context, arg ListScheduleBreaksParams) ([]ListScheduleBreaksRow, error)
 	// Opening hours (staff_id NULL) and the rules of the given staff that are in
 	// effect on any date of [from_date, to_date].
@@ -92,32 +268,109 @@ type Querier interface {
 	// Provider-wide time off and that of the given staff overlapping a UTC range.
 	ListTimeOff(ctx context.Context, arg ListTimeOffParams) ([]ListTimeOffRow, error)
 	ListUnusedRecoveryCodes(ctx context.Context, userID string) ([]ListUnusedRecoveryCodesRow, error)
+	// Active bookings that have not ended, soonest first.
+	ListUpcomingBookings(ctx context.Context, arg ListUpcomingBookingsParams) ([]ListUpcomingBookingsRow, error)
+	LockApplication(ctx context.Context, id string) (string, error)
+	// The booking as a transition sees it.
+	LockBooking(ctx context.Context, id string) (LockBookingRow, error)
+	// FOR SHARE: settings cannot change under a booking.
+	LockBookingProvider(ctx context.Context, id string) (string, error)
+	// One booking at a time per staff member. With FOR SHARE, requests that wait for
+	// the same time inside the exclusion check deadlock on each other when the
+	// booking they wait for is abandoned. Schedule changes take FOR UPDATE.
+	LockBookingStaff(ctx context.Context, arg LockBookingStaffParams) (LockBookingStaffRow, error)
+	// The booking of a reminder, locked so that its manage token can be replaced.
+	LockBookingToken(ctx context.Context, id string) (LockBookingTokenRow, error)
+	// Serializes one customer's booking requests so that caps hold (FR-008).
+	LockCustomer(ctx context.Context, customerID string) error
+	LockDispute(ctx context.Context, id string) (string, error)
+	LockFutureBookings(ctx context.Context, arg LockFutureBookingsParams) ([]string, error)
 	// Locks the provider's live memberships of one role, so two concurrent
 	// removals cannot both pass the last-owner check.
 	LockLiveMembershipsByRole(ctx context.Context, arg LockLiveMembershipsByRoleParams) ([]string, error)
+	LockNotification(ctx context.Context, id string) error
+	// The same for the attendee's own overdue requests, at any provider.
+	LockOverdueAttendeeBookings(ctx context.Context, arg LockOverdueAttendeeBookingsParams) ([]LockOverdueAttendeeBookingsRow, error)
+	// Pending bookings past expires_at that still hold a staff member's time.
+	LockOverdueStaffBookings(ctx context.Context, arg LockOverdueStaffBookingsParams) ([]LockOverdueStaffBookingsRow, error)
+	LockPenalty(ctx context.Context, id string) (LockPenaltyRow, error)
 	LockProvider(ctx context.Context, id string) (string, error)
+	LockReport(ctx context.Context, id string) (string, error)
 	// Staff rows are locked in ascending ID order (CLAUDE.md lock order).
 	LockStaffRows(ctx context.Context, arg LockStaffRowsParams) ([]string, error)
+	LockUnclaimedWalkIn(ctx context.Context, arg LockUnclaimedWalkInParams) (string, error)
+	LookupAttachment(ctx context.Context, arg LookupAttachmentParams) (LookupAttachmentRow, error)
+	LookupProviderPhoto(ctx context.Context, id string) (LookupProviderPhotoRow, error)
+	MarkAllNotificationsRead(ctx context.Context, arg MarkAllNotificationsReadParams) (int64, error)
 	MarkMemberInviteAccepted(ctx context.Context, arg MarkMemberInviteAcceptedParams) error
+	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (int64, error)
 	MarkOutboxFailed(ctx context.Context, arg MarkOutboxFailedParams) error
 	MarkOutboxProcessed(ctx context.Context, arg MarkOutboxProcessedParams) error
 	MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams) error
 	MarkRecoveryCodeUsed(ctx context.Context, arg MarkRecoveryCodeUsedParams) (pgtype.UUID, error)
+	MarkSubscriptionUsed(ctx context.Context, arg MarkSubscriptionUsedParams) error
+	// Every status change goes through this statement (TSP §5.5).
+	MoveBooking(ctx context.Context, arg MoveBookingParams) (int32, error)
 	OutboxLagSeconds(ctx context.Context, now pgtype.Timestamptz) (float64, error)
+	// The duplicate warning of TSP §3.2.
+	ProviderKnowsPhone(ctx context.Context, arg ProviderKnowsPhoneParams) (bool, error)
+	// Any-staff order: fewest active bookings that day, then ID (FR-010).
+	RankEligibleStaff(ctx context.Context, arg RankEligibleStaffParams) ([]string, error)
+	RecomputeReliability(ctx context.Context, arg RecomputeReliabilityParams) error
+	RecordArrival(ctx context.Context, arg RecordArrivalParams) (int32, error)
+	// A receipt that arrived before the push service's answer stands.
+	RecordDelivery(ctx context.Context, arg RecordDeliveryParams) (int64, error)
 	RemoveMembership(ctx context.Context, arg RemoveMembershipParams) error
+	RemovePenalty(ctx context.Context, arg RemovePenaltyParams) (int32, error)
+	// The calendar goes, and its feed link with it.
+	RemoveStaff(ctx context.Context, arg RemoveStaffParams) error
+	RemoveTimeOff(ctx context.Context, arg RemoveTimeOffParams) (int64, error)
+	// An arrival recorded for the old time says nothing about the new one.
+	RescheduleBooking(ctx context.Context, arg RescheduleBookingParams) (int32, error)
+	ResolveDispute(ctx context.Context, arg ResolveDisputeParams) error
+	ResolveReport(ctx context.Context, arg ResolveReportParams) error
+	// Blocks new bookings at the threshold of active strikes (TSP §5.8).
+	ReviewStrikingCustomer(ctx context.Context, arg ReviewStrikingCustomerParams) (int64, error)
 	RevokeSessionByID(ctx context.Context, arg RevokeSessionByIDParams) (pgtype.UUID, error)
+	// The business has a new name or place. A move lets customers cancel for free
+	// and is a change of the booking; a new name is not.
+	RewriteBookingPlaces(ctx context.Context, arg RewriteBookingPlacesParams) ([]RewriteBookingPlacesRow, error)
+	// Recomputes a notification from its deliveries (TSP §3.2).
+	RollUpDeliveries(ctx context.Context, arg RollUpDeliveriesParams) (string, error)
 	RotateSessionToken(ctx context.Context, arg RotateSessionTokenParams) (RotateSessionTokenRow, error)
+	// Walk-ins of this business and people it booked in the last 12 months.
+	SearchProviderAttendees(ctx context.Context, arg SearchProviderAttendeesParams) ([]SearchProviderAttendeesRow, error)
+	// Verified businesses around a point with at least one bookable service that
+	// matches the filters (TSP §5.11). Slots inside the minimum notice are stale
+	// and read as none. The order is distance band, earliest slot, reliability,
+	// rating and ID; order_* repeat it as ascending keys for the cursor.
+	SearchProviders(ctx context.Context, arg SearchProvidersParams) ([]SearchProvidersRow, error)
+	SetBaselineNoShowRate(ctx context.Context, arg SetBaselineNoShowRateParams) error
+	SetNoSubscription(ctx context.Context, arg SetNoSubscriptionParams) error
 	SetProviderDefaultPolicy(ctx context.Context, arg SetProviderDefaultPolicyParams) error
+	SetProviderPhoto(ctx context.Context, arg SetProviderPhotoParams) error
+	SetProviderPlacing(ctx context.Context, arg SetProviderPlacingParams) error
 	SetProviderStatus(ctx context.Context, arg SetProviderStatusParams) error
+	SetReminderNotification(ctx context.Context, arg SetReminderNotificationParams) error
+	SetReminderStatus(ctx context.Context, arg SetReminderStatusParams) error
 	SetSessionMFAVerified(ctx context.Context, arg SetSessionMFAVerifiedParams) error
+	SetStaffFeedKey(ctx context.Context, arg SetStaffFeedKeyParams) (int64, error)
 	SetUserTOTPSecret(ctx context.Context, arg SetUserTOTPSecretParams) error
+	// FOR SHARE: a claim cannot pass by while the desk books for the profile.
+	ShareWalkIn(ctx context.Context, arg ShareWalkInParams) (string, error)
+	// Both ranges end earlier by the same amount, so the cleanup time stays.
+	ShortenBooking(ctx context.Context, arg ShortenBookingParams) (int32, error)
 	SoftDeleteService(ctx context.Context, arg SoftDeleteServiceParams) (int64, error)
 	SoftDeleteServiceOption(ctx context.Context, arg SoftDeleteServiceOptionParams) (int64, error)
 	// Returns the body as stored (jsonb normalizes it), so the first response and
 	// every replay are byte-identical.
 	StoreIdempotencyResponse(ctx context.Context, arg StoreIdempotencyResponseParams) ([]byte, error)
+	// The self profile repeats the account's name and phone.
+	SyncSelfAttendee(ctx context.Context, arg SyncSelfAttendeeParams) error
 	TouchIdentitySignIn(ctx context.Context, arg TouchIdentitySignInParams) error
 	TouchUserLastActive(ctx context.Context, arg TouchUserLastActiveParams) error
+	// An owner who also served customers stays an owner.
+	UnlinkStaffMemberships(ctx context.Context, arg UnlinkStaffMembershipsParams) error
 	UpdateProviderSettings(ctx context.Context, arg UpdateProviderSettingsParams) error
 	UpdateService(ctx context.Context, arg UpdateServiceParams) error
 	UpdateServiceOption(ctx context.Context, arg UpdateServiceOptionParams) error
@@ -126,7 +379,10 @@ type Querier interface {
 	UpdateUserLinkedTelegram(ctx context.Context, arg UpdateUserLinkedTelegramParams) error
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error)
 	UpsertNextOpenSlot(ctx context.Context, arg UpsertNextOpenSlotParams) error
+	UseActionToken(ctx context.Context, arg UseActionTokenParams) (int64, error)
+	UseClaimCode(ctx context.Context, arg UseClaimCodeParams) (int64, error)
 	VerifyAndEnrollUserTOTP(ctx context.Context, arg VerifyAndEnrollUserTOTPParams) (pgtype.Timestamptz, error)
+	VoidStrike(ctx context.Context, arg VoidStrikeParams) error
 }
 
 var _ Querier = (*Queries)(nil)

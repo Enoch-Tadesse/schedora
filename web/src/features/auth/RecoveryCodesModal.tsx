@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button } from "../../components/Button";
 
 export interface RecoveryCodesModalProps {
   codes: string[];
@@ -68,15 +69,15 @@ export function RecoveryCodesModal({
         </ul>
 
         <div className="cluster">
-          <button className="button button--secondary" type="button" onClick={() => void handleCopy()}>
+          <Button variant="secondary" onClick={() => void handleCopy()}>
             {copied ? "Copied" : "Copy"}
-          </button>
-          <button className="button button--secondary" type="button" onClick={handleDownload}>
+          </Button>
+          <Button variant="secondary" onClick={handleDownload}>
             Download as text
-          </button>
-          <button className="button button--primary" type="button" onClick={onConfirm}>
+          </Button>
+          <Button onClick={onConfirm}>
             I saved these codes
-          </button>
+          </Button>
         </div>
       </div>
     </div>

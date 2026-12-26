@@ -9,6 +9,7 @@ import { providerApi } from "../../lib/providerApi";
 
 export interface BusinessOutlet {
   business: Membership | undefined;
+  selectBusiness: (providerId: string) => void;
 }
 
 /** The business chosen in the app menu (UFS §2.1); RequireProvider guarantees one exists. */
@@ -24,6 +25,9 @@ export const providerKeys = {
   staff: (providerId: string) => ["provider", providerId, "staff"] as const,
   members: (providerId: string) => ["provider", providerId, "members"] as const,
   policies: (providerId: string) => ["provider", providerId, "policies"] as const,
+  application: (providerId: string) => ["provider", providerId, "application"] as const,
+  setup: (providerId: string) => ["provider", providerId, "setup"] as const,
+  link: (providerId: string) => ["provider", providerId, "link"] as const,
 };
 
 export function useProvider(providerId: string, enabled = true) {
@@ -64,15 +68,6 @@ export function usePolicies(providerId: string, enabled = true) {
     enabled,
   });
 }
-
-export const categoryLabels: Record<string, string> = {
-  salon: "Salon",
-  barber: "Barber",
-  clinic: "Clinic",
-  tutor: "Tutor",
-  spa: "Spa",
-  other: "Other",
-};
 
 export const reasonLabels: Record<string, string> = {
   no_staff: messages.reasonNoStaff,

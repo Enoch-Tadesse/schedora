@@ -120,7 +120,8 @@ let refreshPromise: Promise<RefreshResult> | null = null;
 
 type RefreshResult =
   | { ok: true }
-  | { ok: false; sessionRevoked: boolean };
+  /** cause: the server could not be asked, so the session may well be alive. */
+  | { ok: false; sessionRevoked: boolean; cause?: ApiError | NetworkError };
 
 function newRequestID(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -192,9 +193,11 @@ async function runSingleFlightRefresh(): Promise<RefreshResult> {
         return {
           ok: false,
           sessionRevoked: err.code === "SESSION_REVOKED",
+          cause: res.status === 401 ? undefined : err,
         };
       } catch {
-        return { ok: false, sessionRevoked: false };
+        emit({ type: "unreachable", cause: "network" });
+        return { ok: false, sessionRevoked: false, cause: new NetworkError("offline", newRequestID()) };
       } finally {
         refreshPromise = null;
       }
@@ -212,6 +215,8 @@ export interface RequestOptions {
   returnTo?: string;
   /** Sent as Idempotency-Key; reuse it when retrying the same user action. */
   idempotencyKey?: string;
+  /** Resolves without data when the answer is a redirect, instead of following it. */
+  checkOnly?: boolean;
   /** Overrides the default timeout (15 seconds for writes, none for reads). */
   timeoutMs?: number;
 }
@@ -233,8 +238,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (options.idempotencyKey) {
     headers["Idempotency-Key"] = options.idempotencyKey;
   }
-  let payload: string | undefined;
-  if (options.body !== undefined) {
+  let payload: string | FormData | undefined;
+  if (options.body instanceof FormData) {
+    payload = options.body; // the browser sets the content type with its boundary
+  } else if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
     payload = JSON.stringify(options.body);
   }
@@ -255,6 +262,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         credentials: "include",
         headers,
         body: payload,
+        redirect: options.checkOnly ? "manual" : "follow",
         signal: controller?.signal,
       });
       observe(response);
@@ -296,6 +304,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
           authHandlers.onSessionRevoked();
           throw new ApiError(401, "SESSION_REVOKED", "This session was signed out.", undefined, undefined, requestId);
         }
+        if (refreshed.cause) {
+          throw refreshed.cause;
+        }
         if (!options.skipAuthRedirect) {
           authHandlers.onUnauthenticated(options.returnTo ?? currentReturnTo());
         }
@@ -304,6 +315,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     } else {
       throw initialErr;
     }
+  }
+
+  if (options.checkOnly && res.type === "opaqueredirect") {
+    return undefined as T;
   }
 
   if (!res.ok) {
@@ -321,9 +336,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return json.data;
 }
 
+const AUTH_PAGES = ["/sign-in", "/verify", "/verify/setup"];
+
+/** The page to come back to; on a sign-in page, the one that sent the person there. */
 export function currentReturnTo(): string {
   if (typeof window === "undefined") {
     return "/";
+  }
+  if (AUTH_PAGES.includes(window.location.pathname)) {
+    return sanitizeReturnTo(new URLSearchParams(window.location.search).get("return_to"));
   }
   return `${window.location.pathname}${window.location.search}`;
 }

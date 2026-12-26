@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { TopMessageProvider } from "../../app/providers";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +36,9 @@ function renderWithQuery(ui: React.ReactElement, user: User | null, initialEntry
   qc.setQueryData(ME_QUERY_KEY, user);
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[initialEntry]}>{ui}</MemoryRouter>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <TopMessageProvider>{ui}</TopMessageProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -190,6 +193,9 @@ describe("Auth and account pages", () => {
         const url = String(input);
         if (url === "/v1/me/memberships") {
           return new Response(JSON.stringify({ success: true, data: { items: [] } }), { status: 200 });
+        }
+        if (url === "/v1/me/strikes") {
+          return new Response(JSON.stringify({ success: true, data: { active_count: 0, items: [] } }), { status: 200 });
         }
         if (url === "/v1/me" && init?.method === "PATCH") {
           return new Response(

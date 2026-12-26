@@ -77,6 +77,16 @@ func (r *SettingsReader) Get(ctx context.Context) (PlatformSettings, error) {
 	return s, nil
 }
 
+// LoadSettings reads the settings inside a caller's transaction, for jobs that
+// already hold one and must not wait for a second connection.
+func LoadSettings(ctx context.Context, tx pgx.Tx) (PlatformSettings, error) {
+	rows, err := sqlcgen.New(tx).ListPlatformSettings(ctx)
+	if err != nil {
+		return PlatformSettings{}, fmt.Errorf("load platform settings: %w", err)
+	}
+	return parseSettings(rows)
+}
+
 func parseSettings(rows []sqlcgen.ListPlatformSettingsRow) (PlatformSettings, error) {
 	values := make(map[string]json.RawMessage, len(rows))
 	for _, row := range rows {

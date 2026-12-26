@@ -19,8 +19,13 @@ tester.run("schedora/message-catalog", messageCatalogRule, {
     { code: 'export const messages = { limit: "Too many attempts. Try again in {seconds} seconds." };' },
     { code: 'export const messages = { more: "and {count} more" };' },
     { code: 'export const messages = { planned: "{name} is not available yet." };' },
+    { code: 'export const messages = { check: "Check My bookings before trying again." };' },
   ],
   invalid: [
+    {
+      code: 'export const messages = { check: "Check My account before trying again." };',
+      errors: [{ messageId: "title-case" }],
+    },
     {
       code: 'export const messages = { saved: "Saved!" };',
       errors: [{ messageId: "exclamation" }],

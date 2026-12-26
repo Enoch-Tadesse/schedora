@@ -69,6 +69,33 @@ func TestLimiter_AllowsCapacityThenDeniesWithRetryAfter(t *testing.T) {
 	}
 }
 
+func TestLimiter_GiveBackReturnsOneTokenAndNeverMoreThanTheCapacity(t *testing.T) {
+	t.Parallel()
+	rdb := redis.NewClient(&redis.Options{Addr: testutil.RedisAddr(t)})
+	t.Cleanup(func() { _ = rdb.Close() })
+	l := newLimiter(t, rdb, clock.NewFixed(start), nil)
+	limit := ratelimit.Limit{Name: "create", Capacity: 1, Window: time.Hour}
+	ctx := context.Background()
+	allowed := func() bool {
+		t.Helper()
+		d, err := l.Allow(ctx, limit, "usr_a")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d.Allowed
+	}
+
+	l.GiveBack(ctx, limit, "usr_a") // nothing was taken yet
+	if !allowed() || allowed() {
+		t.Fatal("want exactly one request")
+	}
+	l.GiveBack(ctx, limit, "usr_a")
+	l.GiveBack(ctx, limit, "usr_a")
+	if !allowed() || allowed() {
+		t.Fatal("want exactly one request after giving back twice")
+	}
+}
+
 // OD-05 default: with Redis down, availability falls back to 10 per minute
 // per IP in process; every other limit fails open with a warning.
 func TestLimiter_RedisDownFollowsOD05(t *testing.T) {

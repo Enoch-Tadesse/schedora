@@ -2,12 +2,16 @@ package usecase
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	"maps"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	domainauth "github.com/schedora/schedora/internal/domain/auth"
+	"github.com/schedora/schedora/internal/domain/booking"
 	"github.com/schedora/schedora/internal/domain/errs"
 	"github.com/schedora/schedora/internal/domain/provider"
 	"github.com/schedora/schedora/internal/platform/id"
@@ -53,6 +57,7 @@ type ProviderView struct {
 	DefaultPolicyVersionID       *string    `json:"default_policy_version_id"`
 	ReliabilityScore             float64    `json:"reliability_score"`
 	RatingAverage                *float64   `json:"rating_average"`
+	PhotoURL                     *string    `json:"photo_url"`
 	AcceptingBookings            bool       `json:"accepting_bookings"`
 	SuspendedAt                  *time.Time `json:"suspended_at"`
 	VerifiedAt                   *time.Time `json:"verified_at"`
@@ -202,8 +207,8 @@ type UpdateProviderInput struct {
 }
 
 // UpdateProvider changes profile and booking rules (owner only). Region and
-// closed_on_public_holidays are not patchable (TSP §4.12). Rewriting future
-// bookings after a location change arrives with bookings (S13-T09).
+// closed_on_public_holidays are not patchable (TSP §4.12). A new name or place
+// reaches every booking ahead (S13-T09).
 func (s *ProviderService) UpdateProvider(ctx context.Context, c Caller, providerID string, in UpdateProviderInput) (ProviderView, error) {
 	lim, err := s.limits(ctx)
 	if err != nil {
@@ -249,6 +254,9 @@ func (s *ProviderService) UpdateProvider(ctx context.Context, c Caller, provider
 		}); err != nil {
 			return err
 		}
+		if err := s.rewritePlaces(ctx, tx, c, m, cur, next); err != nil {
+			return err
+		}
 		before, after := providerDiff(cur, next)
 		if len(after) > 0 {
 			if err := s.audit(ctx, tx, c, m, "provider.updated", "provider", providerID, before, after); err != nil {
@@ -264,6 +272,57 @@ func (s *ProviderService) UpdateProvider(ctx context.Context, c Caller, provider
 		return err
 	})
 	return out, err
+}
+
+// rewritePlaces brings the name and place in bookings ahead up to date. When
+// the business moves, customers are told and may cancel for free; a new position
+// on the map is a move, corrected directions are not. The caller holds the providers row, so no booking appears meanwhile.
+func (s *ProviderService) rewritePlaces(ctx context.Context, tx pgx.Tx, c Caller, m Member, cur, next ProviderView) error {
+	was, is := placeOf(cur), placeOf(next)
+	moved := cur.Location != next.Location
+	if maps.Equal(was, is) && cur.Name == next.Name {
+		return nil
+	}
+	q := repository.Queries(tx)
+	now := s.d.Clock.Now()
+	ids, err := q.LockFutureBookings(ctx, sqlcgen.LockFutureBookingsParams{ProviderID: m.ProviderID, Now: repository.Timestamptz(now)})
+	if err != nil {
+		return fmt.Errorf("lock bookings ahead: %w", err)
+	}
+	place := maps.Clone(is)
+	place["provider_name"] = next.Name
+	encoded, err := json.Marshal(place)
+	if err != nil {
+		return fmt.Errorf("encode place: %w", err)
+	}
+	rows, err := q.RewriteBookingPlaces(ctx, sqlcgen.RewriteBookingPlacesParams{Place: encoded, Moved: moved, Now: repository.Timestamptz(now), Ids: ids})
+	if err != nil {
+		return fmt.Errorf("rewrite bookings ahead: %w", err)
+	}
+	if !moved {
+		return nil
+	}
+	for _, r := range rows {
+		if err := writeHistory(ctx, q, historyEntry{
+			bookingID: r.ID, providerID: m.ProviderID, actorUserID: c.UserID, actorRole: m.Role,
+			action: "relocated", before: was, after: is, requestID: c.RequestID,
+		}, now); err != nil {
+			return err
+		}
+		if err := emitBooking(ctx, tx, s.d.Outbox, EventBookingRelocated, r.ID, m.ProviderID, booking.Status(r.Status), r.Version); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// placeOf is the part of bookings.operational that says where a business is.
+func placeOf(p ProviderView) map[string]any {
+	place := map[string]any{"lat": p.Location.Lat, "lng": p.Location.Lng, "landmark": p.Landmark, "sub_city": p.SubCity}
+	if p.Woreda != nil {
+		place["woreda"] = *p.Woreda
+	}
+	return place
 }
 
 // applyProviderPatch validates the profile fields of in and applies every
@@ -429,6 +488,7 @@ func loadProvider(ctx context.Context, q *sqlcgen.Queries, providerID string) (P
 		ScheduleVersion:              r.ScheduleVersion,
 		DefaultPolicyVersionID:       ptrText(r.DefaultPolicyVersionID),
 		ReliabilityScore:             r.ReliabilityScore,
+		PhotoURL:                     photoURL(r.PhotoAttachmentID),
 		SuspendedAt:                  ptrTime(r.SuspendedAt),
 		VerifiedAt:                   ptrTime(r.VerifiedAt),
 		CreatedAt:                    r.CreatedAt.Time.UTC(),

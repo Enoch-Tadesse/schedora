@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -84,14 +85,22 @@ func (db *DB) Pool() *pgxpool.Pool { return db.pool }
 // Clock returns the injected clock.
 func (db *DB) Clock() clock.Clock { return db.clock }
 
+// One SQL statement may run this long, so that a stuck query gives its
+// connection back. The worker's nightly jobs go through whole tables.
+const (
+	StatementTimeout = 5 * time.Second
+	JobTimeout       = time.Minute
+)
+
 // NewPool connects to url. When role is not empty every connection switches to
 // it with SET ROLE, so RLS and grants apply even when the login role is a
 // superuser (local development and tests).
-func NewPool(ctx context.Context, url, role string) (*pgxpool.Pool, error) {
+func NewPool(ctx context.Context, url, role string, statementTimeout time.Duration) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		return nil, fmt.Errorf("parse database url: %w", err)
 	}
+	cfg.ConnConfig.RuntimeParams["statement_timeout"] = strconv.FormatInt(statementTimeout.Milliseconds(), 10)
 	if role != "" {
 		stmt := "SET ROLE " + pgx.Identifier{role}.Sanitize()
 		cfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
@@ -149,8 +158,22 @@ func (db *DB) runOnce(ctx context.Context, scope Scope, fn TxFunc) (err error) {
 			_ = tx.Rollback(context.WithoutCancel(ctx))
 		}
 	}()
-	// set_config(..., true) is SET LOCAL with bind parameters.
-	if _, err = tx.Exec(ctx, `SELECT
+	if err = applyScope(ctx, tx, scope); err != nil {
+		return err
+	}
+	if err = fn(ctx, tx); err != nil {
+		return err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit: %w", err)
+	}
+	return nil
+}
+
+// applyScope sets the RLS variables; set_config(..., true) is SET LOCAL with
+// bind parameters.
+func applyScope(ctx context.Context, tx pgx.Tx, scope Scope) error {
+	if _, err := tx.Exec(ctx, `SELECT
 		set_config('app.scope', $1, true),
 		set_config('app.user_id', $2, true),
 		set_config('app.provider_id', $3, true),
@@ -159,12 +182,6 @@ func (db *DB) runOnce(ctx context.Context, scope Scope, fn TxFunc) (err error) {
 		string(scope.Kind), scope.UserID, scope.ProviderID, scope.StaffID, scope.BookingID,
 	); err != nil {
 		return fmt.Errorf("set scope: %w", err)
-	}
-	if err = fn(ctx, tx); err != nil {
-		return err
-	}
-	if err = tx.Commit(ctx); err != nil {
-		return fmt.Errorf("commit: %w", err)
 	}
 	return nil
 }
