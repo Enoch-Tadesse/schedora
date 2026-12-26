@@ -56,6 +56,9 @@ func startSharedPostgres(ctx context.Context) (string, error) {
 			postgres.WithUsername("schedora"),
 			postgres.WithPassword("schedora"),
 			postgres.WithInitScripts(initScript),
+			// Every parallel test opens pools of its own. At the default of 100,
+			// a busy machine runs out and requests fail with 500.
+			testcontainers.WithCmdArgs("-c", "max_connections=500"),
 			testcontainers.WithWaitStrategy(
 				wait.ForLog("database system is ready to accept connections").
 					WithOccurrence(2).
