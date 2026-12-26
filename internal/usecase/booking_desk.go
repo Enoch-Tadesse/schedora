@@ -56,7 +56,7 @@ func (r *DeskBookingRequest) validate() error {
 		if r.Phone != "" {
 			phone, ok := domainauth.NormalizePhoneE164(r.Phone)
 			if !ok {
-				p.Add("attendee.phone_e164", "must be a valid Ethiopian or E.164 phone number")
+				p.Add("attendee.phone_e164", "must be a valid phone number with its area code")
 			}
 			r.Phone = phone
 		}
@@ -207,7 +207,7 @@ func (s *BookingService) SearchAttendees(ctx context.Context, c Caller, provider
 }
 
 // phoneQuery returns the digits to look for in stored E.164 numbers, and the
-// whole number when the query is one. "0911" finds +251911...
+// whole number when the query is one. "0123" finds +12125550123.
 func phoneQuery(query string) (digits, phone string) {
 	if full, ok := domainauth.NormalizePhoneE164(query); ok {
 		return full, full
@@ -216,7 +216,6 @@ func phoneQuery(query string) (digits, phone string) {
 	if strings.Trim(cleaned, "0123456789") != "" {
 		return "", ""
 	}
-	cleaned = strings.TrimPrefix(cleaned, "0")
 	if len(cleaned) < minPhoneQueryDigs {
 		return "", ""
 	}

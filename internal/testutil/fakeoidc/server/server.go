@@ -32,13 +32,13 @@ type Persona struct {
 var (
 	DefaultTelegramPersona = Persona{
 		Subject:       "tg_100001",
-		Name:          "Abebe Kebede",
-		PhoneE164:     "+251911234567",
+		Name:          "Daniel Rivera",
+		PhoneE164:     "+12125550140",
 		PhoneVerified: true,
 	}
 	DefaultGooglePersona = Persona{
 		Subject:       "gg_200001",
-		Name:          "Sara Tadesse",
+		Name:          "Sara Lopez",
 		Email:         "sara@example.com",
 		EmailVerified: true,
 	}

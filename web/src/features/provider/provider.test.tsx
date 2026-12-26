@@ -5,7 +5,7 @@ import type { Membership, User } from "../../lib/api";
 import type { PolicyVersion, Provider, Service } from "../../lib/providerApi";
 import { apiError, json, ok, renderApp, stubFetch } from "../../test/harness";
 import "../../test/pages";
-import { birrToMinor, minorToBirr, suggestSlug } from "./business";
+import { dollarsToMinor, minorToDollars, suggestSlug } from "./business";
 
 vi.mock("../../sw/register", () => ({
   registerServiceWorker: vi.fn(),
@@ -102,14 +102,14 @@ describe("provider helpers", () => {
   });
 
   it("converts birr text to minor units and back", () => {
-    expect(birrToMinor("450")).toBe(45000);
-    expect(birrToMinor("450.5")).toBe(45050);
-    expect(birrToMinor("0")).toBe(0);
-    expect(birrToMinor("-1")).toBeNull();
-    expect(birrToMinor("4.555")).toBeNull();
-    expect(birrToMinor("")).toBeNull();
-    expect(minorToBirr(45000)).toBe("450");
-    expect(minorToBirr(45005)).toBe("450.05");
+    expect(dollarsToMinor("450")).toBe(45000);
+    expect(dollarsToMinor("450.5")).toBe(45050);
+    expect(dollarsToMinor("0")).toBe(0);
+    expect(dollarsToMinor("-1")).toBeNull();
+    expect(dollarsToMinor("4.555")).toBeNull();
+    expect(dollarsToMinor("")).toBeNull();
+    expect(minorToDollars(45000)).toBe("450");
+    expect(minorToDollars(45005)).toBe("450.05");
   });
 });
 
@@ -132,14 +132,14 @@ describe("PRV-01 Register your business", () => {
     });
     renderApp("/business/new");
     fireEvent.change(await screen.findByLabelText("Business name"), { target: { value: "Selam Salon" } });
-    fireEvent.change(screen.getByLabelText("Business phone"), { target: { value: "+251911000111" } });
+    fireEvent.change(screen.getByLabelText("Business phone"), { target: { value: "+12125550111" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(await screen.findByText("Step 2 of 2")).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Latitude"), { target: { value: "9.01" } });
     fireEvent.change(screen.getByLabelText("Longitude"), { target: { value: "38.76" } });
     fireEvent.change(screen.getByLabelText("Landmark directions"), { target: { value: "Near the post office" } });
-    fireEvent.change(screen.getByLabelText("Sub-city"), { target: { value: "Bole" } });
+    fireEvent.change(screen.getByLabelText("Neighborhood"), { target: { value: "SoHo" } });
     fireEvent.click(screen.getByRole("button", { name: "Create business" }));
 
     expect(await screen.findByText("This link name is taken")).toBeInTheDocument();
@@ -149,7 +149,6 @@ describe("PRV-01 Register your business", () => {
       name: "Selam Salon",
       slug: "selam-salon",
       location: { lat: 9.01, lng: 38.76 },
-      woreda: null,
     });
   });
 });

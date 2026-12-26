@@ -147,7 +147,7 @@ func (s *ProviderService) CreateService(ctx context.Context, c Caller, providerI
 		if err != nil {
 			return err
 		}
-		next := sqlcgen.Service{Currency: "ETB", Sensitive: prov.Category == "clinic"}
+		next := sqlcgen.Service{Currency: provider.Currency, Sensitive: prov.Category == "clinic"}
 		if err := s.applyService(ctx, q, providerID, prov.DefaultPolicyVersionID, &next, in, lim); err != nil {
 			return err
 		}
@@ -388,7 +388,7 @@ func (s *ProviderService) CreateOption(ctx context.Context, c Caller, providerID
 	}
 	return OptionView{
 		ID: optionID, Name: opt.Name, ExtraMinutes: opt.ExtraMinutes,
-		ExtraPrice: MoneyView{AmountMinor: opt.ExtraPriceMinor, Currency: "ETB"},
+		ExtraPrice: MoneyView{AmountMinor: opt.ExtraPriceMinor, Currency: provider.Currency},
 	}, nil
 }
 
@@ -446,7 +446,7 @@ func (s *ProviderService) UpdateOption(ctx context.Context, c Caller, providerID
 		}
 		out = OptionView{
 			ID: optionID, Name: opt.Name, ExtraMinutes: opt.ExtraMinutes,
-			ExtraPrice: MoneyView{AmountMinor: opt.ExtraPriceMinor, Currency: "ETB"},
+			ExtraPrice: MoneyView{AmountMinor: opt.ExtraPriceMinor, Currency: provider.Currency},
 		}
 		return nil
 	})
@@ -702,7 +702,7 @@ func (s *ProviderService) serviceViews(ctx context.Context, q *sqlcgen.Queries, 
 	for _, o := range options {
 		optsBy[o.ServiceID] = append(optsBy[o.ServiceID], OptionView{
 			ID: o.ID, Name: o.Name, ExtraMinutes: int(o.ExtraMinutes),
-			ExtraPrice: MoneyView{AmountMinor: o.ExtraPriceMinor, Currency: "ETB"},
+			ExtraPrice: MoneyView{AmountMinor: o.ExtraPriceMinor, Currency: provider.Currency},
 		})
 	}
 	staffBy := map[string][]string{}

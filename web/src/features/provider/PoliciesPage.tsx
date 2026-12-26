@@ -16,7 +16,7 @@ import { formatDate } from "../../lib/format";
 import { messages } from "../../lib/messages";
 import { providerApi, type CreatePolicyRequest, type PolicyVersion, type Service } from "../../lib/providerApi";
 import { BusinessGate } from "./BusinessGate";
-import { birrToMinor, providerKeys, toInt, usePolicies, useServices } from "./business";
+import { dollarsToMinor, providerKeys, toInt, usePolicies, useServices } from "./business";
 import { consequenceLabels, depositLabel } from "./policyText";
 import { useWrite } from "./useWrite";
 
@@ -53,8 +53,8 @@ function policyRequest(d: PolicyDraft): { body?: CreatePolicyRequest; problems: 
   }
   let depositValue = 0;
   if (d.depositType === "fixed") {
-    const minor = birrToMinor(d.depositValue);
-    if (minor === null || minor <= 0) problems.deposit_value = "Enter an amount in birr";
+    const minor = dollarsToMinor(d.depositValue);
+    if (minor === null || minor <= 0) problems.deposit_value = "Enter an amount in dollars";
     else depositValue = minor;
   } else if (d.depositType === "percent") {
     const pct = Number(d.depositValue);
@@ -160,7 +160,7 @@ function NewPolicyDrawer({ providerId, onClose }: { providerId: string; onClose:
         </SelectField>
         {draft.depositType !== "none" ? (
           <Field
-            label={draft.depositType === "fixed" ? "Deposit (birr)" : "Deposit (%)"}
+            label={draft.depositType === "fixed" ? "Deposit ($)" : "Deposit (%)"}
             hint={draft.depositType === "percent" ? `Up to ${LIMITS.depositPercent}%` : "Not more than the service price"}
             inputMode="decimal"
             className="tabular"

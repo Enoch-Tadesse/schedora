@@ -12,8 +12,9 @@ const Redacted = "[redacted]"
 
 var phonePattern = regexp.MustCompile(
 	// International numbers with a leading +, optionally spaced or dashed,
-	// and Ethiopian numbers written as 09/07... or 2519/2517...
-	`\+\d[\d \-]{7,17}\d|\b(?:251|0)[79]\d{8}\b`,
+	// US numbers with their area code, and Ethiopian ones written as 09/07...
+	// or 2519/2517...
+	`\+\d[\d \-]{7,17}\d|\(?\b(?:1[ \-]?)?[2-9]\d{2}\)?[ \-]?[2-9]\d{2}[ \-]?\d{4}\b|\b(?:251|0)[79]\d{8}\b`,
 )
 
 var sensitiveKeyParts = []string{

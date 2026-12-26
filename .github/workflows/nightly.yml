@@ -2,7 +2,7 @@ name: Nightly
 
 on:
   schedule:
-    - cron: "0 0 * * *" # 03:00 in Addis Ababa
+    - cron: "0 0 * * *" # 19:00 or 20:00 in New York
   workflow_dispatch:
 
 permissions:

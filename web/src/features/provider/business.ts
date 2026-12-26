@@ -86,8 +86,8 @@ export function suggestSlug(name: string): string {
     .slice(0, 40);
 }
 
-/** Birr text to minor units: "450" or "450.50" → 45000 or 45050; null when not a valid amount. */
-export function birrToMinor(raw: string): number | null {
+/** Dollar text to minor units: "450" or "450.50" → 45000 or 45050; null when not a valid amount. */
+export function dollarsToMinor(raw: string): number | null {
   const t = raw.trim();
   if (!/^\d+(\.\d{1,2})?$/.test(t)) {
     return null;
@@ -96,8 +96,8 @@ export function birrToMinor(raw: string): number | null {
   return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
 }
 
-/** Minor units to an editable birr string: 45000 → "450", 45050 → "450.50". */
-export function minorToBirr(minor: number): string {
+/** Minor units to an editable dollar string: 45000 → "450", 45050 → "450.50". */
+export function minorToDollars(minor: number): string {
   const whole = Math.floor(minor / 100);
   const frac = minor % 100;
   return frac === 0 ? String(whole) : `${whole}.${String(frac).padStart(2, "0")}`;

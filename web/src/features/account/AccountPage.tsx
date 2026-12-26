@@ -91,7 +91,7 @@ function AccountProfileForm({ user, showNotice }: ProfileFormProps) {
           className="tabular"
           inputMode="tel"
           value={phone}
-          placeholder="+251911234567"
+          placeholder="+12125550123"
           onChange={(e) => setPhone(e.target.value)}
         />
         <span className="field__hint">

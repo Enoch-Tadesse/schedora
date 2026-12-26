@@ -24,7 +24,7 @@ import {
 } from "../../lib/providerApi";
 import { useEligibilityChange } from "../schedules/useEligibilityChange";
 import { BusinessGate } from "./BusinessGate";
-import { birrToMinor, minorToBirr, providerKeys, toInt, usePolicies, useProvider, useServices, useStaff } from "./business";
+import { dollarsToMinor, minorToDollars, providerKeys, toInt, usePolicies, useProvider, useServices, useStaff } from "./business";
 import { policySummary } from "./policyText";
 import { useWrite } from "./useWrite";
 
@@ -61,7 +61,7 @@ function draftOf(service: Service | undefined, provider: Provider): Draft {
     duration: String(service.duration_minutes),
     bufferBefore: String(service.buffer_before_minutes),
     bufferAfter: String(service.buffer_after_minutes),
-    price: minorToBirr(service.price.amount_minor),
+    price: minorToDollars(service.price.amount_minor),
     sensitive: service.sensitive,
     policyId: service.policy_version_id ?? "",
   };
@@ -80,7 +80,7 @@ function draftProblems(d: Draft): Record<string, string> {
     const n = toInt(raw);
     if (n === null || n < 0 || n > 120) p[key] = "Use 0 to 120 minutes";
   }
-  if (birrToMinor(d.price) === null) p.price_minor = "Enter a price in birr, for example 450";
+  if (dollarsToMinor(d.price) === null) p.price_minor = "Enter a price in dollars, for example 45";
   return p;
 }
 
@@ -122,7 +122,7 @@ function ServiceForm({
       duration_minutes: Number(draft.duration),
       buffer_before_minutes: Number(draft.bufferBefore),
       buffer_after_minutes: Number(draft.bufferAfter),
-      price_minor: birrToMinor(draft.price) ?? 0,
+      price_minor: dollarsToMinor(draft.price) ?? 0,
       sensitive: draft.sensitive,
       policy_version_id: draft.policyId || null,
     };
@@ -161,7 +161,7 @@ function ServiceForm({
           onChange={(e) => set({ duration: e.target.value })}
         />
         <Field
-          label="Price (birr)"
+          label="Price ($)"
           inputMode="decimal"
           className="tabular"
           value={draft.price}
@@ -302,7 +302,7 @@ function OptionForm({
 }) {
   const [name, setName] = useState(option?.name ?? "");
   const [minutes, setMinutes] = useState(option ? String(option.extra_minutes) : "0");
-  const [price, setPrice] = useState(option ? minorToBirr(option.extra_price.amount_minor) : "0");
+  const [price, setPrice] = useState(option ? minorToDollars(option.extra_price.amount_minor) : "0");
   const write = useWrite();
   const { showMessage } = useTopMessage();
   const form = useRef<HTMLFormElement>(null);
@@ -312,10 +312,10 @@ function OptionForm({
     e.preventDefault();
     const p: Record<string, string> = {};
     const m = toInt(minutes);
-    const priceMinor = birrToMinor(price);
+    const priceMinor = dollarsToMinor(price);
     if (!name.trim()) p.name = "Enter a name";
     if (m === null || m < 0 || m > 240) p.extra_minutes = "Use 0 to 240 minutes";
-    if (priceMinor === null) p.extra_price_minor = "Enter a price in birr";
+    if (priceMinor === null) p.extra_price_minor = "Enter a price in dollars";
     if (Object.keys(p).length > 0 || m === null || priceMinor === null) {
       write.setFieldErrors(p);
       return;
@@ -350,7 +350,7 @@ function OptionForm({
           onChange={(e) => setMinutes(e.target.value)}
         />
         <Field
-          label="Extra price (birr)"
+          label="Extra price ($)"
           inputMode="decimal"
           className="tabular"
           value={price}

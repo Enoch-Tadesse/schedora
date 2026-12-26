@@ -314,7 +314,7 @@ func TestAuth_TelegramSignInRefreshReuseAndCookies_AC003_AC006_S02AC3_S02AC6(t *
 	if err := json.Unmarshal(env.Data, &me); err != nil {
 		t.Fatal(err)
 	}
-	if !me.PhoneVerified || me.PhoneE164 == nil || *me.PhoneE164 != "+251911234567" {
+	if !me.PhoneVerified || me.PhoneE164 == nil || *me.PhoneE164 != "+12125550140" {
 		t.Fatalf("unexpected user: %+v", me)
 	}
 
@@ -368,13 +368,13 @@ func TestAuth_GoogleSeparateAccountsLinkingAndUnlink_AC004_AC047(t *testing.T) {
 	h.signInWith(t, clientB, "google", "Firefox/120", "196.188.10.3")
 
 	// User B enters User A's phone number on profile -> stays unverified and does NOT merge accounts.
-	resp, env := h.doAPI(t, clientB, http.MethodPatch, "/v1/me", `{"phone_e164":"0911234567"}`)
+	resp, env := h.doAPI(t, clientB, http.MethodPatch, "/v1/me", `{"phone_e164":"212 555 0140"}`)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("PATCH /v1/me = %d %+v", resp.StatusCode, env.Error)
 	}
 	var userB deliveryhttp.User
 	_ = json.Unmarshal(env.Data, &userB)
-	if userB.PhoneVerified || userB.PhoneE164 == nil || *userB.PhoneE164 != "+251911234567" {
+	if userB.PhoneVerified || userB.PhoneE164 == nil || *userB.PhoneE164 != "+12125550140" {
 		t.Fatalf("unexpected userB after phone edit: %+v", userB)
 	}
 
@@ -405,7 +405,7 @@ func TestAuth_GoogleSeparateAccountsLinkingAndUnlink_AC004_AC047(t *testing.T) {
 	h.fakeOIDC.SetTelegramPersona(oidcserver.Persona{
 		Subject:       "tg_999999",
 		Name:          "Sara Tadesse",
-		PhoneE164:     "+251922334455",
+		PhoneE164:     "+12125550155",
 		PhoneVerified: true,
 	})
 	resp, err = clientB.Get(h.apiSrv.URL + "/v1/me/identities/telegram/link?return_to=/account")
@@ -419,7 +419,7 @@ func TestAuth_GoogleSeparateAccountsLinkingAndUnlink_AC004_AC047(t *testing.T) {
 		t.Fatal(resp.StatusCode)
 	}
 	_ = json.Unmarshal(env.Data, &userB)
-	if len(userB.Identities) != 2 || !userB.PhoneVerified || *userB.PhoneE164 != "+251922334455" {
+	if len(userB.Identities) != 2 || !userB.PhoneVerified || *userB.PhoneE164 != "+12125550155" {
 		t.Fatalf("expected 2 identities and verified phone, got %+v", userB)
 	}
 

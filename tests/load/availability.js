@@ -41,8 +41,8 @@ export const options = {
 };
 
 function localDate(offsetDays) {
-  // Addis Ababa is UTC+3 all year.
-  const d = new Date(Date.now() + 3 * 3600 * 1000 + offsetDays * 86400 * 1000);
+  // UTC days are at most one ahead of New York.
+  const d = new Date(Date.now() + offsetDays * 86400 * 1000);
   return d.toISOString().slice(0, 10);
 }
 

@@ -35,7 +35,7 @@ type demo struct {
 	db        *repository.DB
 	clock     *clock.Fixed
 	now       time.Time
-	today     time.Time // midnight in Addis Ababa
+	today     time.Time // midnight in New York
 	providers *usecase.ProviderService
 	bookings  *usecase.BookingService
 	admin     *usecase.AdminService
@@ -117,7 +117,7 @@ func newDemo(ctx context.Context, conn *pgx.Conn) (*demo, func(), error) {
 	if err := store.CreateBucket(ctx); err != nil {
 		return fail(fmt.Errorf("create the upload bucket: %w", err))
 	}
-	loc := addisAbaba()
+	loc := newYork()
 	local := now.In(loc)
 	d := &demo{
 		conn: conn, db: db, clock: clk, now: now,
@@ -147,14 +147,16 @@ func (d *demo) enroll(ctx context.Context, key []byte) error {
 	}
 	if _, err := d.conn.Exec(ctx, `UPDATE users SET totp_secret_enc = $1, totp_enrolled_at = now(), totp_last_used_step = NULL
 		WHERE id IN (SELECT user_id FROM identities WHERE provider = 'telegram' AND subject = ANY($2))`,
-		secret, []string{ownerSubject, adminSubject}); err != nil {
+		secret, []string{usecase.DemoOwner.Subject, usecase.DemoAdmin.Subject}); err != nil {
 		return fmt.Errorf("enroll demo accounts: %w", err)
 	}
 	return nil
 }
 
 func (d *demo) accounts(ctx context.Context) error {
-	for subject, to := range map[string]*string{ownerSubject: &d.owner, deskSubject: &d.desk, adminSubject: &d.adminUser} {
+	for subject, to := range map[string]*string{
+		usecase.DemoOwner.Subject: &d.owner, usecase.DemoFrontDesk.Subject: &d.desk, usecase.DemoAdmin.Subject: &d.adminUser,
+	} {
 		if err := d.conn.QueryRow(ctx, `SELECT user_id FROM identities WHERE provider = 'telegram' AND subject = $1`, subject).Scan(to); err != nil {
 			return fmt.Errorf("find %s, run the plain seed first: %w", subject, err)
 		}
@@ -232,7 +234,7 @@ func (d *demo) register(ctx context.Context, subject string, b demoBusiness) (ow
 	c := d.as(owner)
 	p, err := d.providers.CreateProvider(ctx, c, usecase.CreateProviderInput{
 		Name: b.name, Slug: b.slug, Category: b.category, BusinessPhoneE164: b.phone,
-		Location: usecase.LatLng{Lat: b.lat, Lng: b.lng}, Landmark: b.landmark, SubCity: b.subCity, Region: "Addis Ababa",
+		Location: usecase.LatLng{Lat: b.lat, Lng: b.lng}, Landmark: b.landmark, SubCity: b.area, Region: "New York",
 	})
 	if err != nil {
 		return "", "", fmt.Errorf("register: %w", err)
@@ -274,7 +276,7 @@ func (d *demo) register(ctx context.Context, subject string, b demoBusiness) (ow
 }
 
 func (d *demo) service(ctx context.Context, c usecase.Caller, providerID string, staff []string, s demoService) error {
-	price := s.birr * 100
+	price := s.price * 100
 	in := usecase.ServiceInput{Name: &s.name, DurationMinutes: &s.minutes, BufferAfterMinutes: &s.buffer, PriceMinor: &price, Sensitive: &s.sensitive}
 	if s.description != "" {
 		in.DescriptionSet, in.Description = true, &s.description
@@ -284,7 +286,7 @@ func (d *demo) service(ctx context.Context, c usecase.Caller, providerID string,
 		return err
 	}
 	for _, o := range s.options {
-		extra := o.birr * 100
+		extra := o.price * 100
 		if _, err := d.providers.CreateOption(ctx, c, providerID, made.ID, usecase.OptionInput{Name: &o.name, ExtraMinutes: &o.minutes, ExtraPriceMinor: &extra}); err != nil {
 			return err
 		}
@@ -382,7 +384,7 @@ func demoPDF(title string) []byte {
 	return out.Bytes()
 }
 
-// at is a time of day in Addis Ababa, some days from today.
+// at is a time of day in New York, some days from today.
 func (d *demo) at(days int, clockTime string) time.Time {
 	t, err := time.Parse("15:04", clockTime)
 	if err != nil {
@@ -401,12 +403,12 @@ func taken(err error) bool {
 }
 
 // calendar fills the two seeded shops from three weeks ago to ten days ahead.
-// Piassa Barbers confirms each request by hand, so its bookings come from the
+// Foxglove Barbers confirms each request by hand, so its bookings come from the
 // front desk.
 func (d *demo) calendar(ctx context.Context) error {
 	var customers []string
 	for i, name := range demoCustomers {
-		userID, err := d.user(ctx, fmt.Sprintf("tg_demo_%d", i+1), name, fmt.Sprintf("+2519000002%02d", i+1))
+		userID, err := d.user(ctx, fmt.Sprintf("tg_demo_%d", i+1), name, fmt.Sprintf("+191755501%02d", i+1))
 		if err != nil {
 			return err
 		}
@@ -417,12 +419,12 @@ func (d *demo) calendar(ctx context.Context) error {
 		if day > 0 {
 			busy = 70 - 6*day // the further ahead, the emptier
 		}
-		for _, s := range boleDay {
+		for _, s := range juniperDay {
 			if err := d.fill(ctx, providerID, customers, s, day, busy, d.random.IntN(3) == 0); err != nil {
 				return err
 			}
 		}
-		for _, s := range piassaDay {
+		for _, s := range foxgloveDay {
 			if err := d.fill(ctx, approvalProviderID, customers, s, day, busy, true); err != nil {
 				return err
 			}
@@ -564,10 +566,10 @@ func (d *demo) customer(ctx context.Context) error {
 		day, step     int
 		at            string
 	}{
-		{"selam-spa", "Facial", -33, -1, "16:00"},
-		{"entoto-dental", "Dental check-up", -12, -1, "09:00"},
-		{"abyssinia-nails", "Gel manicure", 2, 1, "17:00"},
-		{"selam-spa", "Full body massage", 6, 1, "18:00"},
+		{"fernhollow-spa", "Facial", -33, -1, "16:00"},
+		{"quillstone-dental", "Dental check-up", -12, -1, "09:00"},
+		{"larkspur-nails", "Gel manicure", 2, 1, "17:00"},
+		{"fernhollow-spa", "Full body massage", 6, 1, "18:00"},
 	} {
 		b, start, err := d.bookFirst(ctx, userID, v.slug, v.service, v.day, v.step, v.at, 50*time.Hour)
 		if err != nil {
@@ -601,10 +603,10 @@ func (d *demo) ownerOf(ctx context.Context, providerID string) (owner string, er
 	return owner, err
 }
 
-// requests leaves three bookings at Piassa Barbers for the front desk to answer.
+// requests leaves three bookings at Foxglove Barbers for the front desk to answer.
 func (d *demo) requests(ctx context.Context) error {
-	for i, service := range []string{"Shave", "Hair colour", "Shave"} {
-		userID, err := d.user(ctx, fmt.Sprintf("tg_demo_asks_%d", i+1), []string{"Mikael Berhanu", "Rahima Osman", "Fasil Girma"}[i], fmt.Sprintf("+2519000003%02d", i+1))
+	for i, service := range []string{"Shave", "Hair color", "Shave"} {
+		userID, err := d.user(ctx, fmt.Sprintf("tg_demo_asks_%d", i+1), []string{"Michael Stone", "Leila Rahman", "Victor Lind"}[i], fmt.Sprintf("+164655501%02d", i+1))
 		if err != nil {
 			return err
 		}
@@ -620,11 +622,11 @@ func (d *demo) requests(ctx context.Context) error {
 
 // cases gives the admin a dispute with evidence and a report to decide.
 func (d *demo) cases(ctx context.Context) error {
-	late, err := d.user(ctx, "tg_demo_dispute", "Nardos Getahun", "+251900000401")
+	late, err := d.user(ctx, "tg_demo_dispute", "Nora Lindqvist", "+16465550141")
 	if err != nil {
 		return err
 	}
-	b, start, err := d.bookFirst(ctx, late, "kazanchis-barbershop", "Skin fade", -1, -1, "17:00", 30*time.Hour)
+	b, start, err := d.bookFirst(ctx, late, "copperjack-barbershop", "Skin fade", -1, -1, "17:00", 30*time.Hour)
 	if err != nil {
 		return err
 	}
@@ -651,18 +653,18 @@ func (d *demo) cases(ctx context.Context) error {
 	if err := d.asCustomer(ctx, late, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := d.bookings.OpenDispute(ctx, tx, d.as(late), b.ID, usecase.DisputeRequest{
 			ClaimType: "attended_served", AttachmentIDs: []string{file.ID},
-			Reason: "I was there at five and Natnael cut my hair, because Fitsum was busy. I paid in cash and have the receipt.",
+			Reason: "I was there at five and Nico cut my hair, because Felix was busy. I paid in cash and have the receipt.",
 		})
 		return err
 	}); err != nil {
 		return fmt.Errorf("open the dispute: %w", err)
 	}
 
-	waited, err := d.user(ctx, lastDemoSubject, "Henos Abate", "+251900000402")
+	waited, err := d.user(ctx, lastDemoSubject, "Henry Abbott", "+16465550142")
 	if err != nil {
 		return err
 	}
-	b, start, err = d.bookFirst(ctx, waited, "megenagna-spa", "Sports massage", -1, -1, "11:00", 30*time.Hour)
+	b, start, err = d.bookFirst(ctx, waited, "cedarloft-wellness", "Sports massage", -1, -1, "11:00", 30*time.Hour)
 	if err != nil {
 		return err
 	}

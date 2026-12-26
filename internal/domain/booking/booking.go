@@ -52,8 +52,8 @@ func EffectiveStatus(s Status, expiresAt *time.Time, now time.Time) Status {
 	return s
 }
 
-// wholeBirr is 1 birr in minor units; percentage deposits round to it.
-const wholeBirr = 100
+// wholeUnit is 1 dollar in minor units; percentage deposits round to it.
+const wholeUnit = 100
 
 // Price is the commercial result of a quote, in minor units.
 type Price struct {
@@ -78,7 +78,7 @@ func ComputePrice(serviceMinor int64, optionMinor []int64, pol provider.Policy) 
 }
 
 // depositFor returns the fixed amount, or the percentage of total (basis
-// points) rounded half up to the whole birr.
+// points) rounded half up to the whole dollar.
 func depositFor(pol provider.Policy, total int64) int64 {
 	switch pol.DepositType {
 	case provider.DepositFixed:
@@ -86,8 +86,8 @@ func depositFor(pol provider.Policy, total int64) int64 {
 	case provider.DepositPercent:
 		// total*bp/10000 is the exact deposit; rounding to 100 minor units in
 		// one step avoids rounding twice.
-		const unit = 10000 * wholeBirr
-		return (total*pol.DepositValue + unit/2) / unit * wholeBirr
+		const unit = 10000 * wholeUnit
+		return (total*pol.DepositValue + unit/2) / unit * wholeUnit
 	default:
 		return 0
 	}

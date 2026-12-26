@@ -12,7 +12,7 @@ test("a business completes its setup, is approved on the second try and can be b
   await openBusiness(page, `tg_e2e_applicant_${run}`, name);
   await page.goto("/business/schedules");
   await setHours(page, "Opening hours");
-  await setHours(page, "Hana");
+  await setHours(page, "Hannah");
 
   await page.goto("/business/setup");
   await expect(page.getByText("5 of 8 done")).toBeVisible();
@@ -30,7 +30,7 @@ test("a business completes its setup, is approved on the second try and can be b
   await expect.poll(() => admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await expectNoSeriousViolations(admin);
   await admin.getByRole("link", { name }).click();
-  await expect(admin.getByText("Next to the Bole post office")).toBeVisible();
+  await expect(admin.getByText("Next to the post office")).toBeVisible();
   await admin.getByLabel("Reason, shown to the owner").fill("The owner's ID is missing.");
   await admin.getByRole("checkbox", { name: "Owner ID" }).check();
   await expectNoSeriousViolations(admin);
@@ -61,6 +61,6 @@ test("a business completes its setup, is approved on the second try and can be b
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(`/p/admin-salon-${run}`);
   await guest.getByRole("link", { name: "Book Haircut" }).click();
-  await expect(guest.getByRole("button", { name: /^\d+:\d\d [AP]M EAT$/ }).first()).toBeVisible();
+  await expect(guest.getByRole("button", { name: /^\d+:\d\d [AP]M E[SD]T$/ }).first()).toBeVisible();
   await guest.context().close();
 });

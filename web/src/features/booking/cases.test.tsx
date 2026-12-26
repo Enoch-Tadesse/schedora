@@ -266,7 +266,7 @@ describe("penalties on the account (CUS-11)", () => {
     const section = await screen.findByRole("region", { name: messages.penalties });
     expect(await within(section).findByText("3 active strikes")).toBeInTheDocument();
     expect(within(section).getByText(messages.strikeDeposit)).toBeInTheDocument();
-    expect(within(section).getByText("Counts from Thu, 4 Jun at 10:20 AM EAT unless you dispute it")).toBeInTheDocument();
+    expect(within(section).getByText("Counts from Thu, 4 Jun at 3:20 AM EDT unless you dispute it")).toBeInTheDocument();
     expect(within(section).getByText("Removed: Our mistake")).toBeInTheDocument();
     expect(within(section).getAllByRole("link", { name: messages.viewBooking })).toHaveLength(4);
   });

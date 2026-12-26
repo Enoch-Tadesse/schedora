@@ -1,7 +1,7 @@
 // Where to search without the device's location (PUB-04).
 //
-// Interim list until its source is decided (OD-14, UQ-18): the sub-cities of
-// Addis Ababa with approximate centers.
+// Interim list until its source is decided (OD-14, UQ-18): New York
+// neighborhoods with approximate centers.
 
 import type { Position } from "../../lib/geolocation";
 
@@ -11,17 +11,23 @@ export interface Area extends Position {
 }
 
 export const areas: ReadonlyArray<Area & { name: string }> = [
-  { name: "Addis Ketema", lat: 9.037, lng: 38.734 },
-  { name: "Akaky Kaliti", lat: 8.893, lng: 38.789 },
-  { name: "Arada", lat: 9.037, lng: 38.752 },
-  { name: "Bole", lat: 8.995, lng: 38.79 },
-  { name: "Gullele", lat: 9.066, lng: 38.733 },
-  { name: "Kirkos", lat: 9.003, lng: 38.762 },
-  { name: "Kolfe Keranio", lat: 9.008, lng: 38.696 },
-  { name: "Lemi Kura", lat: 9.035, lng: 38.87 },
-  { name: "Lideta", lat: 9.01, lng: 38.733 },
-  { name: "Nifas Silk-Lafto", lat: 8.956, lng: 38.733 },
-  { name: "Yeka", lat: 9.039, lng: 38.81 },
+  { name: "Astoria", lat: 40.764, lng: -73.923 },
+  { name: "Bedford-Stuyvesant", lat: 40.687, lng: -73.942 },
+  { name: "Brooklyn Heights", lat: 40.696, lng: -73.995 },
+  { name: "Chelsea", lat: 40.746, lng: -74.001 },
+  { name: "East Village", lat: 40.727, lng: -73.984 },
+  { name: "Gramercy", lat: 40.737, lng: -73.984 },
+  { name: "Harlem", lat: 40.811, lng: -73.946 },
+  { name: "Long Island City", lat: 40.745, lng: -73.949 },
+  { name: "Lower East Side", lat: 40.715, lng: -73.984 },
+  { name: "Midtown", lat: 40.755, lng: -73.984 },
+  { name: "Park Slope", lat: 40.671, lng: -73.977 },
+  { name: "SoHo", lat: 40.723, lng: -74.001 },
+  { name: "Tribeca", lat: 40.716, lng: -74.009 },
+  { name: "Upper East Side", lat: 40.774, lng: -73.957 },
+  { name: "Upper West Side", lat: 40.787, lng: -73.975 },
+  { name: "West Village", lat: 40.736, lng: -74.004 },
+  { name: "Williamsburg", lat: 40.714, lng: -73.958 },
 ];
 
 /** Three decimals are about 100 m: enough to search by, and no exact address in the link. */

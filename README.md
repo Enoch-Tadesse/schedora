@@ -1,19 +1,17 @@
 # Schedora
 
-A booking marketplace for Ethiopia, built phone first. Customers find salons, barbers, clinics and tutors and book a time. Businesses run staff calendars that cannot be double-booked, because PostgreSQL refuses the second booking.
+A booking marketplace for local services, set in New York. Customers find salons, barbers, clinics and tutors and book a time. Businesses run staff calendars that cannot be double-booked, because PostgreSQL refuses the second booking.
 
 Go, PostgreSQL 17 with PostGIS, Redis, React 19 and TypeScript, installable as a PWA.
 
-| Find a place | See what it offers | Pick a time | Manage the booking |
-|---|---|---|---|
-| ![Search results with the earliest free time of each business](.github/screenshots/search.jpg) | ![A business page with its services and prices](.github/screenshots/provider.jpg) | ![Free times of one day](.github/screenshots/times.jpg) | ![A confirmed booking](.github/screenshots/booking.jpg) |
+![Home page: choose a kind of business and an area](.github/screenshots/home.jpg)
 
-**The front desk's day**
-
-![Staff calendar with completed and coming bookings](.github/screenshots/calendar.jpg)
-
-| Leave that hits two bookings: decide each before it counts | An admin decides a disputed no-show |
+| Find a place | Take several services in one visit |
 |---|---|
+| ![Search results with the earliest free time of each business, next to a map of New York](.github/screenshots/search.jpg) | ![Free times for a haircut and a beard trim together](.github/screenshots/times.jpg) |
+| **Manage the booking** | **The front desk's day** |
+| ![A confirmed booking that can be moved or cancelled](.github/screenshots/booking.jpg) | ![Staff calendar with bookings and free times](.github/screenshots/calendar.jpg) |
+| **Leave that hits two bookings: decide each before it counts** | **An admin decides a disputed no-show** |
 | ![Review of the bookings that a day off affects](.github/screenshots/review.jpg) | ![A dispute with evidence, history and possible decisions](.github/screenshots/dispute.jpg) |
 
 ## Try the demo
@@ -28,12 +26,12 @@ Open http://localhost:5173, choose "Sign in" and pick one of the four demo accou
 
 | Account | What to look at |
 |---|---|
-| Rahel Tesfaye, customer | Search for a spa in Bole, book a time, move it, cancel it. "My bookings" has past and coming ones. |
-| Meron Alemu, front desk | Today's calendar of Piassa Barbers, a walk-in booking, and three requests waiting for an answer. |
-| Abebe Kebede, business owner | Give Hana a day off next week and see which bookings it affects. Services, policies, team and the QR code are in the menu. |
-| Tsion Girma, platform admin | Two applications with documents, a disputed no-show with a receipt, and a report about a locked gate. |
+| Maya Chen, customer | Search for a spa in SoHo, book two services in one visit, move it, cancel it. "My bookings" has past and coming ones. |
+| Priya Shah, front desk | Today's calendar of Foxglove Barbers, a walk-in booking, and three requests waiting for an answer. |
+| Daniel Rivera, business owner | Give Hannah a day off next week and see which bookings it affects. Services, policies, team and the QR code are in the menu. |
+| Tom Becker, platform admin | Two applications with documents, a disputed no-show with a receipt, and a report about a locked gate. |
 
-The demo accounts skip the two-step code that owners and admins are asked for otherwise. "Continue with Telegram" and "Continue with Google" lead to a local stand-in until you set the client IDs and secrets of your own Telegram bot and Google project (`TELEGRAM_OIDC_*` and `GOOGLE_OIDC_*` in `.env.example`). All businesses, people and documents in the demo are made up, and the shop pictures are drawings.
+The demo accounts skip the two-step code that owners and admins are asked for otherwise. "Continue with Telegram" and "Continue with Google" lead to a local stand-in until you set the client IDs and secrets of your own Telegram bot and Google project (`TELEGRAM_OIDC_*` and `GOOGLE_OIDC_*` in `.env.example`). All businesses, people and documents in the demo are made up, and the shop pictures are public domain photos.
 
 ## Fifty customers, one slot
 
@@ -184,7 +182,7 @@ Paying deposits, reviews, family profiles, an incident mode, and account deletio
    go run ./cmd/seed
    ```
 
-   It creates the verified "Bole Hair Studio" with two staff, three services,
+   It creates the verified "Juniper Hair Studio" with two staff, three services,
    an option and a default policy. Its owner is the fake sign-in service's
    default Telegram user, so choosing "Continue" on the fake sign-in page
    signs you in as that owner. `go run ./cmd/seed demo` adds the demo data on

@@ -185,11 +185,6 @@ export function historyLabel(entry: HistoryEntry): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** "Bole, Woreda 03" */
-export function areaText(subCity: string, woreda: string | null): string {
-  return woreda ? `${subCity}, ${fillMessage(messages.woreda, { number: woreda })}` : subCity;
-}
-
 /** An address that opens the device's own map app at the pin; no map service is embedded. */
 export function directionsHref(lat: number, lng: number, userAgent = navigator.userAgent): string {
   const point = `${lat},${lng}`;

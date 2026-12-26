@@ -3,7 +3,7 @@ info:
   title: Schedora API
   version: 1.0.0
   description: |
-    Mobile-first booking marketplace API for Ethiopia. JSON routes live under
+    Mobile-first booking marketplace API. JSON routes live under
     /v1; utility routes (/healthz, /readyz, /swagger) live at the root.
     Conventions are in TSP section 4.1.
 servers:

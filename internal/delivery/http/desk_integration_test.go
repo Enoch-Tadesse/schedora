@@ -209,15 +209,15 @@ func TestDeskBooking_SharedPhoneWarnsButNeverConflicts(t *testing.T) {
 	tn := h.bookableTenant(t, "shared")
 	other := h.bookableTenant(t, "shared-other")
 	h.addStaff(t, tn, 1)
-	first := h.mustDeskBook(t, tn.owner, tn, deskBody(tn, tue(t, "10:00"), newWalkIn("Mother", "0911 22 33 44")))
-	second := h.mustDeskBook(t, tn.owner, tn, deskBody(tn, tue(t, "10:00"), newWalkIn("Daughter", "+251911223344")))
+	first := h.mustDeskBook(t, tn.owner, tn, deskBody(tn, tue(t, "10:00"), newWalkIn("Mother", "212 555 01 44")))
+	second := h.mustDeskBook(t, tn.owner, tn, deskBody(tn, tue(t, "10:00"), newWalkIn("Daughter", "+12125550144")))
 	if first.DuplicateWarning || !second.DuplicateWarning {
 		t.Fatalf("warnings = %v, %v; want false, true", first.DuplicateWarning, second.DuplicateWarning)
 	}
 	if first.Booking.Attendee.ID == second.Booking.Attendee.ID {
 		t.Fatal("two people share one profile")
 	}
-	if b := h.mustDeskBook(t, other.owner, other, deskBody(other, tue(t, "10:00"), newWalkIn("Mother", "0911223344"))); b.DuplicateWarning {
+	if b := h.mustDeskBook(t, other.owner, other, deskBody(other, tue(t, "10:00"), newWalkIn("Mother", "2125550144"))); b.DuplicateWarning {
 		t.Error("the warning reveals another business's walk-in")
 	}
 
@@ -227,7 +227,7 @@ func TestDeskBooking_SharedPhoneWarnsButNeverConflicts(t *testing.T) {
 		PhoneE164   *string `json:"phone_e164"`
 	}]
 	search := "/v1/providers/" + tn.providerID + "/attendees?q="
-	for query, want := range map[string]int{"0911223344": 2, "0911": 2, "daugh": 1, "nobody": 0, "%25": -1} {
+	for query, want := range map[string]int{"2125550144": 2, "0144": 2, "daugh": 1, "nobody": 0, "%25": -1} {
 		status, env := h.do(t, tn.owner, http.MethodGet, search+query, nil)
 		if want < 0 {
 			expectError(t, "one character", status, env, 400, "VALIDATION_FAILED")
@@ -337,8 +337,8 @@ func TestCalendar_ShowsEachRoleItsOwn(t *testing.T) {
 		who["staff_id"] = staffID
 		return h.mustDeskBook(t, tn.owner, tn, deskBody(tn, tue(t, start), who)).Booking.ID
 	}
-	own := on(staffIDs[0], "10:00", newWalkIn("Abebe", "0911223344"))
-	theirs := on(staffIDs[1], "10:00", newWalkIn("Sara", "0911223355"))
+	own := on(staffIDs[0], "10:00", newWalkIn("Abebe", "2125550144"))
+	theirs := on(staffIDs[1], "10:00", newWalkIn("Sara", "2125550155"))
 	cancelled := on(staffIDs[0], "09:00", newWalkIn("Gone", ""))
 	h.exec(t, `UPDATE bookings SET status = 'cancelled' WHERE id = $1`, cancelled)
 	lapsed := on(staffIDs[1], "09:00", newWalkIn("Lapsed", ""))
@@ -354,7 +354,7 @@ func TestCalendar_ShowsEachRoleItsOwn(t *testing.T) {
 	}
 	var cal calendarJSON
 	h.must(t, receptionist, http.MethodGet, calendarPath(tn, ""), nil, &cal)
-	if len(cal.Items) != 2 || len(cal.Staff) != 2 || cal.TimeZone != "Africa/Addis_Ababa" {
+	if len(cal.Items) != 2 || len(cal.Staff) != 2 || cal.TimeZone != "America/New_York" {
 		t.Fatalf("receptionist's calendar = %+v", cal)
 	}
 	if cal.Items[0].Attendee.PhoneE164 == nil || cal.Items[0].CreatedByRole != "owner" {
@@ -366,7 +366,7 @@ func TestCalendar_ShowsEachRoleItsOwn(t *testing.T) {
 	var hours []string
 	for _, w := range cal.Working {
 		if w.StaffID == staffIDs[0] {
-			hours = append(hours, w.During.Start.In(addis(t)).Format("15:04")+"-"+w.During.End.In(addis(t)).Format("15:04"))
+			hours = append(hours, w.During.Start.In(newYork(t)).Format("15:04")+"-"+w.During.End.In(newYork(t)).Format("15:04"))
 		}
 	}
 	if want := []string{"09:00-11:00", "11:30-12:00"}; !reflect.DeepEqual(hours, want) {
@@ -404,7 +404,7 @@ func TestProviderBooking_ContactAndHistoryByRole(t *testing.T) {
 	receptionist, _ := h.addMember(t, tn, "receptionist")
 	staff, _ := h.addMember(t, tn, "staff")
 	book := func(staffID string) string {
-		change := newWalkIn("Abebe", "0911223344")
+		change := newWalkIn("Abebe", "2125550144")
 		change["staff_id"] = staffID
 		return h.mustDeskBook(t, receptionist, tn, deskBody(tn, tue(t, "10:00"), change)).Booking.ID
 	}
@@ -424,7 +424,7 @@ func TestProviderBooking_ContactAndHistoryByRole(t *testing.T) {
 	path := func(bookingID string) string { return "/v1/providers/" + tn.providerID + "/bookings/" + bookingID }
 	var p panelJSON
 	h.must(t, receptionist, http.MethodGet, path(own), nil, &p)
-	if p.Booking.ID != own || p.Attendee.PhoneE164 == nil || *p.Attendee.PhoneE164 != "+251911223344" || !p.Claimable ||
+	if p.Booking.ID != own || p.Attendee.PhoneE164 == nil || *p.Attendee.PhoneE164 != "+12125550144" || !p.Claimable ||
 		p.CreatedByRole != "receptionist" || len(p.History) != 1 || p.History[0].Action != "created" {
 		t.Errorf("receptionist's view = %+v", p)
 	}
@@ -587,7 +587,7 @@ func TestStaffFeed_OpensWithTheLatestKeyOnly(t *testing.T) {
 	staffIDs := h.addStaff(t, tn, 1)
 	staff, membership := h.addMember(t, tn, "staff")
 	on := func(staffID, start, name string) string {
-		change := newWalkIn(name, "0911223344")
+		change := newWalkIn(name, "2125550144")
 		change["staff_id"] = staffID
 		return h.mustDeskBook(t, tn.owner, tn, deskBody(tn, tue(t, start), change)).Booking.ID
 	}

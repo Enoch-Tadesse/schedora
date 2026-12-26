@@ -34,8 +34,8 @@ const queries = [
 
 export default function () {
   const query = queries[__ITER % queries.length];
-  const lat = 9.0108 + ((__ITER % 7) - 3) / 100;
-  const res = http.get(`${BASE}/v1/search/providers?lat=${lat}&lng=38.7613&${query}`, {
+  const lat = 40.7484 + ((__ITER % 7) - 3) / 100;
+  const res = http.get(`${BASE}/v1/search/providers?lat=${lat}&lng=-73.9857&${query}`, {
     headers: { Accept: 'application/json', 'X-Schedora-Client': 'web' },
   });
   check(res, {

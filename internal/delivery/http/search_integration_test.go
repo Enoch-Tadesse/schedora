@@ -254,7 +254,7 @@ func TestSearch_StaleSlotsAreRefreshedOnce(t *testing.T) {
 		if got == nil {
 			return "none"
 		}
-		return got.Start.In(addis(t)).Format("Mon 15:04")
+		return got.Start.In(newYork(t)).Format("Mon 15:04")
 	}
 	if got := slot(); got != "Tue 09:00" || refreshes() != 0 {
 		t.Fatalf("slot = %s, %d refreshes", got, refreshes())

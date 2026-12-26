@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # backup.sh          one dump now
-# backup.sh nightly  a dump at 23:00 UTC (02:00 in Addis Ababa) every day
+# backup.sh nightly  a dump at 23:00 UTC (18:00 or 19:00 in New York) every day
 set -euo pipefail
 umask 077 # dumps hold customer data
 

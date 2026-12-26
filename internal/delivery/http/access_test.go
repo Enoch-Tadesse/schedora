@@ -74,7 +74,7 @@ func sample(schema *openapi3.Schema) string {
 	case schema.Format == "date":
 		return "2026-06-02"
 	case schema.Format == "date-time":
-		return "2026-06-02T07:00:00Z"
+		return "2026-06-02T14:00:00Z"
 	default:
 		return "abc"
 	}

@@ -2,7 +2,7 @@
 
 ## Project
 
-Schedora is a mobile-first booking marketplace for Ethiopia. Customers find salons, barbers, clinics and tutors and book time slots; providers run staff calendars that can never be double-booked. Single-location providers, English only, PWA only.
+Schedora is a mobile-first booking marketplace set in New York. Customers find salons, barbers, clinics and tutors and book time slots; providers run staff calendars that can never be double-booked. Single-location providers, English only, PWA only.
 
 - Product requirements: `docs/prd/schedora.md` (PRD-2026-001). Technical spec: `docs/spec/schedora-tech-spec.md` (TSP-2026-001). The spec is the source of truth for schema, API, rules and error codes. If code and spec disagree, stop and ask; do not silently pick one.
 - Core parts: booking engine (PostgreSQL-enforced conflicts), booking lifecycle (approval, deposits, no-shows, disputes), schedules with impact preview, notifications (in-app inbox and Web Push), search, admin.

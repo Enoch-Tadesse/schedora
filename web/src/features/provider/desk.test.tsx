@@ -36,7 +36,7 @@ const booking = (change: Record<string, unknown> = {}) => ({
 });
 const panel = (change: Record<string, unknown> = {}, b: Record<string, unknown> = {}) => ({
   booking: booking(b),
-  attendee: { display_name: "Abebe", phone_e164: "+251911223344", phone_verified: false },
+  attendee: { display_name: "Abebe", phone_e164: "+12125550144", phone_verified: false },
   attendee_kind: "walk_in",
   claimable: true,
   has_account: false,
@@ -54,7 +54,7 @@ const item = {
   appointment: range("10:00", "10:45"),
   staff_blocked: range("10:00", "10:45"),
   service_name: "Haircut",
-  attendee: { display_name: "Abebe", phone_e164: "+251911223344", phone_verified: false },
+  attendee: { display_name: "Abebe", phone_e164: "+12125550144", phone_verified: false },
   payment_status: "not_required",
   open_report: false,
   reminder_undelivered: false,
@@ -154,7 +154,7 @@ describe("booking panel (PRV-05, PRV-13, PRV-07)", () => {
       },
     });
     const drawer = await screen.findByRole("dialog", { name: "Haircut" });
-    expect(await within(drawer).findByRole("link", { name: messages.call })).toHaveAttribute("href", "tel:+251911223344");
+    expect(await within(drawer).findByRole("link", { name: messages.call })).toHaveAttribute("href", "tel:+12125550144");
     expect(within(drawer).getByText(messages.bookedByDesk)).toBeInTheDocument();
     fireEvent.click(within(drawer).getByRole("button", { name: messages.cancelBooking }));
     const dialog = await screen.findByRole("dialog", { name: messages.cancelBooking });
@@ -300,14 +300,14 @@ describe("new booking (PRV-06)", () => {
 
   it("offers the person who already has the phone", async () => {
     const { sent } = open(PAGE, {
-      [`${BASE}/attendees`]: () => ok({ items: [{ id: "att_9", kind: "walk_in", display_name: "Sara", phone_e164: "+251911223344", phone_verified: false }] }),
+      [`${BASE}/attendees`]: () => ok({ items: [{ id: "att_9", kind: "walk_in", display_name: "Sara", phone_e164: "+12125550144", phone_verified: false }] }),
       [post]: () => created(),
     });
     const drawer = await openFree();
     fireEvent.change(await within(drawer).findByLabelText("Name"), { target: { value: "Sarah" } });
-    fireEvent.change(within(drawer).getByLabelText("Phone (optional)"), { target: { value: "0911 22 33 44" } });
+    fireEvent.change(within(drawer).getByLabelText("Phone (optional)"), { target: { value: "(212) 555-0144" } });
     expect(await within(drawer).findByText(messages.phoneExists)).toBeInTheDocument();
-    fireEvent.click(within(drawer).getByRole("button", { name: "Book for Sara, +251911223344" }));
+    fireEvent.click(within(drawer).getByRole("button", { name: "Book for Sara, +12125550144" }));
     expect(within(drawer).queryByLabelText("Name")).not.toBeInTheDocument();
     fireEvent.change(within(drawer).getByLabelText("Service"), { target: { value: "svc_2" } });
     fireEvent.click(within(drawer).getByRole("button", { name: messages.save }));

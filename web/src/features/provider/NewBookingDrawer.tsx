@@ -40,8 +40,8 @@ function later(date: string, time: string, minutes: number, zone: string): strin
 }
 
 const digits = (text: string) => text.replace(/\D/g, "");
-/** The national part, so 0911… and +251911… compare equal. */
-const sameNumber = (a: string, b: string) => digits(a).slice(-9) === digits(b).slice(-9);
+/** The national part, so 212 555… and +1 212 555… compare equal. */
+const sameNumber = (a: string, b: string) => digits(a).slice(-10) === digits(b).slice(-10);
 
 /** People this business has booked who match what is being typed. */
 function useKnownPeople(providerId: string, name: string, phone: string): DeskAttendee[] {

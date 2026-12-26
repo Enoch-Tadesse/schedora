@@ -15,7 +15,6 @@ import { categoryLabels } from "../../lib/categories";
 import { formatDate } from "../../lib/format";
 import { messages } from "../../lib/messages";
 import type { Provider } from "../../lib/providerApi";
-import { areaText } from "../booking/bookingText";
 import { useWrite } from "../provider/useWrite";
 import { providerStatusChip, providerStatusTexts } from "./adminText";
 
@@ -102,7 +101,7 @@ function Details({ provider: p, onSaved }: { provider: Provider; onSaved: (p: Pr
         <dd>{p.region}</dd>
         <dt>Address</dt>
         <dd>
-          {areaText(p.sub_city, p.woreda)}
+          {p.sub_city}
           <br />
           {p.landmark}
         </dd>

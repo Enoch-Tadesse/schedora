@@ -53,7 +53,7 @@ function NextBooking() {
   );
 }
 
-const cityCentre = { lat: 9.01, lng: 38.76 };
+const cityCentre = { lat: 40.735, lng: -73.985 };
 const SHOWN = 4;
 
 /** Real businesses with a free time, for the wide layout. It stays away when nothing can be shown. */
@@ -183,7 +183,7 @@ export function HomePage() {
           <header className="grid gap-4 lg:gap-6">
             <h1 className="hero-title max-w-[11ch]">{user ? `Welcome back, ${user.display_name}` : "Book a time without calling"}</h1>
             <p className="max-w-[34ch] text-lg leading-7 text-[#ffe9f0] lg:max-w-[26ch] lg:text-xl lg:leading-8">
-              Salons, barbers, clinics and tutors across Ethiopia, with real availability.
+              Salons, barbers, clinics and tutors across New York, with real availability.
             </p>
           </header>
 

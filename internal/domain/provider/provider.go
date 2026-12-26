@@ -15,6 +15,9 @@ import (
 // Categories of TSP §3.2 providers.category.
 var Categories = []string{"salon", "barber", "clinic", "tutor", "spa", "other"}
 
+// Currency prices every new service.
+const Currency = "USD"
+
 // Provider roles of TSP §6.1.
 const (
 	RoleOwner        = "owner"

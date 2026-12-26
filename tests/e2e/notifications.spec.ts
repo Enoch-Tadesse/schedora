@@ -172,9 +172,9 @@ test("a customer turns reminders on and hears from the business", async ({ brows
   const name = `Tigist${Date.now().toString(36)}`;
   const phone = new Device();
   await phone.attach(context);
-  await signIn(page, "/p/piassa-barbers", `tg_e2e_${name.toLowerCase()}`, name);
-  await page.getByRole("link", { name: "Book Hair colour" }).click();
-  await page.getByRole("button", { name: /^\d+:\d\d [AP]M EAT$/ }).last().click();
+  await signIn(page, "/p/foxglove-barbers", `tg_e2e_${name.toLowerCase()}`, name);
+  await page.getByRole("link", { name: "Book Hair color" }).click();
+  await page.getByRole("button", { name: /^\d+:\d\d [AP]M E[SD]T$/ }).last().click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Confirm booking" }).click();
 
@@ -191,17 +191,17 @@ test("a customer turns reminders on and hears from the business", async ({ brows
   const deskPhone = new Device();
   await deskPhone.attach(desk);
   const deskPage = await desk.newPage();
-  await signIn(deskPage, "/account", "tg_100002", "Meron Alemu");
+  await signIn(deskPage, "/account", "tg_100002", "Priya Shah");
   await deskPage.getByRole("button", { name: "Turn on reminders" }).click();
   await deskPage.getByRole("button", { name: "Allow reminders" }).click();
   await expect(deskPage.getByRole("button", { name: "Turn off" })).toBeVisible();
 
-  // Meron subscribed after that request, so the customer asks again.
-  await page.goto("/p/piassa-barbers");
+  // Priya subscribed after that request, so the customer asks again.
+  await page.goto("/p/foxglove-barbers");
   await page.getByRole("link", { name: "Book Shave" }).click();
   // Another day: a customer cannot have two appointments at once.
   await page.getByRole("group", { name: "Day" }).getByRole("button", { name: /free$/ }).nth(1).click();
-  await page.getByRole("button", { name: /^\d+:\d\d [AP]M EAT$/ }).last().click();
+  await page.getByRole("button", { name: /^\d+:\d\d [AP]M E[SD]T$/ }).last().click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Confirm booking" }).click();
   await page.waitForURL("**/bookings/bkg_*/created");
@@ -278,15 +278,15 @@ test("a tap opens in the window of a first visit", async ({ page, context }) => 
 
 test("the desk sees whom it has to call", async ({ browser, page }) => {
   const name = `Kebede${Date.now().toString(36)}`;
-  await signIn(page, "/p/piassa-barbers", `tg_e2e_${name.toLowerCase()}`, name);
+  await signIn(page, "/p/foxglove-barbers", `tg_e2e_${name.toLowerCase()}`, name);
   await page.getByRole("link", { name: "Book Shave" }).click();
-  await page.getByRole("button", { name: /^\d+:\d\d [AP]M EAT$/ }).last().click();
+  await page.getByRole("button", { name: /^\d+:\d\d [AP]M E[SD]T$/ }).last().click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Confirm booking" }).click();
   await page.waitForURL("**/bookings/bkg_*/created");
 
   const desk = await (await browser.newContext()).newPage();
-  await signIn(desk, "/business/requests", "tg_100002", "Meron Alemu");
+  await signIn(desk, "/business/requests", "tg_100002", "Priya Shah");
   await desk.getByRole("button", { name: `Decline ${name}, Shave` }).click();
   await desk.getByRole("dialog").getByRole("textbox").fill("Closed that day");
   await desk.getByRole("dialog").getByRole("button", { name: "Decline" }).click();

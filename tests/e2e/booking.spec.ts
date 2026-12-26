@@ -3,11 +3,11 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./test";
 
-// S06: the booking flow against the seeded "Bole Hair Studio" (go run ./cmd/seed).
+// S06: the booking flow against the seeded "Juniper Hair Studio" (go run ./cmd/seed).
 // The tests share one calendar, so they run one after another.
 test.describe.configure({ mode: "serial" });
 
-const PROVIDER = "/p/bole-hair-studio";
+const PROVIDER = "/p/juniper-hair-studio";
 
 async function expectNoSeriousViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -44,7 +44,7 @@ async function chooseTime(page: Page, nth: number, staff?: string, added?: strin
   }
   // Today may have few times left, depending on when the tests run.
   await page.getByRole("group", { name: "Day" }).getByRole("button", { name: /(1[1-9]|[2-9]\d) free$/ }).last().click();
-  await page.getByRole("button", { name: /^\d+:\d\d [AP]M EAT$/ }).nth(nth).click();
+  await page.getByRole("button", { name: /^\d+:\d\d [AP]M E[SD]T$/ }).nth(nth).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.waitForURL(/step=review|\/sign-in/);
   const url = new URL(page.url());
@@ -53,7 +53,7 @@ async function chooseTime(page: Page, nth: number, staff?: string, added?: strin
 
 test("a guest books through sign-in and Back leads to the business", async ({ page }) => {
   await page.goto(PROVIDER);
-  await expect(page.getByRole("heading", { name: "Bole Hair Studio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Juniper Hair Studio" })).toBeVisible();
   await expectNoSeriousViolations(page);
 
   const review = await chooseTime(page, 0);
@@ -76,7 +76,7 @@ test("a guest books through sign-in and Back leads to the business", async ({ pa
 
 test("a customer books two services in one visit", async ({ page }) => {
   await chooseTime(page, 9, undefined, "Beard trim");
-  await signInOnFakeTelegram(page, "Liya");
+  await signInOnFakeTelegram(page, "Leah");
   await expect(page.getByText("Haircut + Beard trim")).toBeVisible();
   await expectNoSeriousViolations(page);
   await page.getByRole("button", { name: "Confirm booking" }).click();
@@ -87,7 +87,7 @@ test("a customer books two services in one visit", async ({ page }) => {
 test("the second browser to confirm a time is sent back to choose another", async ({ browser }) => {
   const [first, second] = await Promise.all([browser.newContext(), browser.newContext()]);
   const [a, b] = await Promise.all([first.newPage(), second.newPage()]);
-  const review = await chooseTime(a, 5, "Hana");
+  const review = await chooseTime(a, 5, "Hannah");
   await signInOnFakeTelegram(a, "Abel");
   await b.goto(`/sign-in?return_to=${encodeURIComponent(review)}`);
   await signInOnFakeTelegram(b, "Betty");

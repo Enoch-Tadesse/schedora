@@ -15,7 +15,7 @@ import type { ProviderPage as Page, ServiceSummary } from "../../lib/bookingApi"
 import { categoryLabels } from "../../lib/categories";
 import { formatMoney } from "../../lib/format";
 import { fillMessage, messages } from "../../lib/messages";
-import { areaText, depositText, directionsHref, ratingText } from "./bookingText";
+import { depositText, directionsHref, ratingText } from "./bookingText";
 import { flowPath } from "./choices";
 import { useProviderPage } from "./queries";
 
@@ -69,7 +69,7 @@ function Details({ page }: { page: Page }) {
           <header className="grid gap-3">
             <h1 className="lg:text-5xl lg:leading-13">{page.name}</h1>
             <p className="muted">
-              {categoryLabels[page.category] ?? page.category}, {areaText(page.sub_city, page.woreda)}
+              {categoryLabels[page.category] ?? page.category}, {page.sub_city}
             </p>
             <div className="cluster">
               <span className="flex items-center gap-1.5 font-semibold">

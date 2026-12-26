@@ -145,7 +145,7 @@ func TestSetupChecklist_FollowsTheSetup(t *testing.T) {
 	}, &pol)
 	h.must(t, owner, http.MethodPut, base+"/default-policy", map[string]any{"policy_version_id": pol.ID}, nil)
 	expect("a policy with a deposit", "two_step+ hours+ services+ staff_eligibility+ policy+ payment_instructions booking_link push")
-	h.must(t, owner, http.MethodPatch, base, map[string]any{"payment_instructions": "Telebirr 0911"}, nil)
+	h.must(t, owner, http.MethodPatch, base, map[string]any{"payment_instructions": "Zelle 212 555 0123"}, nil)
 	h.device(t, owner, "owner-phone")
 	h.verify(t, tn)
 	expect("everything", "two_step+ hours+ services+ staff_eligibility+ policy+ payment_instructions+ booking_link+ push+")

@@ -6,30 +6,23 @@ const PROPER_WORDS = new Set([
   "Schedora",
   "Telegram",
   "Google",
-  "ETB",
+  "USD",
   "JPEG",
   "PNG",
   "PDF",
   "MB",
   "AM",
   "PM",
-  "EAT",
   "ID",
   "QR",
   "TOTP",
   "PIN",
-  "CBE",
-  "Telebirr",
-  "Birr",
-  "Ethiopia",
   "I",
   "Safari",
-  "Addis",
-  "Ababa",
 ]);
 
 /** Screen names that messages quote exactly. */
-const PROPER_PHRASES = ["My bookings", "Add to Home Screen", "Home Screen", "Google Calendar"];
+const PROPER_PHRASES = ["New York", "My bookings", "Add to Home Screen", "Home Screen", "Google Calendar"];
 
 function stringValue(node) {
   if (node.type === "Literal" && typeof node.value === "string") {

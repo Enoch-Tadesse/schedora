@@ -81,10 +81,10 @@ func (h *providerHarness) count(t *testing.T, sql string, args ...any) int {
 	return out
 }
 
-// tue returns a local Addis Ababa time on Tuesday 2026-06-02.
+// tue returns a local New York time on Tuesday 2026-06-02.
 func tue(t *testing.T, hhmm string) time.Time {
 	t.Helper()
-	at, err := time.ParseInLocation("2006-01-02 15:04", tuesday+" "+hhmm, addis(t))
+	at, err := time.ParseInLocation("2006-01-02 15:04", tuesday+" "+hhmm, newYork(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func (h *providerHarness) setPolicy(t *testing.T, tn *tenant, consequence, depos
 
 func (h *providerHarness) takeDeposits(t *testing.T, tn *tenant) {
 	t.Helper()
-	h.exec(t, `UPDATE providers SET payment_instructions = 'telebirr 0911' WHERE id = $1`, tn.providerID)
+	h.exec(t, `UPDATE providers SET payment_instructions = 'Zelle 212 555 0123' WHERE id = $1`, tn.providerID)
 	h.setPolicy(t, tn, "deposit_forfeited", "percent", 3000)
 }
 

@@ -15,7 +15,7 @@ export interface SearchQuery {
   category: string;
   name: string;
   service: string;
-  /** Whole birr; null for any price. */
+  /** Whole dollars; null for any price. */
   priceMax: number | null;
   /** Null for any rating. */
   ratingMin: number | null;

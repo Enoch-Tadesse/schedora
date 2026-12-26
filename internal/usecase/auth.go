@@ -1060,7 +1060,7 @@ func (s *AuthService) UpdateMe(ctx context.Context, userID string, in UpdateMeIn
 			} else {
 				norm, ok := domainauth.NormalizePhoneE164(*in.PhoneE164)
 				if !ok {
-					fields["phone_e164"] = "must be a valid Ethiopian or E.164 phone number"
+					fields["phone_e164"] = "must be a valid phone number with its area code"
 				} else if !phone.Valid || phone.String != norm {
 					phone = pgtype.Text{String: norm, Valid: true}
 					phoneVerified = false

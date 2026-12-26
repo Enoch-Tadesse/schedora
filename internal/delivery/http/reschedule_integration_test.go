@@ -311,7 +311,7 @@ func TestManageLink_ShowsLittleAndIsUsedUpByAnAction(t *testing.T) {
 			t.Fatalf("fields = %v", got)
 		}
 		raw, _ := json.Marshal(view)
-		for _, leak := range []string{b.ID, tn.providerID, tn.staffID, att, "Tesfaye", "+251"} {
+		for _, leak := range []string{b.ID, tn.providerID, tn.staffID, att, "Tesfaye", "+1212"} {
 			if strings.Contains(string(raw), leak) {
 				t.Errorf("the view shows %q", leak)
 			}
@@ -575,7 +575,7 @@ func starts(t *testing.T, a availabilityJSON) []string {
 // was made on, not those of a new booking.
 func TestRescheduleAvailability_FollowsTheBookingsOwnTerms(t *testing.T) {
 	t.Parallel()
-	day := nextTue(t, "10:00").In(addis(t)).Format(time.DateOnly)
+	day := nextTue(t, "10:00").In(newYork(t)).Format(time.DateOnly)
 	tests := []struct {
 		name   string
 		change func(h *providerHarness, tn tenant)
@@ -648,7 +648,7 @@ func TestRescheduleAvailability_IgnoresTheApprovalCutoff(t *testing.T) {
 	h.exec(t, `UPDATE providers SET booking_mode = 'approval', approval_cutoff_minutes = 720, min_notice_minutes = 60 WHERE id = $1`, tn.providerID)
 	h.clock.Set(tue(t, "06:00"))
 	var a availabilityJSON
-	h.must(t, anonymous, http.MethodGet, managePath(h.link(t, b.ID), "availability?days=1&from_date="+tue(t, "10:00").In(addis(t)).Format(time.DateOnly)), nil, &a)
+	h.must(t, anonymous, http.MethodGet, managePath(h.link(t, b.ID), "availability?days=1&from_date="+tue(t, "10:00").In(newYork(t)).Format(time.DateOnly)), nil, &a)
 	if got := starts(t, a); !slices.Contains(got, "10:00") {
 		t.Errorf("10:00 today is not offered in %v", got)
 	}

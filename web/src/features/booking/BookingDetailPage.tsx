@@ -18,7 +18,6 @@ import { BookingGate } from "./BookingGate";
 import { CancelModal } from "./CancelModal";
 import { CaseNotices } from "./CaseNotices";
 import {
-  areaText,
   blockTexts,
   bookingBlock,
   cancelTermsText,
@@ -125,7 +124,7 @@ function Detail({ booking: b }: { booking: Booking }) {
   const active = b.status === "pending" || b.status === "confirmed";
   const now = useNow();
   const upcoming = b.status === "confirmed" && Date.parse(b.appointment.start) > now;
-  const place = `${b.location.landmark}, ${areaText(b.location.sub_city, b.location.woreda)}`;
+  const place = `${b.location.landmark}, ${b.location.sub_city}`;
   return (
     <article className="split">
       <div className="page">

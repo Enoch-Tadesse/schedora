@@ -172,7 +172,7 @@ func TestScheduleChange_WeeklyHours(t *testing.T) {
 
 	early := hours("2026-06-09", interval(1, "09:00", "11:00"))
 	p := h.mustPreview(t, tn.owner, tn, early)
-	if p.reasons() != "Dawit outside_hours" || p.TimeZone != "Africa/Addis_Ababa" || !p.Affected[0].Movable || len(p.Affected[0].Candidates) != 1 {
+	if p.reasons() != "Dawit outside_hours" || p.TimeZone != "America/New_York" || !p.Affected[0].Movable || len(p.Affected[0].Candidates) != 1 {
 		t.Fatalf("preview = %+v", p)
 	}
 	if got := h.schedule(t, tn, tn.staffID, "2026-06-01"); got != "1 09:00-12:00 from 2026-01-01 break 10:00-10:30; 2 09:00-12:00 from 2026-01-01" {

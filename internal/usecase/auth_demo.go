@@ -25,10 +25,10 @@ type DemoAccount struct {
 
 // The demo has one account for each part of the app.
 var (
-	DemoCustomer  = DemoAccount{ID: "customer", DisplayName: "Rahel Tesfaye", Part: "Customer", HomePath: "/", Subject: "tg_100004", Phone: "+251900000100"}
-	DemoOwner     = DemoAccount{ID: "owner", DisplayName: "Abebe Kebede", Part: "Business owner", HomePath: "/business/calendar", Subject: "tg_100001", Phone: "+251911234567", needsMFA: true}
-	DemoFrontDesk = DemoAccount{ID: "front_desk", DisplayName: "Meron Alemu", Part: "Front desk", HomePath: "/business/calendar", Subject: "tg_100002", Phone: "+251911234568"}
-	DemoAdmin     = DemoAccount{ID: "admin", DisplayName: "Tsion Girma", Part: "Platform admin", HomePath: "/admin", Subject: "tg_100003", needsMFA: true}
+	DemoCustomer  = DemoAccount{ID: "customer", DisplayName: "Maya Chen", Part: "Customer", HomePath: "/", Subject: "tg_100004", Phone: "+19175550100"}
+	DemoOwner     = DemoAccount{ID: "owner", DisplayName: "Daniel Rivera", Part: "Business owner", HomePath: "/business/calendar", Subject: "tg_100001", Phone: "+12125550140", needsMFA: true}
+	DemoFrontDesk = DemoAccount{ID: "front_desk", DisplayName: "Priya Shah", Part: "Front desk", HomePath: "/business/calendar", Subject: "tg_100002", Phone: "+12125550141"}
+	DemoAdmin     = DemoAccount{ID: "admin", DisplayName: "Tom Becker", Part: "Platform admin", HomePath: "/admin", Subject: "tg_100003", needsMFA: true}
 
 	demoAccounts = []DemoAccount{DemoCustomer, DemoOwner, DemoFrontDesk, DemoAdmin}
 )

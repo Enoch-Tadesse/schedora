@@ -9,7 +9,7 @@ import { messages } from "../../lib/messages";
 import { areas } from "./areas";
 import { useLocate } from "./useLocate";
 
-/** PUB-04 Choose area: a sub-city, or the device's position. */
+/** PUB-04 Choose area: a neighborhood, or the device's position. */
 export function AreaModal({ problem, onChoose, onClose }: { problem?: LocationProblem | null; onChoose: (place: Position) => void; onClose: () => void }) {
   const [text, setText] = useState("");
   const [failed, setFailed] = useState<LocationProblem | null>(problem ?? null);
@@ -35,7 +35,7 @@ export function AreaModal({ problem, onChoose, onClose }: { problem?: LocationPr
       <Button variant="secondary" loading={locating} onClick={() => findMe()}>
         {messages.useMyLocation}
       </Button>
-      <Field label={messages.subCityInAddis} type="search" value={text} onChange={(e) => setText(e.target.value)} />
+      <Field label={messages.neighborhoodInCity} type="search" value={text} onChange={(e) => setText(e.target.value)} />
       <ul className="list area-list" aria-label={messages.chooseArea}>
         {shown.map((a) => (
           <li key={a.name}>

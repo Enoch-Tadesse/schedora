@@ -25,13 +25,13 @@ test("owner sets up a business and a receptionist joins without two-step verific
   await page.waitForURL("**/business/new");
   await page.getByLabel("Business name").fill(businessName);
   await expect(page.getByLabel("Booking link name")).toHaveValue(`e2e-salon-${run}`);
-  await page.getByLabel("Business phone").fill("+251911000111");
+  await page.getByLabel("Business phone").fill("+12125550111");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByText("Step 2 of 2")).toBeVisible();
-  await page.getByLabel("Latitude").fill("9.0108");
-  await page.getByLabel("Longitude").fill("38.7613");
-  await page.getByLabel("Landmark directions").fill("Next to the Bole post office");
-  await page.getByLabel("Sub-city").fill("Bole");
+  await page.getByLabel("Latitude").fill("40.7252");
+  await page.getByLabel("Longitude").fill("-74.0008");
+  await page.getByLabel("Landmark directions").fill("Next to the post office");
+  await page.getByLabel("Neighborhood").fill("SoHo");
   await page.getByRole("button", { name: "Create business" }).click();
 
   // AUTH-03: the new owner sets up TOTP, then lands on the setup checklist.
@@ -44,24 +44,24 @@ test("owner sets up a business and a receptionist joins without two-step verific
 
   // PRV-26: a staff calendar to give the service someone to do it.
   await page.goto("/business/team");
-  await page.getByLabel("Staff name").fill("Hana");
+  await page.getByLabel("Staff name").fill("Hannah");
   await page.getByRole("button", { name: "Add staff calendar" }).click();
-  await expect(page.getByRole("heading", { name: "Hana" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hannah" })).toBeVisible();
 
   // PRV-23: a service with an option and eligible staff.
   await page.goto("/business/services/new");
   await page.getByLabel("Name", { exact: true }).fill("Haircut");
   await page.getByLabel("Duration (minutes)").fill("45");
-  await page.getByLabel("Price (birr)").fill("450");
+  await page.getByLabel("Price ($)").fill("450");
   await page.getByRole("button", { name: "Create service" }).click();
   await expect(page.getByRole("heading", { name: "Haircut" })).toBeVisible();
   const addOption = page.getByRole("form", { name: "Add an option" });
   await addOption.getByLabel("Option name").fill("Hair wash");
   await addOption.getByLabel("Extra minutes").fill("15");
-  await addOption.getByLabel("Extra price (birr)").fill("100");
+  await addOption.getByLabel("Extra price ($)").fill("100");
   await addOption.getByRole("button", { name: "Add option" }).click();
   await expect(page.locator("main li").filter({ hasText: "Hair wash" })).toBeVisible();
-  await page.getByRole("checkbox", { name: "Hana" }).check();
+  await page.getByRole("checkbox", { name: "Hannah" }).check();
   await page.getByRole("button", { name: "Save staff" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Save staff" })).toBeDisabled();
@@ -103,7 +103,7 @@ test("owner sets up a business and a receptionist joins without two-step verific
   // PRV-29: the receptionist joins and reaches the provider area without TOTP.
   const other = await browser.newContext();
   const receptionist = await other.newPage();
-  await signInAs(receptionist, invitePath, `tg_e2e_reception_${run}`, "Meron Receptionist");
+  await signInAs(receptionist, invitePath, `tg_e2e_reception_${run}`, "Priya Receptionist");
   await expect(receptionist.getByRole("heading", { name: `Join ${businessName}` })).toBeVisible();
   await receptionist.getByRole("button", { name: "Join" }).click();
   await receptionist.waitForURL("**/business/calendar");
